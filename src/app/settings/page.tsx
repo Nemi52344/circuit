@@ -301,7 +301,27 @@ export default function SettingsPage() {
           <label className="field"><span>Tagline</span><input className="input" value={brand.tagline} onChange={(e) => setBrand({ ...brand, tagline: e.target.value })} /></label>
           <label className="field full"><span>How you sound</span><textarea className="textarea" rows={2} value={brand.tone} onChange={(e) => setBrand({ ...brand, tone: e.target.value })} /></label>
           <label className="field"><span>Who it&apos;s for</span><input className="input" value={brand.audience} onChange={(e) => setBrand({ ...brand, audience: e.target.value })} /></label>
-          <label className="field"><span>Brand colours</span><input className="input" value={brand.colors} onChange={(e) => setBrand({ ...brand, colors: e.target.value })} /></label>
+          <label className="field"><span>Brand colours, in words</span><input className="input" value={brand.colors} onChange={(e) => setBrand({ ...brand, colors: e.target.value })} placeholder="Emerald, graphite, bone" /></label>
+          {/* The one the interface is actually built from. Everything else - buttons, links,
+              highlights, focus rings, both light and dark - is derived from this single colour,
+              with the text on top chosen by contrast rather than assumed. */}
+          <label className="field"><span>Interface colour</span>
+            <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <input
+                type="color"
+                aria-label="Pick the interface colour"
+                value={/^#[0-9a-fA-F]{6}$/.test(brand.accent || "") ? brand.accent : "#0A4938"}
+                onChange={(e) => setBrand({ ...brand, accent: e.target.value })}
+                style={{ width: 46, height: 38, padding: 2, flex: "0 0 auto", borderRadius: 8, border: "1px solid var(--line)", background: "var(--surface)", cursor: "pointer" }}
+              />
+              <input className="input" value={brand.accent || ""} spellCheck={false} placeholder="#0A4938"
+                onChange={(e) => setBrand({ ...brand, accent: e.target.value })} />
+            </span>
+          </label>
+          <p className="small muted field full" style={{ margin: "-2px 0 0" }}>
+            The interface colour drives the whole app — buttons, links, highlights and focus rings, in both light and dark.
+            Text on top is picked for contrast, so a pale colour gets dark text automatically. Takes effect when you save.
+          </p>
           <label className="field full"><span>Facts you can claim <em>only these appear in copy</em></span><textarea className="textarea" rows={2} value={brand.claims} onChange={(e) => setBrand({ ...brand, claims: e.target.value })} placeholder="For example: 120 km certified range; 3 year battery warranty" /></label>
         </div>
         <div className="actions"><button className="btn primary" type="submit" disabled={busy}>Save brand</button><button className="btn ghost" type="button" onClick={() => setBrand(s.defaults)}>Back to the defaults</button></div>

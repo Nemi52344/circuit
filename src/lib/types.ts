@@ -38,7 +38,10 @@ export type FileRow = {
   /* What this picture may be used for, and the hash that tells us we already have it. */
   rights?: string; sha256?: string;
 };
-export type Brand = { name: string; tagline: string; tone: string; colors: string; claims: string; audience: string; website: string };
+/* Mirrors Brand in lib/brand.ts, which the server uses; this is the copy the client sees.
+   `colors` is prose for the copywriter, `accent` is the single hex the interface is built
+   from - lib/theme turns it into the whole token set. */
+export type Brand = { name: string; tagline: string; tone: string; colors: string; accent: string; claims: string; audience: string; website: string };
 
 /* Every Meta permission Circuit can use, in the order Meta lists them — handed over as one line
    so nobody has to find eight checkboxes in a list of ninety.
