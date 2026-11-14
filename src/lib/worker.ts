@@ -417,12 +417,35 @@ export function kickWorker() {
   setTimeout(() => { tick().catch(() => null); }, 500);
 }
 
+/* A job marked "running" belongs to a process that is no longer here.
+
+   The worker does one job at a time and remembers which in memory, so anything still marked
+   running when Circuit starts was stranded — the machine was restarted, or a new build went
+   out, while ChatGPT was mid-answer. Nothing ever picked those up again: the queue only looks
+   for "queued", so a stranded job sat there for good and the post it belonged to quietly never
+   got its research. Six went missing that way during one afternoon of deploys.
+
+   Safe because only one copy of Circuit runs at a time — it binds a port, and the scheduled
+   task is set to ignore a second start. If that ever changes, this needs a worker id. */
+function requeueStranded() {
+  try {
+    const db = getDb();
+    const research = db.prepare("UPDATE research_jobs SET status = 'queued', updated_at = ? WHERE status = 'running'").run(now()).changes;
+    const renders = db.prepare("UPDATE render_jobs SET status = 'queued', updated_at = ? WHERE status = 'running'").run(now()).changes;
+    const n = research + renders;
+    if (n) console.log(`[circuit] put ${n} stranded job${n === 1 ? "" : "s"} back on the queue`);
+  } catch {
+    /* the database may not be open yet on a cold start; the next start catches them */
+  }
+}
+
 export function startWorker() {
   /* CIRCUIT_WORKER=0 keeps a copy of Circuit from doing anything on its own — no routines, no
      emails, no ChatGPT runs. A test copy started with it on the real database would otherwise
      send the real morning briefing to the real people. */
   if (process.env.CIRCUIT_WORKER === "0") return;
   if (state.timer) return;
+  requeueStranded();
   state.timer = setInterval(() => { tick().catch(() => null); }, 20000);
   kickWorker();
 }
