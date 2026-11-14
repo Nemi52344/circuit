@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { api, postJson, fileUrl, fmtDate } from "@/lib/api";
 import { Pill, Empty, ImageViewer, ViewableImage, useToast } from "@/components/ui";
 import type { ViewerItem } from "@/components/ui";
-import { type Slot, type Pillar, type NextStep, STAGE_LABELS, SLOT_PLATFORMS, FORMAT_LABEL, niceDate, relDay } from "@/lib/slotui";
+import { type Slot, type Pillar, type NextStep, STAGE_LABELS, SLOT_PLATFORMS, FORMAT_LABEL, niceDate, relDay, pictureQuery } from "@/lib/slotui";
 
 type Insp = { id: string; title: string; file_id: string | null; competitor: string; platform: string; notes: string; source_url: string };
 type Draft = { id: string; file_id: string; round: number; parent_id: string | null; status: string; model: string; created_at: string };
@@ -561,6 +561,8 @@ function StageSamples({ d, load, next, push }: { d: Detail; load: () => Promise<
         {!d.samples.length ? <p className="small muted" style={{ margin: 0 }}>References copy a layout you like. Without them, ChatGPT invents the picture from your topic, angle and product photo.</p> : null}
       </section>
 
+      <LastYear slot={s} onAdded={() => { loadAll(); load(); }} push={push} />
+
       <section className="panel stack">
         <div className="panel-head"><h3>Pick from your saved inspiration</h3><Link className="btn small ghost" href="/inspiration" target="_blank">Open library ↗</Link></div>
         <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search saved inspiration" />
@@ -681,15 +683,25 @@ function StageDraft({ d, load, next, push }: { d: Detail; load: () => Promise<vo
   const round1 = d.drafts.filter((x) => x.round === 1);
 
   const creating = useRef(false);
-  const create = async () => {
-    if (!productId) return push("Pick a bike photo", "bad");
+  /* The product list is one row per photograph, not per machine - eight pictures of two bikes
+     here. "Each bike" means each distinct name. */
+  const bikeNames = useMemo(() => Array.from(new Set(products.map((p) => p.name).filter(Boolean))), [products]);
+
+  const create = async (perBike = false) => {
+    if (!perBike && !productId) return push("Pick a bike photo", "bad");
     // a fast double click must not queue (and pay for) the same drafts twice
     if (creating.current) return;
     creating.current = true;
     setBusy(true);
     try {
-      const r = await postJson<{ queued: number }>(`/api/slots/${s.id}/iterate`, { count, notes, model, product_id: productId, provider });
-      push(`Creating ${r.queued} draft${r.queued > 1 ? "s" : ""}`, "ok");
+      const r = await postJson<{ queued: number; bikes?: string[] }>(`/api/slots/${s.id}/iterate`,
+        perBike ? { per_bike: true, notes, model, provider } : { count, notes, model, product_id: productId, provider });
+      push(
+        perBike && r.bikes?.length
+          ? `Creating ${r.queued} draft${r.queued > 1 ? "s" : ""}: one each for ${r.bikes.join(" and ")}`
+          : `Creating ${r.queued} draft${r.queued > 1 ? "s" : ""}`,
+        "ok",
+      );
       load();
     } catch (e) {
       push((e as Error).message, "bad");
@@ -728,7 +740,18 @@ function StageDraft({ d, load, next, push }: { d: Detail; load: () => Promise<vo
           <label className="field full"><span>{d.samples.length ? "Anything to change?" : "What should the picture show?"} <em>optional</em></span><input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={d.samples.length ? "For example: leave space at the top for a headline" : "For example: a delivery rider loading crates at a Coimbatore market at sunrise"} /></label>
         </div>
         <p className="small muted">{d.samples.length ? `Uses ${d.samples.length} reference${d.samples.length === 1 ? "" : "s"} from step 3, spread across the options.` : "No references picked, so the picture is invented from your topic, angle and product photo. Add a reference in step 3 to copy a layout instead."} {provider === "chatgpt" ? "Uses your ChatGPT plan; each option takes about a minute and a half, one after another." : "Each option costs 1 to 2 Higgsfield credits and renders through the Claude session."}</p>
-        <div className="actions"><button className="btn primary big" type="button" disabled={busy} onClick={create}>{busy ? "Starting…" : `Create ${count} option${count > 1 ? "s" : ""}`}</button></div>
+        <div className="actions">
+          {/* wrapped, or the click event arrives as the per-bike flag */}
+          <button className="btn primary big" type="button" disabled={busy} onClick={() => create()}>{busy ? "Starting…" : `Create ${count} option${count > 1 ? "s" : ""}`}</button>
+          {/* A set across the range, for the posts that need one: a festival greeting, a
+              year-end round-up. One per bike rather than options of a single bike, with the
+              layout held steady so the set reads as a set. */}
+          {bikeNames.length > 1 ? (
+            <button className="btn big" type="button" disabled={busy} onClick={() => create(true)} title={`One poster each for ${bikeNames.join(" and ")}, same layout throughout`}>
+              {busy ? "Starting…" : `One for each bike (${bikeNames.length})`}
+            </button>
+          ) : null}
+        </div>
       </section>
 
       <section className="panel stack">
@@ -1378,6 +1401,100 @@ function toLocal(iso: string) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+/* ---------- what we posted this time last year ---------- */
+
+/* The best reference for a Children's Day post is usually last year's Children's Day post: on
+   brand by construction, with the engagement already known. Circuit has kept our own Instagram
+   posts and their pictures all along; they were simply never offered at the step where
+   references are picked, so the only things on offer were competitors and stock photographs.
+
+   Shown only when there is something to show - an account with no history last year gets no
+   empty panel. */
+type LastYearPost = {
+  id: string; posted_at: string; caption: string; file_id: string | null; likes: number;
+  comments: number; permalink: string; type: string; days_from_anniversary: number;
+  products: string[]; already_saved: boolean;
+};
+
+function LastYear({ slot, onAdded, push }: { slot: Slot; onAdded: () => void; push: Push }) {
+  const [data, setData] = useState<{ anniversary: string; posts: LastYearPost[] } | null>(null);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    api<{ anniversary: string; posts: LastYearPost[] }>(`/api/slots/${slot.id}/lastyear`)
+      .then(setData)
+      .catch(() => setData({ anniversary: "", posts: [] }));
+  }, [slot.id]);
+
+  if (!data?.posts.length) return null;
+
+  const onTheDay = data.posts.filter((p) => p.days_from_anniversary <= 1);
+  const near = data.posts.filter((p) => p.days_from_anniversary > 1).slice(0, 7);
+
+  const add = async () => {
+    if (!sel.size) return;
+    setBusy(true);
+    try {
+      const r = await postJson<{ added: number }>(`/api/slots/${slot.id}/lastyear`, { own_post_ids: [...sel] });
+      push(`Added ${r.added} of our own post${r.added === 1 ? "" : "s"} as reference${r.added === 1 ? "" : "s"}`, "ok");
+      setSel(new Set());
+      onAdded();
+    } catch (e) {
+      push((e as Error).message, "bad");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const card = (p: LastYearPost) => (
+    <div key={p.id} className={`src-card ${sel.has(p.id) ? "on" : ""}`}
+      onClick={() => setSel((s) => { const n = new Set(s); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; })}>
+      <div className="pic"><img src={fileUrl(p.file_id)} alt="" loading="lazy" /></div>
+      <span className="tick">{sel.has(p.id) ? "✓" : ""}</span>
+      {p.days_from_anniversary <= 1 ? <span className="match-tag">Same date last year</span> : null}
+      <div className="meta">
+        <strong>{p.caption.replace(/\s+/g, " ").slice(0, 70) || "Our post"}</strong>
+        <span>
+          {niceDate(p.posted_at.slice(0, 10))} · {p.likes} likes
+          {p.products.length ? ` · ${p.products.join(", ")}` : ""}
+          {p.already_saved ? " · already in the library" : ""}
+        </span>
+        {p.permalink ? (
+          <span className="meta-links">
+            <a href={p.permalink} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Open on Instagram ↗</a>
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+
+  return (
+    <section className="panel stack">
+      <div className="panel-head">
+        <h3>What we posted this time last year</h3>
+        {onTheDay.length ? <Pill tone="ok">{onTheDay.length} on the day</Pill> : <Pill>{data.posts.length} nearby</Pill>}
+      </div>
+      <p className="small muted" style={{ margin: 0 }}>
+        Our own posts from a fortnight either side of {niceDate(data.anniversary)}. Picking one copies its picture in as a
+        reference, so this year&rsquo;s version can follow it.
+      </p>
+      {onTheDay.length ? <div className="src-grid">{onTheDay.map(card)}</div> : null}
+      {near.length ? (
+        <details className="more">
+          <summary>{onTheDay.length ? "Others from around then" : "From around then"} ({near.length}) ›</summary>
+          <div className="src-grid">{near.map(card)}</div>
+        </details>
+      ) : null}
+      <div className="actions">
+        <button className="btn primary" type="button" disabled={!sel.size || busy} onClick={add}>
+          {busy ? "Adding…" : sel.size ? `Use ${sel.size} as reference${sel.size === 1 ? "" : "s"}` : "Pick one above"}
+        </button>
+      </div>
+    </section>
+  );
+}
+
 /* ---------- pictures you're allowed to use, searched on this post's topic ---------- */
 type FreeImage = { key: string; title: string; thumb: string; alt_thumb?: string; full: string; page: string; source: string; creator: string; licence: string; width: number; height: number; reuse: "free" | "credit" | "check" };
 const REUSE_LABEL: Record<FreeImage["reuse"], { label: string; tone: string }> = {
@@ -1387,11 +1504,10 @@ const REUSE_LABEL: Record<FreeImage["reuse"], { label: string; tone: string }> =
 };
 
 function FreeImageSearch({ slot, terms, onAdded, push }: { slot: Slot; terms: string[]; onAdded: () => void; push: Push }) {
-  const suggested = useMemo(() => {
-    const rr = (slot.research || {}) as Record<string, unknown>;
-    const kw = ((rr.keywords as string[] | undefined) || []).slice(0, 3);
-    return (kw.length ? kw.join(" ") : terms.slice(0, 3).join(" ")) || slot.topic;
-  }, [slot.research, slot.topic, terms]);
+  /* Built from the topic first, then the keywords that add to it - see pictureQuery. The old
+     version took whichever three keywords came back first, which for a Children's Day post
+     searched "diyas warm light" and filled the step with Diwali lamps. */
+  const suggested = useMemo(() => pictureQuery(slot) || terms.slice(0, 3).join(" "), [slot, terms]);
   const [q, setQ] = useState(suggested);
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<{ images: FreeImage[]; errors: string[]; google: string } | null>(null);
@@ -1410,6 +1526,21 @@ function FreeImageSearch({ slot, terms, onAdded, push }: { slot: Slot; terms: st
       setBusy(false);
     }
   };
+  /* Open with the topic's pictures already on screen.
+
+     The panel used to start empty with a query sitting in the box, so the references step
+     showed nothing about the post until somebody noticed the button and pressed it. This is
+     the step where you want to be looking at pictures, so it looks for them. Runs once: the
+     ref keeps a re-render from firing another search, and a hand-typed query is never
+     overwritten because `suggested` only seeds the initial state. */
+  const searched = useRef(false);
+  useEffect(() => {
+    if (searched.current || !suggested.trim()) return;
+    searched.current = true;
+    void search(suggested);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [suggested]);
+
   const add = async () => {
     const chosen = (res?.images || []).filter((i) => sel.has(i.key));
     if (!chosen.length) return;

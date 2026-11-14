@@ -17,7 +17,7 @@ type Creation = { id: string; file_id: string; inspiration_id: string | null; ro
    Stage 5 (round 2+) takes the closest draft forward, using that draft as the reference image. */
 export const POST = handle(async (req, { params }) => {
   const { id } = await params;
-  const b = await readJson<{ count?: number; parent_id?: string; notes?: string; model?: string; product_id?: string; inspiration_ids?: string[]; provider?: string }>(req);
+  const b = await readJson<{ count?: number; parent_id?: string; notes?: string; model?: string; product_id?: string; inspiration_ids?: string[]; provider?: string; per_bike?: boolean }>(req);
   const db = getDb();
   const slot = db.prepare("SELECT * FROM slots WHERE id = ?").get(id) as Slot | undefined;
   if (!slot) return bad("Slot not found", 404);
@@ -32,13 +32,40 @@ export const POST = handle(async (req, { params }) => {
   const product = productId ? (db.prepare("SELECT * FROM products WHERE id = ?").get(productId) as { id: string; name: string; color: string } | undefined) : undefined;
   if (!product) return bad("Add a product photo first: drop it into the product root folder or upload it in the Library");
 
+  /* One draft per bike, for a post that needs the whole range - a festival greeting, a
+     year-end round-up.
+
+     The products table holds one row per photograph, not per machine: eight rows here are
+     eight pictures of two bikes, in four colours. Asking for "each bike" and getting six
+     Challengers would be a strange reading of it, so the rows are grouped by name and one
+     photograph stands for each. A front-on shot is preferred where there is one, because a
+     poster usually wants the bike facing the reader. */
+  type Product = { id: string; name: string; color: string };
+  const bikes: Product[] = (() => {
+    if (!b.per_bike) return [product];
+    const rows = db.prepare("SELECT id, name, color, tags FROM products WHERE TRIM(name) != '' ORDER BY created_at")
+      .all() as (Product & { tags: string })[];
+    const byName = new Map<string, Product & { tags: string }>();
+    for (const r of rows) {
+      const seen = byName.get(r.name);
+      if (!seen) { byName.set(r.name, r); continue; }
+      const better = /front/i.test(r.tags || "") && !/front/i.test(seen.tags || "");
+      if (better) byName.set(r.name, r);
+    }
+    return byName.size ? [...byName.values()] : [product];
+  })();
+
   // two ways to make images: ChatGPT (your ChatGPT plan, runs inside Circuit) or Higgsfield (credits)
   const provider = b.provider === "higgsfield" || b.provider === "chatgpt" ? b.provider
     : slot.model === "chatgpt_image" ? "chatgpt" : slot.model ? "higgsfield" : (getSetting("image_provider") || "chatgpt");
   if (b.provider) setSetting("image_provider", provider);
   const model = provider === "chatgpt" ? "chatgpt_image" : (b.model && b.model !== "chatgpt_image" ? b.model : slot.model && slot.model !== "chatgpt_image" ? slot.model : "gpt_image_2_5");
   if (provider === "higgsfield" && !MCP_MODELS.some((m) => m.id === model)) return bad("Pick one of the listed styles");
-  const count = Math.min(Math.max(Number(b.count || slot.iterations || 3), 1), 6);
+  /* Per bike, the default is one each: "a poster for each bike" asks for a set, not three
+     variations of each one. Asked for explicitly, the count still applies per bike. */
+  const count = b.per_bike
+    ? Math.min(Math.max(Number(b.count || 1), 1), 3)
+    : Math.min(Math.max(Number(b.count || slot.iterations || 3), 1), 6);
 
   let research: Record<string, string> = {};
   try { research = JSON.parse(slot.research || "{}"); } catch { research = {}; }
@@ -66,31 +93,38 @@ export const POST = handle(async (req, { params }) => {
      VALUES (?, ?, 'image', ?, ?, ?, ?, '{}', 'queued', ?, ?, ?, ?, ?, ?)`,
   );
   const ids: string[] = [];
-  refs.forEach((r, i) => {
-    const fromScratch = !parent && !r.inspiration_id;
-    const brand = getBrand();
-    const prompt = [
-      fromScratch
-        ? buildOriginalPrompt({
-            productName: product.name, productColor: product.color, brand: brand.name, audience: brand.audience,
-            topic: slot.topic, angle: research.angle, message: research.message,
-            keywords: Array.isArray((research as Record<string, unknown>).keywords) ? ((research as Record<string, unknown>).keywords as string[]).slice(0, 6) : [],
-            format: slot.format, instructions: b.notes || "",
-            learned: posterGuidance(),
-          })
-        : buildRecreatePrompt({ productName: product.name, productColor: product.color, brand: brand.name, instructions: b.notes || "", refNote: r.note }),
-      fromScratch ? "" : angle,
-      parent ? "This is a refinement round: stay close to image 1 and apply the instructions." : "",
-      count > 1 ? `Variation ${i + 1} of ${count}: make it meaningfully different from the others.` : "",
-      slot.format === "carousel" ? "This will be the cover image of a carousel." : slot.format === "video" ? "This is the key frame for a short video." : "",
-    ].filter(Boolean).join("\n");
-    const jid = newId();
-    ins.run(jid, provider, model, prompt, r.inspiration_id, product.id, id, round, parent?.id ?? null, r.reference_file, now(), now());
-    ids.push(jid);
-  });
+  for (const bike of bikes) {
+    refs.forEach((r, i) => {
+      const fromScratch = !parent && !r.inspiration_id;
+      const brand = getBrand();
+      const prompt = [
+        fromScratch
+          ? buildOriginalPrompt({
+              productName: bike.name, productColor: bike.color, brand: brand.name, audience: brand.audience,
+              topic: slot.topic, angle: research.angle, message: research.message,
+              keywords: Array.isArray((research as Record<string, unknown>).keywords) ? ((research as Record<string, unknown>).keywords as string[]).slice(0, 6) : [],
+              format: slot.format, instructions: b.notes || "",
+              learned: posterGuidance(),
+            })
+          : buildRecreatePrompt({ productName: bike.name, productColor: bike.color, brand: brand.name, instructions: b.notes || "", refNote: r.note }),
+        fromScratch ? "" : angle,
+        parent ? "This is a refinement round: stay close to image 1 and apply the instructions." : "",
+        /* A set across the range should read as a set: same treatment, different machine. Told
+           to make each one "meaningfully different" they come back looking unrelated. */
+        bikes.length > 1
+          ? `This is the ${bike.name} in a set of ${bikes.length}, one for each bike. Keep the layout, type and treatment identical across the set; only the machine changes.`
+          : "",
+        count > 1 ? `Variation ${i + 1} of ${count}: make it meaningfully different from the others.` : "",
+        slot.format === "carousel" ? "This will be the cover image of a carousel." : slot.format === "video" ? "This is the key frame for a short video." : "",
+      ].filter(Boolean).join("\n");
+      const jid = newId();
+      ins.run(jid, provider, model, prompt, r.inspiration_id, bike.id, id, round, parent?.id ?? null, r.reference_file, now(), now());
+      ids.push(jid);
+    });
+  }
 
   db.prepare("UPDATE slots SET stage = MAX(stage, ?), status = 'in_progress', product_id = ?, model = ?, iterations = ?, updated_at = ? WHERE id = ?")
-    .run(parent ? 5 : 4, product.id, model, count, now(), id);
+    .run(parent ? 5 : 4, bikes[0].id, model, ids.length, now(), id);
   if (provider === "chatgpt") kickWorker();
-  return ok({ queued: ids.length, round, job_ids: ids, provider }, 201);
+  return ok({ queued: ids.length, round, job_ids: ids, provider, bikes: bikes.map((x) => x.name) }, 201);
 });
