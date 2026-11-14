@@ -135,6 +135,11 @@ export default function CalendarPage() {
   const slots = useMemo(() => (all || []).filter((s) => s.date.startsWith(mk)), [all, mk]);
   const monthDates = dates.filter((x) => x.date.startsWith(mk));
   const withIdeas = slots.filter((s) => !s.topic && ideasOf(s).length && s.date >= today).length;
+  /* Posts already published are never touched by any of the clear actions: what went out is a
+     record, not a draft to tidy away. */
+  const live = slots.filter((s) => s.status !== "posted");
+  const posterCount = live.filter((s) => s.final_file_id).length;
+  const contentCount = live.filter((s) => String(s.topic || "").trim() || s.final_file_id || (s.stage || 1) > 1).length;
 
   const suggest = async (n?: number | "") => {
     setBusy(true);
@@ -171,6 +176,57 @@ export default function CalendarPage() {
     await api(`/api/slots?id=${s.id}`, { method: "DELETE" });
     load();
   };
+  /* Taking the posters off a month.
+
+     The picture is not destroyed. A poster took a render to make and usually an edit after it,
+     so this only unpins it from the date - it stays in the Library, ready to put back. Anyone
+     who wants one gone for good deletes the creation itself, which detaches it on the way out.
+     The count is in the button and in the question, so the confirmation is about a real number
+     rather than "are you sure?". */
+  /* What each depth actually does, in the words the question is asked in. The count comes from
+     the server rather than the screen, because the screen can be a few seconds stale and the
+     number in a confirmation has to be the number that will go. */
+  const CLEAR = {
+    posters: {
+      title: (n: number) => `Take the poster off ${n} post${n === 1 ? "" : "s"} in ${monthName}?`,
+      detail: "The pictures stay in the Library — only the link to the date goes.",
+      done: (n: number) => `Took the poster off ${n} post${n === 1 ? "" : "s"}`,
+    },
+    content: {
+      title: (n: number) => `Clear the work off ${n} post${n === 1 ? "" : "s"} in ${monthName}?`,
+      detail: "Topics, research, angles and drafts go. The dates, pillars and platforms stay, so the month is still planned — just empty. Finished pictures stay in the Library.",
+      done: (n: number) => `Cleared ${n} post${n === 1 ? "" : "s"} back to empty`,
+    },
+    calendar: {
+      title: (n: number) => `Delete ${n} post${n === 1 ? "" : "s"} from ${monthName}?`,
+      detail: "The posts themselves go, dates and all. You would plan the month again from scratch. Finished pictures and anything already scheduled stay where they are.",
+      done: (n: number) => `Removed ${n} post${n === 1 ? "" : "s"} from the calendar`,
+    },
+  } as const;
+
+  const clear = async (what: keyof typeof CLEAR) => {
+    const copy = CLEAR[what];
+    setBusy(true);
+    try {
+      const q = `what=${what}&month=${mk}`;
+      const { count, posted } = await api<{ count: number; posted: number }>(`/api/slots/clear?${q}`);
+      if (!count) { push(`Nothing to clear in ${monthName}`, ""); return; }
+
+      const lines = [copy.title(count), "", copy.detail];
+      if (posted) lines.push("", `${posted} already published post${posted === 1 ? " is" : "s are"} left alone.`);
+      if (what !== "posters") lines.push("", "A copy of the database is saved first, so this can be undone.");
+      if (!confirm(lines.join("\n"))) return;
+
+      const r = await api<{ cleared: number; backup: string | null }>(`/api/slots/clear?${q}`, { method: "DELETE" });
+      push(copy.done(r.cleared) + (r.backup ? " · a copy was saved first" : ""), "ok");
+      load();
+    } catch (e) {
+      push((e as Error).message, "bad");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const openSlot = (s: Slot) => {
     if (!s.topic.trim() && s.date >= today) setPicking(s);
     else router.push(`/slot/${s.id}`);
@@ -217,6 +273,24 @@ export default function CalendarPage() {
           {mk !== monthKey(new Date()) ? <button className="btn small ghost" type="button" onClick={() => { const d = new Date(); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)); }}>This month</button> : null}
         </div>
         <div className="actions">
+          {/* Three depths, shown only when there is something at that depth to clear, and
+              ordered so the mildest is nearest the hand. Each asks before it acts, with the
+              count and the consequence in the question. */}
+          {posterCount ? (
+            <button className="btn" type="button" disabled={busy} onClick={() => clear("posters")} title="Unpins the pictures from their dates. They stay in the Library.">
+              Clear {posterCount} poster{posterCount === 1 ? "" : "s"}
+            </button>
+          ) : null}
+          {contentCount ? (
+            <button className="btn" type="button" disabled={busy} onClick={() => clear("content")} title="Empties the posts but keeps the month planned: dates, pillars and platforms stay.">
+              Clear content
+            </button>
+          ) : null}
+          {live.length ? (
+            <button className="btn ghost" type="button" disabled={busy} onClick={() => clear("calendar")} title="Removes the posts from this month entirely. You would plan it again from scratch.">
+              Clear {monthName}
+            </button>
+          ) : null}
           <button className="btn" type="button" onClick={() => setManagingPlan(true)}>Content plan</button>
           <button className="btn primary" type="button" disabled={busy} onClick={() => suggest()}>{busy ? "Planning…" : `Add posts to ${monthName}`}</button>
         </div>

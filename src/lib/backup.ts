@@ -52,6 +52,23 @@ export async function runBackup(): Promise<BackupRun> {
   return run;
 }
 
+/* A copy taken immediately before something that cannot be undone - emptying a month, clearing
+   the work off every post. The daily backup may be twenty hours old, and twenty hours is a long
+   way to fall back when the mistake was one click.
+
+   Deliberately not named circuit-<date>.db, so prune() leaves it alone: these are kept until
+   somebody removes them by hand, because the whole point is that they outlive the rotation.
+   last_backup is not touched either - this is not the daily backup and must not make the health
+   panel think one has happened. */
+export async function safetyCopy(label: string): Promise<{ file: string; bytes: number }> {
+  fs.mkdirSync(BACKUP_DIR, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+  const safe = label.replace(/[^a-z0-9-]/gi, "-").slice(0, 40);
+  const file = path.join(BACKUP_DIR, `before-${safe}-${stamp}.db`);
+  await getDb().backup(file);
+  return { file, bytes: fs.statSync(file).size };
+}
+
 export function backupList() {
   if (!fs.existsSync(BACKUP_DIR)) return [];
   return fs.readdirSync(BACKUP_DIR)
