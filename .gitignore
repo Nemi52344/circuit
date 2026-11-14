@@ -56,3 +56,10 @@ data/recovery-code.txt
 
 # speech model for video captions — large, local only
 data/models/
+
+# Skills installed with `npx skills add`. The assets are 35 MB of third-party CSS and web
+# components, and .claude/skills holds a junction pointing at an absolute path on this machine,
+# which means nothing on another one. skills-lock.json is committed instead: it names the
+# source and pins a content hash, so the same skill can be reinstalled.
+.agents/
+.claude/skills/
