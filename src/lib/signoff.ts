@@ -110,13 +110,13 @@ export function decide(postId: string, user: User, decision: Decision, note = ""
   return stateOf(postId) as PostState;
 }
 
-/* The gate itself. Called by anything that is about to make a post public — Circuit's own
+/* The gate itself. Called by anything that is about to make a post public — Traction's own
    publishing, and the hand-over to Mark alike. There is deliberately no way to publish that
    skips this. */
 export function publishAllowed(postId: string): { ok: boolean; reason: string } {
   /* Sign-off only means something once somebody can give it. With nobody on the system who can
      approve, the gate would refuse every post forever, which is not safety, it is a locked door
-     with the key inside — so an empty user list leaves Circuit behaving as it always has.
+     with the key inside — so an empty user list leaves Traction behaving as it always has.
 
      Asked as a capability, and asked of the accounts database.
 

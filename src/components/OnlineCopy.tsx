@@ -5,7 +5,7 @@ import { Pill } from "@/components/ui";
 import { useMe } from "@/components/Gate";
 import { can } from "@/lib/roles";
 
-/* The online copy in Turso. Circuit keeps working on this computer; every minute the rows that
+/* The online copy in Turso. Traction keeps working on this computer; every minute the rows that
    changed — files included — are sent to Turso, so the data survives this computer. "Check" rebuilds the whole
    database from Turso alone and compares it with this one, row for row. */
 
@@ -46,7 +46,7 @@ export function OnlineCopyPanel({ push }: { push: (t: string, tone?: string) => 
         {!m.ready ? <Pill>Not set up</Pill> : last && !last.ok ? <Pill tone="bad">Last backup failed</Pill> : last ? <Pill tone="ok">Up to date</Pill> : <Pill tone="warn">Nothing sent yet</Pill>}
       </div>
       <p className="small muted" style={{ marginTop: -8 }}>
-        Every minute Circuit sends whatever changed — posts, pictures, videos, logins — to a free online database at Turso,
+        Every minute Traction sends whatever changed — posts, pictures, videos, logins — to a free online database at Turso,
         so a complete copy survives if this computer is lost or breaks. API keys and sign-in sessions never leave this computer, and
         passwords only go scrambled{m.finance ? "" : ". Salaries and finance stay on this computer until you tick the box below"}.
       </p>

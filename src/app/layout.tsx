@@ -17,12 +17,12 @@ import { brandCss } from "@/lib/theme";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Circuit",
+  title: "Traction",
   description: "Local-first marketing workspace: inspiration to creation to calendar to evidence.",
 };
 
 // Applies the saved NEMI theme before first paint so the page never flashes the wrong ground.
-const THEME_INIT = `(function(){try{var s=localStorage.getItem('nemi-theme');var d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.setAttribute('data-theme',s||(d?'dark':'light'));}catch(e){document.documentElement.setAttribute('data-theme','light');}})();`;
+const THEME_INIT = `(function(){try{var s=localStorage.getItem('circuit-theme');document.documentElement.setAttribute('data-theme',s==='dark'?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   /* The brand's colour, turned into tokens on the server and written into the head, so the
@@ -48,7 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <main className="workspace">
               <div className="workspace-inner"><Allowed>{children}</Allowed></div>
               <footer className="foot">
-                <span>Circuit · BNC Motors, a division of Nemi</span>
+                <span>{brand.name === "BNC Motors" ? "Traction · BNC Motors, a division of Nemi" : `Traction · ${brand.name}`}</span>
                 <span>Saved on this computer</span>
               </footer>
             </main>

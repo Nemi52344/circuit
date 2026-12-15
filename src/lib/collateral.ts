@@ -10,7 +10,7 @@ import { findTool } from "@/lib/toolpath";
 
 /* Raw collateral — the photographs and video from our own shoots — brought in from wherever it
    already lives, and stored in the database like every other file: a folder dropped on the Library, a zip downloaded from SharePoint, or a folder
-   on this computer that Circuit watches (the OneDrive folder, once OneDrive syncs it here).
+   on this computer that Traction watches (the OneDrive folder, once OneDrive syncs it here).
 
    Every file comes in as ours and free to publish, tagged with the folders it sat in, so
    "Master / Challenger / Studio shoot" is findable as challenger, studio shoot. Nothing is ever
@@ -63,7 +63,7 @@ export async function importFile(src: string, rel: string, opts: { tags?: string
     const had = findByHash(sha);
     if (had) {
       /* Already here as a plain upload: it was our own shot all along, so it moves into the
-         collateral. Anything else Circuit uses it for (a product photo, a reference) stays. */
+         collateral. Anything else Traction uses it for (a product photo, a reference) stays. */
       if (had.kind === "upload") {
         getDb().prepare("UPDATE files SET kind = 'raw', brand = 1, rights = COALESCE(NULLIF(rights, ''), ?), tags = COALESCE(NULLIF(tags, ''), ?) WHERE id = ?").run(OURS, tagsFromPath(rel, opts.tags || ""), had.id);
       }

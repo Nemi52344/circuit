@@ -1009,7 +1009,7 @@ function InstagramPosts({ competitor, onClose, onSaved, onImport, push }: { comp
   return (
     <Modal title={`${competitor.name}: latest Instagram posts`} eyebrow="Competitors · Instagram" onClose={onClose}>
       <div className="stack">
-        <div className="note small">Instagram only serves posts to a signed-in browser, so Circuit records the links and takes the images from you. Open {competitor.instagram ? <a href={igUrl(competitor.instagram)} target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>@{competitor.instagram}</a> : "the profile"}, save the last posts (or screenshot them), then add them here in the same order as the links.</div>
+        <div className="note small">Instagram only serves posts to a signed-in browser, so Traction records the links and takes the images from you. Open {competitor.instagram ? <a href={igUrl(competitor.instagram)} target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>@{competitor.instagram}</a> : "the profile"}, save the last posts (or screenshot them), then add them here in the same order as the links.</div>
         <label className="field"><span>Post links, one per line</span><textarea className="textarea" rows={4} value={links} onChange={(e) => setLinks(e.target.value)} placeholder={"https://www.instagram.com/p/…\nhttps://www.instagram.com/reel/…"} /></label>
         <label className="field"><span>Images in the same order</span>
           <label className={`file-drop ${files.length ? "active" : ""}`}>

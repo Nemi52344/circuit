@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { getDb, getSetting, saveFileBuffer, newId, now, DATA_DIR } from "@/lib/db";
+import { getDb, getSetting, saveFileBuffer, newId, now, DATA_DIR, isHomeBrand } from "@/lib/db";
 
 /* Inspiration sources: public, read-only fetches with no login, no scraping of private accounts,
    and no browser automation. Everything fetched is stored as a reference-only asset with its origin. */
@@ -32,10 +32,13 @@ export type ImportItem = {
   video?: string | null;
   /* a stable id for "already saved", when the image URL itself changes on every fetch */
   origin?: string;
+  /* when the post went out, and the occasion it was made for, when either is known */
+  posted_at?: string;
+  occasion?: string;
 };
 
 const BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
-const FEED_UA = "Circuit/1.0 (local marketing workspace; contact: the owner of this install)";
+const FEED_UA = "Traction/1.0 (local marketing workspace; contact: the owner of this install)";
 export const DEFAULT_RIGHTS = "Third-party. Reference only, do not publish.";
 const IMAGE_EXT = /\.(jpe?g|png|webp|gif|avif)$/i;
 
@@ -348,7 +351,7 @@ export function ensureDefaultRoot() {
   for (const d of ["Ola Electric", "Ather", "TVS", "Bajaj", "Revolt", "Ultraviolette", "BNC Motors (own)"]) fs.mkdirSync(path.join(DEFAULT_ROOT, d), { recursive: true });
   fs.writeFileSync(
     path.join(DEFAULT_ROOT, "README.txt"),
-    "Circuit inspiration root folder.\n\nOne subfolder per company. Drop images (jpg, png, webp, gif) inside.\nThe Inspiration screen lists every folder here; Import stores the images in Circuit's database and records the folder name as the competitor.\nYou can point Circuit at a different root folder from the Inspiration screen.\n",
+    "Traction inspiration root folder.\n\nOne subfolder per company. Drop images (jpg, png, webp, gif) inside.\nThe Inspiration screen lists every folder here; Import stores the images in Traction's database and records the folder name as the competitor.\nYou can point Traction at a different root folder from the Inspiration screen.\n",
   );
 }
 export type FolderImage = { name: string; path: string; size: number; mtime: string; imported: boolean };
@@ -445,7 +448,7 @@ export async function saveVideo(url: string): Promise<string | null> {
 export async function importItems(items: ImportItem[]) {
   const db = getDb();
   const insert = db.prepare(
-    "INSERT INTO inspirations (id, title, competitor, platform, format, source_url, notes, file_id, video_file_id, rights, origin, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO inspirations (id, title, competitor, platform, format, source_url, notes, file_id, video_file_id, rights, origin, created_at, posted_at, occasion) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   );
   const exists = db.prepare("SELECT id FROM inspirations WHERE origin = ? LIMIT 1");
   const created: { id: string; title: string }[] = [];
@@ -483,7 +486,7 @@ export async function importItems(items: ImportItem[]) {
         if (fid) getDb().prepare("UPDATE files SET rights = ? WHERE id = ? AND COALESCE(rights,'') = ''").run(rights, fid);
       }
       const title = (it.title || (it.path ? path.basename(it.path).replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ") : "Untitled")).slice(0, 160);
-      insert.run(id, title, it.competitor || "", it.source || "", it.format || "", it.link || "", it.notes || "", fileId, videoId, it.rights || DEFAULT_RIGHTS, origin, now());
+      insert.run(id, title, it.competitor || "", it.source || "", it.format || "", it.link || "", it.notes || "", fileId, videoId, it.rights || DEFAULT_RIGHTS, origin, now(), it.posted_at || "", it.occasion || "");
       created.push({ id, title });
     } catch (e) {
       errors.push({ title: it.title, error: (e as Error).message });
@@ -507,6 +510,7 @@ export function getWatchlist(): Watch[] {
   if (raw) {
     try { return JSON.parse(raw) as Watch[]; } catch { /* fall through to defaults */ }
   }
+  if (!isHomeBrand()) return [];
   const seeded = DEFAULT_WATCH.map((w) => ({ id: newId(), ...w }));
   db_set("inspiration_watch", JSON.stringify(seeded));
   return seeded;
@@ -534,6 +538,7 @@ export function getCompetitors(): Competitor[] {
   if (raw) {
     try { return JSON.parse(raw) as Competitor[]; } catch { /* fall through to defaults */ }
   }
+  if (!isHomeBrand()) return [];
   const seeded = DEFAULT_COMPETITORS.map((c) => ({ id: newId(), ...c }));
   db_set("competitors", JSON.stringify(seeded));
   return seeded;

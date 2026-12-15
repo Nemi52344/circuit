@@ -16,7 +16,7 @@ export const POST = handleAdmin(async (req) => {
   if (!b.password) return bad("Set a password for them");
   /* An unknown role is refused rather than quietly turned into the weakest one: silently
      granting something other than what was asked for is how an account ends up wrong. */
-  if (b.role !== undefined && !isRole(b.role)) return bad("That is not a role Circuit has");
+  if (b.role !== undefined && !isRole(b.role)) return bad("That is not a role Traction has");
   const role: Role = b.role || "creator";
   return ok(createUser({ name: b.name || "", email: b.email || "", role, password: b.password }), 201);
 });
@@ -26,7 +26,7 @@ export const PATCH = handleAdmin(async (req) => {
   if (!b.id) return bad("id required");
   if (b.password !== undefined) setPassword(b.id, b.password);
   if (b.role !== undefined) {
-    if (!isRole(b.role)) return bad("That is not a role Circuit has");
+    if (!isRole(b.role)) return bad("That is not a role Traction has");
     setRole(b.id, b.role);
   }
   if (b.active !== undefined) setActive(b.id, b.active);

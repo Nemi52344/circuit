@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 
 export const GET = handle(async () => ok(await chatgptStatus()));
 
-/* Opens Codex's own ChatGPT sign-in in Terminal; Circuit never handles the credential. */
+/* Opens Codex's own ChatGPT sign-in in Terminal; Traction never handles the credential. */
 export const POST = handleCan("manage", async (req) => {
   const b = await readJson<{ action?: string }>(req);
   if (b.action !== "login") return bad("Unknown action");

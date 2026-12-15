@@ -1,4 +1,4 @@
-import { getDb, getSetting, setSetting, newId, now } from "@/lib/db";
+import { getDb, getSetting, setSetting, newId, now, isHomeBrand, currentBrand } from "@/lib/db";
 import { fetchUrl } from "@/lib/sources";
 import { getCompetitors } from "@/lib/sources";
 import { googleNews, trendsIndia, redditThreads, type Signal } from "@/lib/research";
@@ -33,6 +33,7 @@ async function suggest(q: string, yt = false): Promise<string[]> {
 export function conversationSeeds() {
   const profile = getBrandProfile();
   const kw = (profile?.keywords || []).map((k) => k.trim()).filter(Boolean);
+  if (!isHomeBrand()) return Array.from(new Set([...kw, currentBrand().name])).slice(0, 5);
   return Array.from(new Set([...kw, ...DEFAULT_SEEDS])).slice(0, 5);
 }
 

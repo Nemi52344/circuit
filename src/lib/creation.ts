@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { getDb, getFile, newId, now, saveFileBuffer, tryFilePath } from "@/lib/db";
+import { QA_CHECKS as QA, readQa as readQaRaw, type Qa as QaShape } from "@/lib/qa";
 import { chromePath } from "@/lib/intelpdf";
 import { pathToFileURL } from "node:url";
 
@@ -13,35 +14,21 @@ const run = promisify(execFile);
 
 /* ---------- CR-11: the four checks ---------- */
 
-/* Deliberately four, and deliberately these four. They are the mistakes that actually happen:
-   the wrong variant photographed, a stale logo, a caption nobody can read on a phone, and an
-   image we had no right to use. A longer list gets ticked without being read. */
-export const QA_CHECKS = [
-  { key: "product", label: "The product is right", hint: "Correct model, correct colour, nothing from an older version." },
-  { key: "logo", label: "The logo is right", hint: "Current mark, right colourway, not stretched." },
-  { key: "legible", label: "The words can be read", hint: "Check it at the size it will actually be seen — on a phone, in a feed." },
-  { key: "rights", label: "We are allowed to use this", hint: "Our own photography, or something licensed for this use. A competitor's image never is." },
-] as const;
+/* The list itself lives in lib/qa, with no database behind it, so the approve screen and the
+   route that enforces it read the same definition. They used to not, and the step was
+   impossible to finish: it listed four things decoratively, with nothing to tick, then
+   refused the approval naming four different ones.
 
-export type QaKey = (typeof QA_CHECKS)[number]["key"];
-export type Qa = Partial<Record<QaKey, boolean>>;
+   Re-exported here because callers have always imported it from this module. */
+export { QA_CHECKS, readQa, qaComplete, qaOutstanding } from "@/lib/qa";
+export type { QaKey, Qa } from "@/lib/qa";
 
-export function readQa(raw: string | null | undefined): Qa {
-  if (!raw) return {};
-  try { const o = JSON.parse(raw) as Qa; return o && typeof o === "object" ? o : {}; } catch { return {}; }
-}
-
-export const qaComplete = (q: Qa): boolean => QA_CHECKS.every((c) => q[c.key] === true);
-
-export const qaOutstanding = (q: Qa): string[] =>
-  QA_CHECKS.filter((c) => q[c.key] !== true).map((c) => c.label);
-
-export function setQa(creationId: string, patch: Qa): Qa {
+export function setQa(creationId: string, patch: QaShape): QaShape {
   const db = getDb();
   const row = db.prepare("SELECT qa FROM creations WHERE id = ?").get(creationId) as { qa: string } | undefined;
   if (!row) throw new Error("That creation is not here any more");
-  const next: Qa = { ...readQa(row.qa) };
-  for (const c of QA_CHECKS) if (c.key in patch) next[c.key] = Boolean(patch[c.key]);
+  const next: QaShape = { ...readQaRaw(row.qa) };
+  for (const c of QA) if (c.key in patch) next[c.key] = Boolean(patch[c.key]);
   db.prepare("UPDATE creations SET qa = ? WHERE id = ?").run(JSON.stringify(next), creationId);
   return next;
 }
@@ -93,7 +80,7 @@ export async function exportCreation(creationId: string, aspect: AspectKey): Pro
   const f = getFile(c.file_id);
   if (!f) throw new Error("Its picture is missing");
   const abs = tryFilePath(f);
-  if (!fs.existsSync(abs)) throw new Error("Its picture is not stored in Circuit");
+  if (!fs.existsSync(abs)) throw new Error("Its picture is not stored in Traction");
 
   const chrome = chromePath();
   if (!chrome) throw new Error("Chrome is needed to export a shape and was not found on this computer");
@@ -142,7 +129,7 @@ export async function exportCreation(creationId: string, aspect: AspectKey): Pro
    The hard rule is the one in the requirement: only approved claims appear. A model asked for
    a caption about a motorcycle will cheerfully invent a range figure, and a made-up number in
    a published post is the single most expensive mistake this app could help somebody make. So
-   the prompt is given the claims the brand has actually approved and the facts Circuit has
+   the prompt is given the claims the brand has actually approved and the facts Traction has
    recorded, and is told in as many words that anything else must be written as [check]. */
 export async function captionFor(creationId: string): Promise<{ draft_id: string; caption: string; hashtags: string[] }> {
   const { runChatGptJson } = await import("@/lib/chatgpt");

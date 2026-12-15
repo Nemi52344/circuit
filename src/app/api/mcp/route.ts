@@ -3,7 +3,7 @@ import { authorised, handoffSecret, dueForHandoff, postForHandoff, recordPublish
 
 export const runtime = "nodejs";
 
-/* Circuit as a plugin, so Mark can do the half Circuit cannot.
+/* Traction as a plugin, so Mark can do the half Traction cannot.
 
    This speaks MCP over JSON-RPC, which is what ChatGPT adds under "Add custom MCP server". It
    is hand-written rather than pulled from the SDK because the whole protocol surface needed
@@ -27,7 +27,7 @@ const TOOLS = [
   {
     name: "posts_due",
     description:
-      `Posts waiting to go out on ${HANDOFF_PLATFORMS.join(" and ")}, oldest first. These are the platforms Circuit cannot publish to itself. ` +
+      `Posts waiting to go out on ${HANDOFF_PLATFORMS.join(" and ")}, oldest first. These are the platforms Traction cannot publish to itself. ` +
       "Returns id, platform, caption, the date it was scheduled for, and how many days late it is. Call post_get next to collect the picture.",
     inputSchema: {
       type: "object",
@@ -86,7 +86,7 @@ async function call(name: string, args: Record<string, unknown>) {
 }
 
 export const POST = handle(async (req) => {
-  if (!handoffSecret()) return failure(null, -32000, "The hand-over is switched off. Turn it on in Circuit's settings to get a key.");
+  if (!handoffSecret()) return failure(null, -32000, "The hand-over is switched off. Turn it on in Traction's settings to get a key.");
   if (!authorised(req)) return failure(null, -32001, "Unauthorised");
 
   const body = (await req.json().catch(() => ({}))) as Rpc;

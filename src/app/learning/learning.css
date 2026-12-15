@@ -1,0 +1,49 @@
+/* Learning: the subject picker, a subject's lessons, and the learning map.
+   The course's own styles (.lr-*) are in globals.css; only what the subjects and the map add
+   is here. Colours are the theme's variables, so light and dark both follow. */
+
+/* ---- the learning map ---- */
+.lm-panel { display: grid; gap: 14px; }
+.lm-panel .panel-head { margin-bottom: 0; }
+.lm-who { width: auto; min-height: 34px; max-width: 100%; }
+.lm { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 20px 28px; align-items: center; }
+.lm-chart { min-width: 0; display: grid; justify-items: center; }
+.lm-chart svg { display: block; max-width: 100%; height: auto; overflow: visible; }
+.lm-ring { fill: none; stroke: var(--line); stroke-width: 1; }
+.lm-ring.outer { stroke: var(--accent-line); }
+.lm-spoke { stroke: var(--line); stroke-width: 1; }
+.lm-scale { fill: var(--text-dim); font-size: 9.5px; opacity: .75; }
+.lm-shape { fill: var(--lime); fill-opacity: .2; stroke: var(--lime); stroke-width: 2; stroke-linejoin: round; }
+.lm-dot { fill: var(--lime); stroke: var(--surface); stroke-width: 1.5; }
+.lm-label { fill: var(--ink); font-size: 12px; font-weight: 500; }
+.lm-label .lm-value { fill: var(--text-dim); font-size: 11px; font-weight: 400; }
+.lm-side { display: grid; gap: 12px; align-content: center; min-width: 0; }
+.lm-facts { margin: 0; display: grid; gap: 8px; }
+.lm-facts > div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface-2); }
+.lm-facts dt { font-size: 12px; color: var(--text-dim); }
+.lm-facts dd { margin: 0; font-size: 14px; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+.lm-facts dd span { color: var(--text-dim); font-size: 13px; }
+.lm-next { display: inline; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.lm-next strong { text-decoration: underline; text-decoration-color: var(--accent-line); text-underline-offset: 3px; }
+.lm-next:hover strong { text-decoration-color: var(--lime); }
+.lm-next:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; border-radius: 4px; }
+.lm-rule { margin: 0; max-width: 58ch; line-height: 1.5; }
+
+/* ---- the subject picker ---- */
+.lr-subjects { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lr-subjects .chip { font: inherit; font-size: 13.5px; padding: 7px 14px; }
+.lr-subjects .chip i { font-style: normal; font-size: 11.5px; opacity: .7; }
+.lr-subjects .chip.is-complete:not(.on) { border-color: var(--accent-line); background: var(--accent-soft); color: var(--ink); }
+
+/* ---- one subject's lessons ---- */
+.lr-subject { padding: 22px; }
+.lr-subject .lr-lessons { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
+
+@media (max-width: 900px) {
+  .lm { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .lr-subject .lr-lessons { grid-template-columns: 1fr; }
+  .lm-facts > div { grid-template-columns: 1fr; gap: 2px; }
+  .lr-subjects { flex-wrap: nowrap; overflow-x: auto; margin: 0 -4px; padding: 2px 4px 6px; }
+}

@@ -2,7 +2,7 @@ import { getDb, getSetting } from "@/lib/db";
 import { chatgptStatus, codexPath } from "@/lib/chatgpt";
 import { getMetaToken } from "@/lib/meta";
 
-/* What Circuit is plugged into, and what runs by itself.
+/* What Traction is plugged into, and what runs by itself.
 
    Both answers existed already and neither could be read anywhere: connection state was
    scattered across Settings and the health panel, and the agents had no memory of whether
@@ -66,7 +66,7 @@ export async function connections(): Promise<Connection[]> {
   });
 
   out.push({
-    key: "postiz", name: "Postiz", what: "Would publish to LinkedIn and X on Circuit's behalf",
+    key: "postiz", name: "Postiz", what: "Would publish to LinkedIn and X on Traction's behalf",
     state: has("postiz_key") ? "set" : "missing",
     detail: has("postiz_key") ? "Key saved" : "No key saved — LinkedIn and X are handed over by hand instead",
     where: "/settings",
@@ -86,7 +86,7 @@ export async function connections(): Promise<Connection[]> {
     state: has("analytics_key") ? "set" : "missing",
     detail: has("analytics_key")
       ? "Key saved"
-      : "Nothing connected — Circuit tags the links, but the clicks have to be read off the website's own analytics and typed in",
+      : "Nothing connected — Traction tags the links, but the clicks have to be read off the website's own analytics and typed in",
     where: "/settings",
   });
 
@@ -164,7 +164,7 @@ export function routines(): Routine[] {
 
 /* Two kinds of minute, and the whole point is telling them apart.
 
-   Machine minutes are what Circuit spent doing something nobody had to watch: an agent
+   Machine minutes are what Traction spent doing something nobody had to watch: an agent
    researching, an action syncing. Person minutes are what it still asked of somebody — a
    workflow stopped at a "you" step, a task on the board.
 
@@ -254,7 +254,7 @@ export function timePicture(days = 30): TimePicture {
     a.person_minutes += mins;
     person += mins;
     if (t.doable === "app") a.could_automate_minutes += mins;
-    if (mins >= 30) heaviest.push({ what: t.title, kind: "person", minutes: mins, detail: t.doable === "app" ? "marked as something Circuit could take over" : "done by hand" });
+    if (mins >= 30) heaviest.push({ what: t.title, kind: "person", minutes: mins, detail: t.doable === "app" ? "marked as something Traction could take over" : "done by hand" });
   }
 
   for (const a of byArea.values()) {
@@ -290,7 +290,7 @@ export function timePicture(days = 30): TimePicture {
 
 /* The same minutes as timePicture, cut by who is doing the work instead of by what area it is
    in. Two different questions: one asks which routines are slow, this one asks whether anybody
-   is spending their week on something Circuit could be doing instead.
+   is spending their week on something Traction could be doing instead.
 
    It reads the board only. A routine that stopped and waited knows how long it waited and not
    who it waited for, so attributing that time to a person would be a guess dressed as a number. */
@@ -362,7 +362,7 @@ export function peopleTime(): PeoplePicture {
 
   const gaps: string[] = [];
   if (!rows.length) gaps.push("No task on the board carries a time yet, so there is nothing to divide between people.");
-  if (unmarked) gaps.push(`${Math.round(unmarked)} minutes are on work nobody has said is a person's job or Circuit's. Those minutes are counted in the totals and left out of every percentage.`);
+  if (unmarked) gaps.push(`${Math.round(unmarked)} minutes are on work nobody has said is a person's job or Traction's. Those minutes are counted in the totals and left out of every percentage.`);
   if (people.some((p) => p.owner === "(nobody)")) gaps.push("Some timed work has no owner, so it is grouped under “(nobody)” rather than shared out.");
   if (people.some((p) => p.actual === 0)) gaps.push("Some of this is estimates rather than what the work really took — an estimate nobody corrected afterwards tends to flatter.");
 

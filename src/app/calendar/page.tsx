@@ -286,7 +286,7 @@ function Calendar() {
       try {
         const all = await api<LibFile[]>("/api/files");
         /* Pictures and video only, and only the brand's own: the library also holds every
-           competitor reference Circuit has ever scraped, and none of those are ours to post. */
+           competitor reference Traction has ever scraped, and none of those are ours to post. */
         setLib(all.filter((f) => /^(image|video)\//.test(f.mime) && ["product", "upload", "generated"].includes(f.kind)));
       } catch { /* the picker is a convenience; the form still works without it */ }
     }
@@ -443,7 +443,7 @@ function Calendar() {
           </div>
         );
       })()}
-      <div className="note small">Statuses mean: draft (idea), approved (copy and image signed off), scheduled (queued in the platform's own scheduler), posted (live, URL recorded), failed. Circuit never posts on your behalf. The URL is the evidence.</div>
+      <div className="note small">Statuses mean: draft (idea), approved (copy and image signed off), scheduled (queued in the platform's own scheduler), posted (live, URL recorded), failed. Traction never posts on your behalf. The URL is the evidence.</div>
       <div className="actions">
         <button className="btn primary" type="submit" disabled={busy}>{busy ? "Saving…" : p ? "Save changes" : "Add post"}</button>
         {p ? <Link className="btn" href={`/analytics?post=${p.id}`}>Record metrics</Link> : null}
@@ -627,7 +627,7 @@ function Calendar() {
           </div>
         ) : (
           <Empty title="Nothing repeats yet"
-            hint="A reel every Thursday, a dealer post on the first of the month — set it once here and Circuit puts the drafts on the calendar." />
+            hint="A reel every Thursday, a dealer post on the first of the month — set it once here and Traction puts the drafts on the calendar." />
         )}
       </section>
 

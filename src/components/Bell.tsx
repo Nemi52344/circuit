@@ -7,7 +7,7 @@ import { api, postJson, fmtDate } from "@/lib/api";
 
    Asks for anything new every fifteen seconds. Each new one appears as a pop-up in the corner
    for a few seconds, and — once the person has said yes — as a desktop or phone notification too,
-   so it reaches them when Circuit is in a background tab. The bell keeps the list; opening an
+   so it reaches them when Traction is in a background tab. The bell keeps the list; opening an
    item takes you to where it is about and marks it read. */
 
 type Note = { id: string; kind: string; title: string; body: string; link: string; created_at: string; read_at: string };
@@ -31,7 +31,8 @@ export function Bell() {
       const r = await api<{ notes: Note[]; unread: number }>("/api/notifications");
       setNotes(r.notes);
       setUnread(r.unread);
-      const top = r.notes[0]?.created_at || "";
+      // unread ones come first, so the newest is not always the one on top
+      const top = r.notes.reduce((m, n) => (n.created_at > m ? n.created_at : m), "");
       /* The first load is the backlog, not news: it fills the bell without a burst of pop-ups. */
       if (!first.current && top && top > newest.current) {
         const fresh = r.notes.filter((n) => n.created_at > newest.current && !n.read_at);

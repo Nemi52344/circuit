@@ -14,7 +14,7 @@ type ClaudeStatus = { installed: boolean; cli_path: string | null; version: stri
 
 type Settings = { has_key: boolean; key_hint: string; has_meta: boolean; meta_hint: string; has_hf: boolean; hf_hint: string; has_pexels: boolean; pexels_hint: string; ig_user_id: string; brand: Brand; defaults: Brand; meta_app_id?: string; meta_scopes?: string[] };
 
-/* Settings in five tabs, each named for what it answers: is anything broken, what Circuit is
+/* Settings in five tabs, each named for what it answers: is anything broken, what Traction is
    connected to, the brand it writes for, who approves posts, and where the backups are. Most
    visits come from a health warning, so Status opens first and every fix button links to a tab. */
 const TABS = [
@@ -223,7 +223,7 @@ export default function SettingsPage() {
       {tab === "status" ? <HealthPanel /> : null}
 
       {tab === "connections" ? (<>
-      <Group title="AI helpers" note="The accounts Circuit uses to write, research and make pictures.">
+      <Group title="AI helpers" note="The accounts Traction uses to write, research and make pictures.">
       <ChatGptPanel push={push} />
 
       <section className="panel stack">
@@ -247,13 +247,13 @@ export default function SettingsPage() {
       </section>
       </Group>
 
-      <Group title="Social media" note="Where posts go out, and where Circuit reads Instagram and Facebook from.">
+      <Group title="Social media" note="Where posts go out, and where Traction reads Instagram and Facebook from.">
       <PublishingPanel push={push} />
 
       <section className="panel stack">
         <div className="panel-head" style={{ marginBottom: 0 }}><h3>Instagram and Facebook data <span className="muted">· Meta</span></h3>{s.has_meta ? <Pill tone="ok">Connected</Pill> : <Pill>Not connected</Pill>}</div>
         <p className="small muted" style={{ margin: 0 }}>
-          One Meta token lets Circuit read competitors&apos; posts, read our own reach and comments, and publish to Instagram and the
+          One Meta token lets Traction read competitors&apos; posts, read our own reach and comments, and publish to Instagram and the
           Facebook page.
         </p>
         <details className="more">
@@ -262,7 +262,7 @@ export default function SettingsPage() {
             Open the{" "}
             <a href={`https://developers.facebook.com/tools/explorer/?app_id=${s.meta_app_id || ""}&permissions=${META_SCOPES}`}
               target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>Graph API Explorer with every permission already ticked</a>,
-            press Generate Access Token, sign in, and paste it below. Circuit swaps it for a 60-day one and renews it by itself.
+            press Generate Access Token, sign in, and paste it below. Traction swaps it for a 60-day one and renews it by itself.
           </p>
           <div className="actions" style={{ marginTop: 8 }}>
             <button className="btn small ghost" type="button"
@@ -285,7 +285,7 @@ export default function SettingsPage() {
       </section>
       </Group>
 
-      <Group title="Email" note="How the morning briefing and other mail leave Circuit.">
+      <Group title="Email" note="How the morning briefing and other mail leave Traction.">
       <MailPanel push={push} />
       <MailPanel push={push} part="archive" />
       </Group>
@@ -294,7 +294,7 @@ export default function SettingsPage() {
       {tab === "brand" ? (<>
       <form className="panel stack" onSubmit={saveBrand}>
         <div className="panel-head"><h3>Your brand</h3></div>
-        <p className="small muted" style={{ marginTop: -8 }}>Every caption, brief and image prompt Circuit writes starts from this.</p>
+        <p className="small muted" style={{ marginTop: -8 }}>Every caption, brief and image prompt Traction writes starts from this.</p>
         <div className="form-grid">
           <label className="field full"><span>Website <em>ChatGPT reads it to learn what you sell, who buys and what they care about</em></span><input className="input" value={brand.website || ""} onChange={(e) => setBrand({ ...brand, website: e.target.value })} placeholder="https://www.yourbrand.in" /></label>
           <label className="field"><span>Brand name</span><input className="input" value={brand.name} onChange={(e) => setBrand({ ...brand, name: e.target.value })} /></label>
@@ -501,7 +501,7 @@ function ProductFolder({ push }: { push: (t: string, tone?: string) => void }) {
 
 type GptStatus = { installed: boolean; path: string | null; version: string; logged_in: boolean; detail: string };
 type WorkerRun = { id: string; kind: string; label: string; ok: boolean; error: string; finished_at: string; seconds: number };
-type WorkerInfo = { enabled: boolean; busy: boolean; current: { label: string; started_at: string } | null; history: WorkerRun[]; installed: boolean };
+type WorkerInfo = { enabled: boolean; busy: boolean; current: { label: string; started_at: string } | null; running?: { id: string; label: string; started_at: string }[]; history: WorkerRun[]; installed: boolean; engine?: "chatgpt" | "agentteam" };
 
 function ChatGptPanel({ push }: { push: (t: string, tone?: string) => void }) {
   const [gpt, setGpt] = useState<GptStatus | null>(null);
@@ -515,6 +515,7 @@ function ChatGptPanel({ push }: { push: (t: string, tone?: string) => void }) {
     try { const r = await postJson<{ message: string }>("/api/chatgpt", { action: "login" }); push(r.message, "ok"); } catch (e) { push((e as Error).message, "bad"); } finally { setBusy(false); }
   };
   const toggle = async (enabled: boolean) => { setW(await postJson<WorkerInfo>("/api/worker", { enabled })); push(enabled ? "ChatGPT will work in the background" : "Background work paused", "ok"); };
+  const setEngine = async (engine: string) => { setW(await postJson<WorkerInfo>("/api/worker", { engine })); push(engine === "agentteam" ? "The agent team will do the writing and research" : "ChatGPT will do the writing and research", "ok"); };
   const ready = Boolean(gpt?.installed && gpt.logged_in);
   return (
     <section className="panel stack">
@@ -523,7 +524,7 @@ function ChatGptPanel({ push }: { push: (t: string, tone?: string) => void }) {
         {!gpt ? <Pill>Checking…</Pill> : ready ? <Pill tone="ok">Signed in</Pill> : <Pill tone="warn">{gpt.installed ? "Not signed in" : "Not installed"}</Pill>}
       </div>
       <p className="small muted" style={{ margin: 0 }}>Uses your own ChatGPT account to learn your brand, find topic ideas, research posts and write captions. It only searches the web and sends back text; pictures come from Claude and Higgsfield below.</p>
-      {gpt && !gpt.installed ? <div className="note bad"><strong>ChatGPT desktop app not found</strong>Install the ChatGPT desktop app; it includes Codex, which Circuit uses to sign in.</div> : null}
+      {gpt && !gpt.installed ? <div className="note bad"><strong>ChatGPT desktop app not found</strong>Install the ChatGPT desktop app; it includes Codex, which Traction uses to sign in.</div> : null}
       <div className="actions">
         {gpt?.installed && !gpt.logged_in ? <button className="btn primary" type="button" disabled={busy} onClick={login}>Sign in with ChatGPT</button> : null}
         <button className="btn small" type="button" onClick={() => { loadGpt(); loadW(); }}>Check again</button>
@@ -534,7 +535,17 @@ function ChatGptPanel({ push }: { push: (t: string, tone?: string) => void }) {
           </label>
         ) : null}
       </div>
-      {w?.current ? <div className="note"><div className="progress" style={{ marginBottom: 8 }}><span /></div><strong>{w.current.label}</strong>Started {new Date(w.current.started_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}. Usually one to five minutes.</div> : null}
+      {w ? (
+        <label className="field" style={{ maxWidth: 440 }}>
+          <span className="small muted">Who does the writing and research</span>
+          <select value={w.engine || "chatgpt"} onChange={(e) => setEngine(e.target.value)}>
+            <option value="chatgpt">ChatGPT</option>
+            <option value="agentteam">The agent team</option>
+          </select>
+          <span className="small muted">{w.engine === "agentteam" ? "Ideas, research, picture text, carousel plans and captions go to the agent whose job it is. If the team's app is closed, ChatGPT does the job instead." : "Switch to the agent team to have ideas, research and captions done by your agents, using their playbooks and what they have learned."}</span>
+        </label>
+      ) : null}
+      {(w?.running || []).map((r) => <div className="note" key={r.id}><div className="progress" style={{ marginBottom: 8 }}><span /></div><strong>{r.label}</strong>Started {new Date(r.started_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}. Usually one to five minutes.</div>)}
       {w?.history.length ? (
         <details className="more">
           <summary>Recent work ›</summary>
@@ -599,9 +610,9 @@ function ApproversPanel({ push }: { push: (t: string, tone?: string) => void }) 
 type IgChoice = { page_id: string; page_name: string; ig_user_id: string; username: string; followers: number };
 type IgState = { has_token: boolean; ig_user_id: string; ig_username: string; token_until?: string; scopes?: string[]; auto_renew?: boolean; app_id?: string; handles: { name: string; instagram: string }[] };
 
-/* Instagram, connected through the owner's own Meta token. Circuit finds their Instagram
+/* Instagram, connected through the owner's own Meta token. Traction finds their Instagram
    professional account for them instead of asking for a 17-digit id. */
-/* What this token is actually allowed to do. Each line is a thing Circuit can or can't do
+/* What this token is actually allowed to do. Each line is a thing Traction can or can't do
    because of it, so a missing permission is visible here instead of failing later. */
 const META_ABILITIES: { need: string[]; label: string; what: string }[] = [
   { need: ["instagram_basic", "pages_show_list"], label: "Read competitors' posts", what: "the Their Instagram box and the 7-day sync" },
@@ -675,7 +686,7 @@ function InstagramConnect({ hasToken, push }: { hasToken: boolean; push: (t: str
       </div>
       {st.auto_renew ? (
         <div className="note ok small">
-          <strong>Circuit keeps this connection alive by itself</strong>
+          <strong>Traction keeps this connection alive by itself</strong>
           The token is swapped for a fresh 60-day one before it runs out{st.token_until ? `, currently good until ${st.token_until}` : ""}. Nothing to remember.
           <div className="actions" style={{ marginTop: 6 }}>
             <button className="btn small ghost" type="button" disabled={Boolean(busy)} onClick={() => act("forget_app")}>Stop renewing automatically</button>
@@ -684,7 +695,7 @@ function InstagramConnect({ hasToken, push }: { hasToken: boolean; push: (t: str
       ) : hasToken ? (
         <div className="note warn small">
           <strong>This token dies in about an hour unless you do this once</strong>
-          A token from the Graph API Explorer is short-lived, which is why competitors&apos; posts keep stopping. Paste your app&apos;s id and secret (Meta, My Apps, Circuit BNC, Settings, Basic) and Circuit swaps it for a 60-day one — and from then on renews it by itself, so you never come back here.
+          A token from the Graph API Explorer is short-lived, which is why competitors&apos; posts keep stopping. Paste your app&apos;s id and secret (Meta, My Apps, Traction BNC, Settings, Basic) and Traction swaps it for a 60-day one — and from then on renews it by itself, so you never come back here.
           <div className="form-grid" style={{ marginTop: 8 }}>
             <input className="input" id="fb-app-id" placeholder="App id" autoComplete="off" defaultValue={st.app_id || ""} />
             <input className="input" id="fb-app-secret" type="password" placeholder="App secret" autoComplete="off" />

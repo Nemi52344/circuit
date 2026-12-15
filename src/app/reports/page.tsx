@@ -7,10 +7,15 @@ import { Delta } from "@/components/Sheet";
 import { money, moneyShort, monthLabel } from "@/lib/money";
 import type { MonthRow, Headline, SocialReport, WorkReport } from "@/lib/reports";
 import { LineChart, type Point } from "@/components/Chart";
+import { SectionTabs, useTab } from "@/components/SectionTabs";
+import { Sheet } from "./parts";
+import ChannelsTab from "./ChannelsTab";
+import SocialBreakdown from "./SocialBreakdown";
+import "./reports.css";
 
 /* Reports: every report as a box, the detail behind each one a click away.
 
-   Nothing here is entered. Every figure already lives somewhere else in Circuit — the calendar,
+   Nothing here is entered. Every figure already lives somewhere else in Traction — the calendar,
    Instagram's numbers, the bills, the salary list, the board — and this page only lines them
    up. Each box carries the one number that matters, how it moved, and its shape over the
    months; the side sheet it opens holds the tables. If a number looks wrong, it is wrong at
@@ -77,27 +82,43 @@ function Tile({ k, eyebrow, big, label, children, spark, onOpen, tone = "" }: {
   );
 }
 
-function Sheet({ title, sub, onClose, children }: { title: string; sub?: React.ReactNode; onClose: () => void; children: React.ReactNode }) {
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
-  }, [onClose]);
+/* Reports is three pages under one heading. Overview is every report as a box; Instagram is
+   the account's own report (it used to sit on Home); Media ↔ Metrics goes from a post to its
+   numbers and from a number back to the posts. The tab is in the address (?tab=instagram). */
+const TABS = [
+  { key: "overview", label: "Overview" },
+  { key: "channels", label: "Channels" },
+];
+
+export default function ReportsPage() {
+  const [tab, setTab] = useTab(TABS, "overview");
+  /* Instagram used to be a tab of its own; old links to it land on its channel. */
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("tab") === "instagram") setTab("channels"); }, [setTab]);
   return (
-    <>
-      <div className="wk-scrim" onClick={onClose} />
-      <aside className="rp-sheet" role="dialog" aria-label={title}>
-        <div className="rp-sheet-head">
-          <div><h3>{title}</h3>{sub ? <p className="small muted">{sub}</p> : null}</div>
-          <button type="button" className="tb-btn" aria-label="Close" onClick={onClose}>×</button>
-        </div>
-        {children}
-      </aside>
-    </>
+    <div className="stack">
+      <SectionTabs title="Reports" tabs={TABS} active={tab} onPick={setTab} />
+      {tab === "channels" ? <ChannelsTab /> : <Overview />}
+    </div>
   );
 }
 
-export default function ReportsPage() {
+/* The four channels at a glance, each one a way into its charts. */
+type Account = { platform: string; followers: number | null; posts: number; connected: boolean };
+function ChannelStrip({ c }: { c: Account[] }) {
+  if (!c.length) return null;
+  return (
+    <div className="rp-strip no-print">
+      {c.map((x) => (
+        <a key={x.platform} href={`/reports?tab=channels&channel=${x.platform}`}>
+          <span>{x.platform}</span>
+          {x.followers ? <><b>{x.followers.toLocaleString("en-IN")}</b><small>followers</small></> : <small>{x.connected ? `${x.posts} posts` : "not connected"}</small>}
+        </a>
+      ))}
+    </div>
+  );
+}
+
+function Overview() {
   const [d, setD] = useState<Data | null>(null);
   const [months, setMonths] = useState(12);
   const [open, setOpenState] = useState<Key | null>(null);
@@ -106,6 +127,8 @@ export default function ReportsPage() {
   const [socialLine, setSocialLine] = useState<"posts" | "reach" | "engagement">("posts");
   const [moneyLine, setMoneyLine] = useState<"net" | "revenue" | "costs">("net");
   const { push, view } = useToast();
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  useEffect(() => { api<{ channels: Account[] }>("/api/reports/channels").then((r) => setAccounts(r.channels)).catch(() => undefined); }, []);
 
   const load = useCallback(() => api<Data>(`/api/reports?months=${months}`).then(setD).catch((e: Error) => push(e.message, "bad")), [push, months]);
   useEffect(() => { load(); }, [load]);
@@ -146,26 +169,28 @@ export default function ReportsPage() {
       {view}
       <div className="page-head">
         <div>
-          <h1>Reports</h1>
           <p className="lede">
             Every report in one place — the number that matters, how it moved, its shape over the months. Click a box for
             the detail behind it. Nothing is typed here; it all comes from the calendar, Instagram, the board and{" "}
             <Link href="/money" style={{ textDecoration: "underline" }}>Money</Link>.
           </p>
         </div>
-        <span className="actions">
+        <span className="actions no-print">
+          <button type="button" className="btn small" onClick={() => window.print()}>Print or save PDF</button>
           <select className="input" aria-label="How many months to report on" value={months} onChange={(e) => setMonths(Number(e.target.value))} style={{ minHeight: 38, width: "auto" }}>
             <option value={6}>6 months</option><option value={12}>12 months</option><option value={24}>24 months</option>
           </select>
         </span>
       </div>
 
+      <ChannelStrip c={accounts} />
+
       <div className="rp-grid">
 
         <Tile k="social" eyebrow="Social media" big={String(sNow?.posts ?? 0)} label={`posts in ${sNow?.label || "this month"}`} onOpen={setOpen}
           spark={<Spark values={sm.slice(-months).map((m) => m.posts)} />}>
-          <span>{d.social?.totals.posts || 0} posts since {d.social?.from || "—"}</span>
-          <Move delta={sNow && sPrev ? pct(sNow.posts, sPrev.posts) : null} on={sOn} />
+          <span>{accounts.length ? accounts.map((c) => `${c.platform} ${c.posts}`).join(" · ") : `${d.social?.totals.posts || 0} posts since ${d.social?.from || "—"}`}</span>
+          <span className="rp-move">posts by account · Instagram this month above</span>
         </Tile>
 
         <Tile k="reach" eyebrow="Reach" big={num(sNow?.reach) === "—" ? "0" : num(sNow?.reach)} label="people reached" onOpen={setOpen}
@@ -275,91 +300,14 @@ export default function ReportsPage() {
       ) : null}
 
       {(open === "social" || open === "reach" || open === "engagement") ? (
-        <Sheet title="Social media, month by month" onClose={close}
-          sub={d.social?.months?.length ? <>Read from the account&rsquo;s own history — {d.social.totals.posts} posts across {d.social.totals.months} months with something in them, {d.social.from} to {d.social.to}.</> : "Nothing read from Instagram yet."}>
-          {d.social?.months?.length ? (
-            <>
-              <div className="stat-row">
-                <div className="stat"><b>{d.social.totals.posts}</b><span>posts published</span></div>
-                <div className="stat"><b>{num(d.social.totals.reach)}</b><span>people reached</span></div>
-                <div className="stat"><b>{num(d.social.totals.interactions)}</b><span>likes, comments and saves</span></div>
-                <div className="stat"><b>{d.social.busiest ? d.social.busiest.posts : "—"}</b><span>most in one month{d.social.busiest ? ` · ${d.social.busiest.label}` : ""}</span></div>
-              </div>
-              <div className="ig-chart">
-                <div className="ig-chart-head">
-                  <span className="eyebrow">{socialLine === "posts" ? "Posts published each month" : socialLine === "reach" ? "People reached each month" : "Engagement rate each month"}</span>
-                  <div className="seg">
-                    {(["posts", "reach", "engagement"] as const).map((k) => (
-                      <button key={k} type="button" className={`seg-btn ${socialLine === k ? "on" : ""}`} aria-pressed={socialLine === k} onClick={() => setSocialLine(k)}>
-                        {k === "posts" ? "Posts" : k === "reach" ? "Reach" : "Engagement"}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <LineChart
-                  unit={socialLine === "posts" ? "posts" : socialLine === "reach" ? "reached" : "% of reach"}
-                  points={d.social.months.map((m): Point => ({
-                    label: m.label,
-                    value: socialLine === "posts" ? m.posts : socialLine === "reach" ? m.reach : (m.engagement || 0),
-                    note: m.posts ? `${m.reels} reel${m.reels === 1 ? "" : "s"}, ${m.carousels} carousel${m.carousels === 1 ? "" : "s"}, ${m.stills} still${m.stills === 1 ? "" : "s"}` : "",
-                    thin: m.thin,
-                    /* A month with nothing posted breaks the line everywhere except the posts
-                       view, where zero posts is the fact being reported. */
-                    empty: socialLine !== "posts" && m.posts === 0,
-                  }))}
-                />
-              </div>
-              <div className="table-wrap">
-                <table className="data">
-                  <thead><tr>
-                    <th>Month</th><th className="num">Posts</th><th className="num">Reels</th><th className="num">Carousels</th>
-                    <th className="num">Stills</th><th className="num">Reach</th><th className="num">Avg reach</th>
-                    <th className="num">Interactions</th><th className="num">Engagement</th><th className="num">Best post</th>
-                  </tr></thead>
-                  <tbody>
-                    {[...d.social.months].reverse().map((m) => (
-                      <tr key={m.month} className={m.posts ? "" : "set-aside"}>
-                        <td className="strong">{m.label}{m.thin ? <span className="sub">thin month</span> : null}</td>
-                        <td className="num">{m.posts || "—"}</td>
-                        <td className="num muted">{m.reels || "—"}</td>
-                        <td className="num muted">{m.carousels || "—"}</td>
-                        <td className="num muted">{m.stills || "—"}</td>
-                        <td className="num">{num(m.reach)}</td>
-                        <td className="num muted">{num(m.avg_reach)}</td>
-                        <td className="num">{num(m.interactions)}</td>
-                        <td className="num">{m.engagement === null ? "—" : `${m.engagement}%`}</td>
-                        <td className="num muted">{num(m.best_reach)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {d.social.by_format.length ? (
-                <>
-                  <div className="panel-head" style={{ marginBottom: 0 }}>
-                    <h3 style={{ fontSize: 15 }}>Which format earns its place</h3>
-                    <span className="small muted">Formats with at least three posts behind them</span>
-                  </div>
-                  <div className="table-wrap">
-                    <table className="data">
-                      <thead><tr><th>Format</th><th className="num">Posts</th><th className="num">Average reach</th><th className="num">Average interactions</th></tr></thead>
-                      <tbody>
-                        {d.social.by_format.map((f) => (
-                          <tr key={f.label}><td className="strong">{f.label}</td><td className="num">{f.posts}</td><td className="num">{num(f.avg_reach)}</td><td className="num muted">{num(f.avg_interactions)}</td></tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              ) : null}
-              {d.social.notes.length ? <div className="note stack" style={{ gap: 6 }}>{d.social.notes.map((n, i) => <div key={i} className="small muted">{n}</div>)}</div> : null}
-            </>
-          ) : <Empty title="No Instagram history yet" hint="Once the account is connected its posts and reach line up here, month by month." />}
+        <Sheet title="Social media, account by account" onClose={close}
+          sub="Every account side by side. Click one and the numbers, the chart and the months below are that account alone.">
+          <SocialBreakdown line={socialLine} setLine={setSocialLine} />
         </Sheet>
       ) : null}
 
       {open === "content" ? (
-        <Sheet title="Content pipeline" sub="What was planned in Circuit and what came of it — a different question from the account's own history." onClose={close}>
+        <Sheet title="Content pipeline" sub="What was planned in Traction and what came of it — a different question from the account's own history." onClose={close}>
           <div className="stat-row">
             <div className="stat"><b>{d.signoff}</b><span>posters waiting for sign-off</span></div>
             <div className="stat"><b>{d.ahead?.n || 0}</b><span>booked ahead{d.ahead?.last ? `, out to ${monthLabel(d.ahead.last.slice(0, 7))}` : ""}</span></div>
@@ -410,8 +358,8 @@ export default function ReportsPage() {
             <div className="stat"><b>{d.work.done_this_month}</b><span>finished this month</span></div>
           </div>
           <div className="stat-row">
-            <div className="stat"><b>{hrs(d.worked.judged_minutes)}</b><span>judged as a person&rsquo;s job or Circuit&rsquo;s</span></div>
-            <div className="stat"><b>{hrs(d.worked.could_automate_minutes)}</b><span>of that, Circuit could take over</span></div>
+            <div className="stat"><b>{hrs(d.worked.judged_minutes)}</b><span>judged as a person&rsquo;s job or Traction&rsquo;s</span></div>
+            <div className="stat"><b>{hrs(d.worked.could_automate_minutes)}</b><span>of that, Traction could take over</span></div>
           </div>
           <div className="table-wrap">
             <table className="data">
@@ -495,7 +443,7 @@ export default function ReportsPage() {
       ) : null}
 
       {open === "intel" ? (
-        <Sheet title="Daily intel" sub="Morning briefings read into Circuit, month by month." onClose={close}>
+        <Sheet title="Daily intel" sub="Morning briefings read into Traction, month by month." onClose={close}>
           <div className="ig-chart">
             <span className="eyebrow">Briefings each month</span>
             <LineChart unit="briefings" points={d.months.map((m): Point => ({ label: monthLabel(m.month), value: m.briefings }))} />

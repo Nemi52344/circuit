@@ -3,11 +3,12 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api, postJson, fmtDate, fmtDay } from "@/lib/api";
 import { Pill, Empty, Modal, useToast } from "@/components/ui";
+import "./intel.css";
 
 /* The morning briefing for the whole group, and everything it has ever said.
 
    Ten verticals, scored, with the day's theme on top. Anything scoring 7 or more also goes
-   into what Circuit knows, so a policy change found here turns up in the content plan without
+   into what Traction knows, so a policy change found here turns up in the content plan without
    anyone carrying it across. */
 
 type Item = {
@@ -32,6 +33,14 @@ export default function IntelPage() {
   const [run, setRun] = useState<Run | null>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<{ title: string; text: string } | null>(null);
+  /* The briefing being read, inside Traction rather than in another browser tab. */
+  const [reading, setReading] = useState<Pdf | null>(null);
+  useEffect(() => {
+    if (!reading) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setReading(null); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [reading]);
   const { push, view } = useToast();
 
   const load = useCallback(() => api<Data>("/api/intel").then(setD).catch((e: Error) => push(e.message, "bad")), [push]);
@@ -42,7 +51,7 @@ export default function IntelPage() {
     try {
       const r = await postJson<Run>("/api/intel", { action: "run", email });
       setRun(r);
-      push(`${r.items.length} items in ${r.seconds}s${r.filed?.added ? `, ${r.filed.added} added to what Circuit knows` : ""}${r.mailed ? (r.mailed.status === "sent" ? ", emailed" : `, but the email failed: ${r.mailed.error}`) : ""}`, r.mailed && r.mailed.status !== "sent" ? "bad" : "ok");
+      push(`${r.items.length} items in ${r.seconds}s${r.filed?.added ? `, ${r.filed.added} added to what Traction knows` : ""}${r.mailed ? (r.mailed.status === "sent" ? ", emailed" : `, but the email failed: ${r.mailed.error}`) : ""}`, r.mailed && r.mailed.status !== "sent" ? "bad" : "ok");
       load();
     } catch (e) {
       push((e as Error).message, "bad");
@@ -119,8 +128,8 @@ export default function IntelPage() {
         <div>
           <h1>Daily intel</h1>
           <p className="lede">
-            Claude writes the briefing each morning. Circuit takes it from the folder, keeps it, and sends it on.
-            Anything filed from it reaches <Link href="/knowledge" style={{ textDecoration: "underline" }}>what Circuit knows</Link>, so it shows up in the content plan too.
+            Claude writes the briefing each morning. Traction takes it from the folder, keeps it, and sends it on.
+            Anything filed from it reaches <Link href="/knowledge" style={{ textDecoration: "underline" }}>what Traction knows</Link>, so it shows up in the content plan too.
           </p>
         </div>
         <span className="actions">
@@ -140,7 +149,7 @@ export default function IntelPage() {
           </span>
         </div>
         <p className="small muted" style={{ margin: 0 }}>
-          Drop this morning&apos;s PDF here and Circuit takes it within the minute: the file goes into the database,
+          Drop this morning&apos;s PDF here and Traction takes it within the minute: the file goes into the database,
           a copy goes up for a web address, it joins the archive, and at 09:30 it goes out by email.
           Put the date in the filename and it lands on the right day.
         </p>
@@ -151,7 +160,7 @@ export default function IntelPage() {
         <details className="more">
           <summary>No briefing from Claude this morning? ›</summary>
           <p className="small muted" style={{ marginTop: 8 }}>
-            Circuit can do the sweep itself — {d.verticals.length} verticals, scored, and it prints its own PDF.
+            Traction can do the sweep itself — {d.verticals.length} verticals, scored, and it prints its own PDF.
             Slower and plainer than Claude&apos;s, so it is the stand-in, not the plan.
           </p>
           <button className="btn small" type="button" disabled={busy} onClick={() => sweep(false)}>{busy ? "Sweeping…" : "Sweep it here instead"}</button>
@@ -218,7 +227,7 @@ export default function IntelPage() {
                   <p>{Math.round(p.size / 1024)} KB{p.items ? ` · ${p.items} items` : ""}{p.source === "imported" ? " · brought in" : ""}{p.theme ? ` · ${p.theme.slice(0, 60)}` : ""}</p>
                 </div>
                 <span className="actions">
-                  <a className="btn small" href={`/api/intel?pdf=${p.date}`} target="_blank" rel="noreferrer">Open</a>
+                  <button className="btn small" type="button" onClick={() => setReading(p)}>Read here</button>
                   {p.pdf_url ? <a className="btn small ghost" href={p.pdf_url} target="_blank" rel="noreferrer">Link ↗</a> : null}
                 </span>
               </div>
@@ -241,6 +250,29 @@ export default function IntelPage() {
           </div>
         ) : <Empty title="Nothing swept yet" hint="Press Run it now, or leave it — the routine runs every morning." />}
       </section>
+
+      {reading && d.pdfs ? (() => {
+        const i = d.pdfs.findIndex((p) => p.id === reading.id);
+        const newer = i > 0 ? d.pdfs[i - 1] : null;
+        const older = i >= 0 && i < d.pdfs.length - 1 ? d.pdfs[i + 1] : null;
+        return (
+          <div className="in-reader" role="dialog" aria-modal="true" aria-label={reading.name}>
+            <div className="in-reader-bar">
+              <div className="in-reader-name">
+                <strong>{reading.name}</strong>
+                <span>{fmtDay(reading.date)}{reading.theme ? ` · ${reading.theme.slice(0, 90)}` : ""}</span>
+              </div>
+              <span className="actions">
+                <button className="btn small" type="button" disabled={!older} onClick={() => older && setReading(older)}>← Older</button>
+                <button className="btn small" type="button" disabled={!newer} onClick={() => newer && setReading(newer)}>Newer →</button>
+                <a className="btn small ghost" href={`/api/intel?pdf=${reading.date}`} target="_blank" rel="noreferrer">New tab ↗</a>
+                <button className="btn small primary" type="button" onClick={() => setReading(null)}>Close</button>
+              </span>
+            </div>
+            <iframe className="in-reader-frame" title={reading.name} src={`/api/intel?pdf=${reading.date}#view=FitH`} />
+          </div>
+        );
+      })() : null}
 
       {open ? (
         <Modal title={open.title} eyebrow="Daily intel" onClose={() => setOpen(null)}>

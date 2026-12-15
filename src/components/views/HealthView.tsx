@@ -52,7 +52,7 @@ export default function AutomationPage() {
         <div>
           <h2>Health</h2>
           <p className="lede">
-            Everything that runs without being asked, everything Circuit is plugged into, and every skill on this
+            Everything that runs without being asked, everything Traction is plugged into, and every skill on this
             computer — the bots, the connections, the routines and what Claude and ChatGPT can do.
           </p>
         </div>
@@ -82,7 +82,7 @@ export default function AutomationPage() {
           <>
             <div className="stat-row">
               <div className="stat"><b>{d.time.automated}%</b><span>of measured time ran without a person</span></div>
-              <div className="stat"><b>{dur(d.time.machine_minutes)}</b><span>Circuit did by itself</span></div>
+              <div className="stat"><b>{dur(d.time.machine_minutes)}</b><span>Traction did by itself</span></div>
               <div className="stat"><b>{dur(d.time.person_minutes)}</b><span>still needed somebody</span></div>
             </div>
 
@@ -98,7 +98,7 @@ export default function AutomationPage() {
             {d.time.areas.length ? (
               <div className="table-wrap">
                 <table className="data">
-                  <thead><tr><th>Area</th><th>Circuit</th><th>A person</th><th>Automated</th><th className="wrap">Could be handed over</th></tr></thead>
+                  <thead><tr><th>Area</th><th>Traction</th><th>A person</th><th>Automated</th><th className="wrap">Could be handed over</th></tr></thead>
                   <tbody>
                     {d.time.areas.map((a) => (
                       <tr key={a.area}>
@@ -114,7 +114,7 @@ export default function AutomationPage() {
                         <td>{a.automated === null ? "—" : <Pill tone={a.automated >= 80 ? "ok" : a.automated >= 40 ? "info" : "warn"}>{a.automated}%</Pill>}</td>
                         <td className="wrap">
                           {a.could_automate_minutes
-                            ? <>{dur(a.could_automate_minutes)} <span className="small muted">marked as something Circuit could do</span></>
+                            ? <>{dur(a.could_automate_minutes)} <span className="small muted">marked as something Traction could do</span></>
                             : <span className="muted">nothing marked</span>}
                         </td>
                       </tr>
@@ -139,7 +139,7 @@ export default function AutomationPage() {
                           <td className="wrap"><strong>{h.what}</strong></td>
                           <td>{dur(h.minutes)}</td>
                           <td className="wrap">
-                            <Pill tone={h.kind === "machine" ? "ok" : "warn"}>{h.kind === "machine" ? "Circuit" : "a person"}</Pill>
+                            <Pill tone={h.kind === "machine" ? "ok" : "warn"}>{h.kind === "machine" ? "Traction" : "a person"}</Pill>
                             <div className="small muted" style={{ marginTop: 3 }}>{h.detail}</div>
                           </td>
                         </tr>
@@ -162,7 +162,7 @@ export default function AutomationPage() {
           </div>
           <div className="stat-row">
             <div className="stat"><b>{dur(d.people.total_minutes)}</b><span>on the board, timed</span></div>
-            <div className="stat"><b>{dur(d.people.automatable_minutes)}</b><span>marked as work Circuit could take over</span></div>
+            <div className="stat"><b>{dur(d.people.automatable_minutes)}</b><span>marked as work Traction could take over</span></div>
             <div className="stat"><b>{d.people.people.length}</b><span>people with timed work</span></div>
           </div>
           <div className="table-wrap">
@@ -204,7 +204,7 @@ export default function AutomationPage() {
       <section className="panel stack">
         <div className="panel-head">
           <h3>Connections</h3>
-          <span className="muted small">Every service Circuit can reach, and what it is used for.</span>
+          <span className="muted small">Every service Traction can reach, and what it is used for.</span>
         </div>
         <div className="table-wrap">
           <table className="data">

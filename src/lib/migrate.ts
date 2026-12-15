@@ -2,7 +2,7 @@ import type Database from "better-sqlite3";
 
 /* Schema changes, in order, recorded.
 
-   Circuit grew its schema two ways at once: a big CREATE TABLE IF NOT EXISTS block, and a
+   Traction grew its schema two ways at once: a big CREATE TABLE IF NOT EXISTS block, and a
    lengthening list of ensureColumn calls bolted on underneath. Both are idempotent, so neither
    was wrong — but together they meant nobody could say what version a given database was at,
    what had already been applied, or in what order. A copy restored from data/backups and a
@@ -213,7 +213,7 @@ export const MIGRATIONS: Migration[] = [
     id: 11,
     name: "work carries how long it was expected to take, and how long it did",
     up: (db) => {
-      /* Circuit could say what it had done and never how long any of it took. That made one
+      /* Traction could say what it had done and never how long any of it took. That made one
          question unanswerable — what proportion of marketing actually runs by itself — and it
          is the question the whole automation effort exists to answer.
 
@@ -280,7 +280,7 @@ export const MIGRATIONS: Migration[] = [
          A series writes posts; it does not become one. Each generated post is an ordinary draft
          that can be edited, moved or deleted without the series arguing, because a calendar that
          keeps restoring what you removed is worse than one that forgets. The series_id is there
-         so Circuit knows what it already made, and so a post survives its series being deleted. */
+         so Traction knows what it already made, and so a post survives its series being deleted. */
       db.exec(`CREATE TABLE IF NOT EXISTS series (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
@@ -315,14 +315,14 @@ export const MIGRATIONS: Migration[] = [
   },
   {
     id: 16,
-    name: "a piece of work knows what Circuit can do about it",
+    name: "a piece of work knows what Traction can do about it",
     up: (db) => {
       /* A task used to be a row you looked at: a title, two dates and a percentage, pointing at
-         nothing. Circuit already had the better idea in `slots`, which carry what stage the work
+         nothing. Traction already had the better idea in `slots`, which carry what stage the work
          is at and what is needed next, and the board was a second task system that duplicated
          the idea and did none of the work.
 
-         `door` names what Circuit can do about this piece of work — draft it, fill it, go and
+         `door` names what Traction can do about this piece of work — draft it, fill it, go and
          read something — or which screen does it when the answer is a person. Blank on a task
          somebody typed themselves, which honestly has no door until they say otherwise. */
       addColumn(db, "tasks", "door", "TEXT NOT NULL DEFAULT ''");
@@ -336,13 +336,13 @@ export const MIGRATIONS: Migration[] = [
          other people's posts that are worth replying to — somebody asking about range anxiety,
          a fleet operator weighing electric, a competitor's launch thread.
 
-         The link is the point. Circuit cannot read LinkedIn or X directly — both block
+         The link is the point. Traction cannot read LinkedIn or X directly — both block
          everything that is not a browser, and automating either is against their terms and
          against this project's own rules — so it finds them through search, keeps the link, and
          drafts what we would say. A person opens the link and posts it. Nothing is ever sent
          from here.
 
-         `reachable` records what happened when Circuit tried the link: a search can return a URL
+         `reachable` records what happened when Traction tried the link: a search can return a URL
          that does not exist, and a list of ten plausible dead links is worse than an empty one. */
       db.exec(`CREATE TABLE IF NOT EXISTS conversations (
         id TEXT PRIMARY KEY,
@@ -388,7 +388,7 @@ export const MIGRATIONS: Migration[] = [
     id: 19,
     name: "the post itself, not a summary of it",
     up: (db) => {
-      /* The comments were written from Circuit's own two-sentence précis of a post, which is why
+      /* The comments were written from Traction's own two-sentence précis of a post, which is why
          they came out generic: a paraphrase keeps the subject and loses every specific, and the
          specifics are the only thing a comment can usefully answer.
 
@@ -551,6 +551,67 @@ export const MIGRATIONS: Migration[] = [
     up: (db) => db.exec(`CREATE TABLE IF NOT EXISTS file_chunks (
       file_id TEXT NOT NULL, n INTEGER NOT NULL, size INTEGER NOT NULL, sha TEXT NOT NULL, data BLOB,
       PRIMARY KEY (file_id, n))`),
+  },
+  /* Whether ChatGPT has looked at a task yet (lib/triage.ts).
+
+     Work typed into the Work box was filed exactly as typed and sorted by keyword: a line
+     reading "Brochures ppts for different industry x services" became a task called that,
+     of kind "other", due today, belonging to nobody. The same words pasted into the message
+     box went to ChatGPT and came back as proper tasks. The difference was not deliberate -
+     one path had simply never been wired to the other.
+
+     0 is waiting to be looked at, 1 has been, 2 was tried and could not be. Everything that
+     already exists starts at 1: the point is to read what arrives from now on, not to send
+     months of finished work through ChatGPT on the next start. */
+  {
+    id: 31,
+    name: "ChatGPT reads new work",
+    up: (db) => {
+      addColumn(db, "tasks", "triaged", "INTEGER NOT NULL DEFAULT 1");
+      db.exec("CREATE INDEX IF NOT EXISTS idx_tasks_triaged ON tasks(triaged) WHERE triaged = 0");
+    },
+  },
+  /* What the content plan calls a task, as opposed to what the task is now called.
+
+     fillWork rebuilds the month's work from the calendar on every worker pass and decided
+     whether it had already made a task by matching its title, lowercased. That held only while
+     nothing ever rewrote a title. ChatGPT now does: "Product & tech — November posts" becomes
+     "Create 7 Product & tech posts for November", the plan stops recognising its own task,
+     makes another, and that one gets rewritten too. A duplicate per task per pass, for ever.
+
+     So the plan's name for a task is kept apart from the task's title. The title belongs to
+     whoever is reading it; this is the plan's own handle on the row. */
+  {
+    id: 32,
+    name: "the plan's own name for a task",
+    up: (db) => {
+      addColumn(db, "tasks", "plan_key", "TEXT NOT NULL DEFAULT ''");
+      db.exec("CREATE INDEX IF NOT EXISTS idx_tasks_plan_key ON tasks(plan_key) WHERE plan_key <> ''");
+    },
+  },
+  /* When a saved competitor post went out, and the occasion it was made for (lib/occasions.ts).
+     Until now the date lived only inside the notes line — "posted 2026-11-07" — which is fine to
+     read and useless to search, so nothing could answer "what did they post last Diwali". The
+     dates already written in notes are lifted into the new column here. */
+  {
+    id: 33,
+    name: "competitor posts know their date and occasion",
+    up: (db) => {
+      addColumn(db, "inspirations", "posted_at", "TEXT NOT NULL DEFAULT ''");
+      addColumn(db, "inspirations", "occasion", "TEXT NOT NULL DEFAULT ''");
+      const rows = db.prepare("SELECT id, notes FROM inspirations WHERE posted_at = '' AND notes LIKE '%posted 20%'").all() as { id: string; notes: string }[];
+      const set = db.prepare("UPDATE inspirations SET posted_at = ? WHERE id = ?");
+      for (const r of rows) { const m = /posted (\d{4}-\d{2}-\d{2})/.exec(r.notes || ""); if (m) set.run(m[1], r.id); }
+      db.exec("CREATE INDEX IF NOT EXISTS idx_inspirations_occasion ON inspirations(occasion, posted_at) WHERE occasion <> ''");
+    },
+  },
+  /* The Tracker view of the Work page: the five columns the team already uses on its Teams
+     board (Backlog, Planning, Executing, Monitoring/controlling, Closing). Empty means nobody
+     has placed the card yet, and the Tracker works its column out from the status. */
+  {
+    id: 34,
+    name: "a task knows which tracker column it is in",
+    up: (db) => { addColumn(db, "tasks", "stage", "TEXT NOT NULL DEFAULT ''"); },
   },
 ];
 

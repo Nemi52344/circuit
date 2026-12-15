@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { api, postJson, fmtDay } from "@/lib/api";
 import { Pill, Empty, Modal, useToast } from "@/components/ui";
 import { Kpi, Tabs } from "@/components/Sheet";
@@ -8,7 +9,7 @@ import type { Comment } from "@/lib/listen";
 
 /* What people said back, and what to say to them.
 
-   Circuit drafts every reply in the brand's voice and then stops. You read it, change what is
+   Traction drafts every reply in the brand's voice and then stops. You read it, change what is
    wrong, copy it, and post it yourself. That is deliberate: a reply from the brand account is
    the brand speaking in public, usually to somebody who is annoyed, and nothing in this app
    should do that on its own at half past nine in the morning. */
@@ -27,9 +28,11 @@ export default function ListeningPage() {
   const [tab, setTab] = useState("open");
   const [busy, setBusy] = useState("");
   const [paste, setPaste] = useState<{ platform: string; text: string; post: string } | null>(null);
-  /* Posts on other people's feeds that are worth replying to. Kept on this page because it is
-     the same job — what is being said out there, and what we would say back. */
   const { push, view } = useToast();
+  const router = useRouter();
+  const [xlink, setXlink] = useState<string | null>(null);
+  /* The reply a person is about to send in public: asked once more before it goes. */
+  const [confirm, setConfirm] = useState("");
 
   const load = useCallback(() => api<Data>("/api/listening").then(setD).catch((e: Error) => push(e.message, "bad")), [push]);
   useEffect(() => { load(); }, [load]);
@@ -45,6 +48,15 @@ export default function ListeningPage() {
       } else if (body.action === "pull") {
         const errs = (r.errors as string[]) || [];
         push(errs.length ? errs[0] : `${r.added} new of ${r.found} found`, errs.length ? "bad" : "ok");
+      } else if (body.action === "pull_linkedin") {
+        const errs = (r.errors as string[]) || [];
+        push(errs.length ? errs[0] : `LinkedIn read: ${r.added} new of ${r.found} comments`, errs.length ? "bad" : "ok");
+      } else if (body.action === "link") {
+        push("Added. Draft the replies to get an answer for it.", "ok");
+        setXlink(null);
+      } else if (body.action === "send") {
+        push("Reply sent on LinkedIn", "ok");
+        setConfirm("");
       } else if (body.action === "paste") {
         push(`${r.added} added`, "ok");
         setPaste(null);
@@ -77,18 +89,25 @@ export default function ListeningPage() {
       {view}
       <div className="page-head">
         <div>
-          <h1>Listening</h1>
+          <h1>Engager</h1>
           <p className="lede">
             Comments on our own posts, and a reply drafted for each one in our voice.
-            Circuit writes them; you send them. Nothing here is posted on its own.
+            Traction writes them; you read them and press Send. Nothing here is posted on its own.
           </p>
         </div>
         <span className="actions">
           <button className="btn" type="button" disabled={Boolean(busy)} onClick={() => setPaste({ platform: "LinkedIn", text: "", post: "" })}>Paste comments</button>
+          <button className="btn" type="button" disabled={Boolean(busy)} onClick={() => setXlink("")}>Add a reply from X</button>
           <button className="btn" type="button" disabled={Boolean(busy)} onClick={() => act({ action: "pull" }, "pull")}>{busy === "pull" ? "Reading…" : "Read Instagram"}</button>
+          <button className="btn" type="button" disabled={Boolean(busy)} onClick={() => act({ action: "pull_linkedin" }, "pull_linkedin")}>{busy === "pull_linkedin" ? "Reading, about a minute…" : "Read LinkedIn"}</button>
           <button className="btn primary" type="button" disabled={Boolean(busy)} onClick={() => act({ action: "draft" }, "draft")}>{busy === "draft" ? "Writing…" : "Draft the replies"}</button>
         </span>
       </div>
+
+      <Tabs
+        tabs={[{ key: "join", label: "Other people's posts" }, { key: "own", label: "Comments on our posts", count: s.waiting }]}
+        active="own" onPick={(k) => { if (k === "join") router.push("/engage"); }}
+      />
 
       <div className="grid-cards">
         <Kpi label="Waiting on you" value={String(s.waiting)} hint={s.drafted ? `${s.drafted} already drafted` : "nothing drafted yet"} tone={s.waiting ? "graphite" : ""} />
@@ -144,7 +163,20 @@ export default function ListeningPage() {
                   </label>
                   {c.why ? <p className="small muted" style={{ margin: 0 }}>Why this: {c.why}</p> : null}
                   <div className="actions">
-                    <button className="btn small primary" type="button" onClick={() => copy(c)}>Copy the reply</button>
+                    {c.platform === "LinkedIn" && c.source === "linkedin" && c.status !== "sent" ? (
+                      confirm === c.id ? (
+                        <>
+                          <span className="small">This goes out in public from the company page. Send it?</span>
+                          <button className="btn small primary" type="button" disabled={Boolean(busy)} onClick={() => act({ action: "send", id: c.id }, `send-${c.id}`)}>{busy === `send-${c.id}` ? "Sending…" : "Yes, send it"}</button>
+                          <button className="btn small ghost" type="button" disabled={Boolean(busy)} onClick={() => setConfirm("")}>Not yet</button>
+                        </>
+                      ) : <button className="btn small primary" type="button" disabled={Boolean(busy)} onClick={() => setConfirm(c.id)}>Send on LinkedIn</button>
+                    ) : null}
+                    {c.platform === "X" && /^\d+$/.test(c.external_id) && c.status !== "sent" ? (
+                      <a className="btn small primary" target="_blank" rel="noreferrer"
+                        href={`https://x.com/intent/post?in_reply_to=${c.external_id}&text=${encodeURIComponent(c.draft)}`}>Reply on X ↗</a>
+                    ) : null}
+                    <button className={`btn small ${(c.platform === "LinkedIn" && c.source === "linkedin") || (c.platform === "X" && /^\d+$/.test(c.external_id)) ? "" : "primary"}`} type="button" onClick={() => copy(c)}>Copy the reply</button>
                     {c.status !== "sent" ? <button className="btn small" type="button" onClick={() => patch(c.id, { status: "sent" })}>I have posted it</button> : null}
                     <button className="btn small ghost" type="button" onClick={() => patch(c.id, { status: "ignored" })}>Leave it</button>
                   </div>
@@ -161,7 +193,7 @@ export default function ListeningPage() {
         </div>
       ) : (
         <Empty title={tab === "open" ? "Nothing waiting" : "Nothing here"}
-          hint={tab === "open" ? "Paste comments from LinkedIn or X, or read Instagram if the permission is on." : ""} />
+          hint={tab === "open" ? "Press Read LinkedIn, add a reply from X by its link, or paste comments in." : ""} />
       )}
 
       {paste ? (
@@ -194,18 +226,23 @@ export default function ListeningPage() {
         </Modal>
       ) : null}
 
-      {/* Moved to its own tab. A comment is judged underneath the post it answers, which needs
-          the room a panel on a shared page cannot give it. */}
-      <section className="panel stack">
-        <div className="panel-head">
-          <h3>Commenting on other people&rsquo;s posts</h3>
-          <Link className="btn small" href="/engage">Open the Engager</Link>
-        </div>
-        <p className="small muted" style={{ margin: 0 }}>
-          Posts on LinkedIn and X where a comment from you would belong, each with five ways to answer it,
-          now live on their own tab.
-        </p>
-      </section>
+      {xlink !== null ? (
+        <Modal title="Add a reply from X" eyebrow="By its link" onClose={() => setXlink(null)}>
+          <div className="stack">
+            <p className="small muted" style={{ margin: 0 }}>
+              Open the reply on X, press Share, then Copy link, and paste it here. Traction reads what they wrote,
+              drafts our answer, and Reply on X opens X with the answer already typed under their post.
+            </p>
+            <label className="field"><span>Link to the reply</span>
+              <input className="input" autoFocus value={xlink} onChange={(e) => setXlink(e.target.value)} placeholder="https://x.com/someone/status/1234567890" />
+            </label>
+            <div className="actions">
+              <button className="btn primary" type="button" disabled={!xlink.trim() || Boolean(busy)} onClick={() => act({ action: "link", url: xlink }, "link")}>{busy === "link" ? "Reading…" : "Add it"}</button>
+              <button className="btn ghost" type="button" onClick={() => setXlink(null)}>Cancel</button>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
 
     </div>
   );

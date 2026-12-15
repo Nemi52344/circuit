@@ -6,6 +6,7 @@ import { api, postJson } from "@/lib/api";
 import { ROLES, asRole, can } from "@/lib/roles";
 import { useMe, SignOutButton } from "@/components/Gate";
 import { Bell } from "@/components/Bell";
+import { useActiveBrand } from "@/lib/useActiveBrand";
 
 type Brand = { id: string; slug: string; name: string };
 
@@ -55,7 +56,7 @@ function toggleTheme() {
   const next = cur === "dark" ? "light" : "dark";
   document.documentElement.setAttribute("data-theme", next);
   try {
-    localStorage.setItem("nemi-theme", next);
+    localStorage.setItem("circuit-theme", next);
   } catch {
     // storage unavailable; the attribute still applies for this page
   }
@@ -63,6 +64,7 @@ function toggleTheme() {
 
 export default function Topbar() {
   const { me } = useMe();
+  const brand = useActiveBrand();
   const path = usePathname();
   // approvers opening a review link see the post only, not the workspace
   if (path?.startsWith("/review/")) return null;
@@ -70,14 +72,14 @@ export default function Topbar() {
   return (
     <header className="topbar">
       <div className="tb-crumb">
-        <b>{item ? item.label : "Circuit"}</b>
+        <b>{item ? item.label : "Traction"}</b>
       </div>
       <div className="tb-right">
         {/* Switching changes the brand for everyone on this computer, so it is a manager's call. */}
         {can(me, "manage") ? <BrandSwitcher /> : null}
-        <div className="branch-pill" title="Primary product">
+        <div className="branch-pill" title={!brand || brand.slug === "bnc" ? "Primary product" : "The brand you are working on"}>
           <span className="dot" />
-          Challenger 110 · v1.0
+          {!brand || brand.slug === "bnc" ? "Challenger 110 · v1.0" : brand.name}
         </div>
         {me ? <Bell /> : null}
         <button className="tb-btn" type="button" title="Toggle light / dark" aria-label="Toggle light or dark theme" onClick={toggleTheme}>

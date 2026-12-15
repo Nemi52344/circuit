@@ -9,7 +9,7 @@ import { composerFor } from "@/lib/composer";
 
 /* The hand-over.
 
-   Instagram and Facebook can be published to properly, through the Meta app Circuit already
+   Instagram and Facebook can be published to properly, through the Meta app Traction already
    holds. LinkedIn and X cannot: LinkedIn only gives that power to approved partners and X now
    charges for the API. So for those two the honest answer is a page that makes posting by hand
    take thirty seconds — the picture ready to save, the words ready to copy, and one box for the
@@ -45,7 +45,7 @@ export default function PostingPage() {
   /* One press for the three things that otherwise have to be remembered in order: the picture
      saved where it can be attached from, the words on the clipboard in case the prefill does
      not take, and the platform's own composer open with the caption already in it. The post
-     itself is still sent by the person, on the platform — neither LinkedIn nor X lets Circuit
+     itself is still sent by the person, on the platform — neither LinkedIn nor X lets Traction
      do that, and this does not pretend to. */
   const writeItThere = async (r: Ready) => {
     const c = composerFor(r.platform, r.caption);
@@ -55,14 +55,14 @@ export default function PostingPage() {
     window.open(c.url, "_blank", "noopener,noreferrer");
   };
 
-  /* Circuit publishes it itself, where Meta allows that. Confirmed first, because it is public
+  /* Traction publishes it itself, where Meta allows that. Confirmed first, because it is public
      and there is no taking it back. */
   const publish = async (r: Ready) => {
     if (!confirm(`Publish this to ${r.platform} now?\n\n${r.caption.slice(0, 180)}${r.caption.length > 180 ? "…" : ""}`)) return;
     setBusy(r.id);
     try {
-      const out = await postJson<{ url: string }>("/api/posting", { action: "publish", id: r.id });
-      push(out.url ? `Live on ${r.platform}` : `Published to ${r.platform}`, "ok");
+      const out = await postJson<{ url: string; pending?: boolean; note?: string }>("/api/posting", { action: "publish", id: r.id });
+      push(out.pending ? (out.note || "Handed to the agent") : out.url ? `Live on ${r.platform}` : `Published to ${r.platform}`, "ok");
       load();
     } catch (e) { push((e as Error).message, "bad"); } finally { setBusy(""); }
   };
@@ -99,7 +99,7 @@ export default function PostingPage() {
       </div>
 
       <section className="panel stack" style={{ gap: 8 }}>
-        <div className="panel-head" style={{ marginBottom: 0 }}><h3>What Circuit can publish itself</h3></div>
+        <div className="panel-head" style={{ marginBottom: 0 }}><h3>What Traction can publish itself</h3></div>
         <div className="list">
           {(d.can || []).map((c) => (
             <div key={c.platform} className="list-item" style={{ gridTemplateColumns: "auto 1fr auto" }}>

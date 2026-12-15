@@ -10,7 +10,7 @@ import {
 
 /* The online copy, in Turso.
 
-   Circuit keeps working on the database on this computer — nothing about how a page reads or writes
+   Traction keeps working on the database on this computer — nothing about how a page reads or writes
    changes, and nothing waits on the internet. Every minute the rows that changed since the last
    push are sent to a Turso database, one per brand, and rows deleted here are deleted there:
    every table, every file (the bytes are rows in file_chunks), and — from the BNC push — the

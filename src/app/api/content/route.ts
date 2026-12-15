@@ -2,6 +2,7 @@ import { getDb, getAccountsDb, getFile, newId, now } from "@/lib/db";
 import { handleUser, handleCan, ok, bad, readJson } from "@/lib/http";
 import { setMedia, CAROUSEL_MAX } from "@/lib/publish";
 import { can } from "@/lib/roles";
+import { approveReady } from "@/lib/autopilot";
 import { stateOf, isVideoPost } from "@/lib/signoff";
 import { postVerdict, slotVerdict, COLUMNS, type Verdict } from "@/lib/contentstatus";
 
@@ -78,9 +79,10 @@ export const GET = handleUser(async (_req, user) => {
       AND s.date >= ? AND s.date <= ? ORDER BY s.date, s.time`)
     .all(new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10), new Date(Date.now() + 62 * 86400000).toISOString().slice(0, 10)) as
     { id: string; date: string; time: string; topic: string; format: string; stage: number; status: string; platforms: string; file_id: string | null }[];
+  const ready = new Set(approveReady());
   for (const s of slots) {
     pieces.push({
-      ...slotVerdict({ stage: s.stage, status: s.status }), key: `slot:${s.id}`, post_id: null, post_ids: [], slot_id: s.id,
+      ...slotVerdict({ stage: s.stage, status: s.status, ready: ready.has(s.id) }), key: `slot:${s.id}`, post_id: null, post_ids: [], slot_id: s.id,
       title: s.topic || "Not decided yet", when: `${s.date}T${s.time || "18:00"}`, platform: (() => { try { return (JSON.parse(s.platforms || "[]") as string[]).join(", "); } catch { return s.platforms; } })(),
       format: s.format || "image", is_video: s.format === "video", file_id: s.file_id, caption: "", posted_url: "", decided_by: "", note: "",
       stage: s.stage, slides: 1,

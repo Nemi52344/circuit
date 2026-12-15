@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { DATA_DIR, getDb, getSetting, setSetting, now } from "@/lib/db";
+import { DATA_DIR, getDb, getSetting, setSetting, now, isHomeBrand, currentBrand } from "@/lib/db";
 
 /* A copy of everything, made by the app itself once a day: sqlite's own backup, safe while the
    app is writing. Since the files moved into the database, that one copy holds every picture,
@@ -21,9 +21,16 @@ export function backupDue(hours = 20) {
   return !last || Date.now() - new Date(last.at).getTime() > hours * 3600000;
 }
 
+/* Each brand's copies carry its name, so two brands backing up in the same minute cannot
+   overwrite each other and one brand's copies never push another's out of the last three. */
+const backupPrefix = () => (isHomeBrand() ? "circuit" : `brand-${currentBrand().slug}`);
+
 function prune() {
+  /* BNC's copies keep the name they have always had; another brand's carry its own. Neither
+     pattern can match a before-… safety copy. */
+  const mine = isHomeBrand() ? /^circuit-\d{4}-\d{2}-\d{2}-\d{4}\.db$/ : new RegExp(`^${backupPrefix()}-\\d{4}-\\d{2}-\\d{2}-\\d{4}\\.db$`);
   const files = fs.readdirSync(BACKUP_DIR)
-    .filter((f) => /^circuit-\d{4}-\d{2}-\d{2}-\d{4}\.db$/.test(f))
+    .filter((f) => mine.test(f))
     .sort()
     .reverse();
   for (const old of files.slice(KEEP)) {
@@ -37,7 +44,7 @@ export async function runBackup(): Promise<BackupRun> {
   const started = Date.now();
   fs.mkdirSync(BACKUP_DIR, { recursive: true });
   const stamp = new Date().toISOString().slice(0, 16).replace("T", "-").replace(":", "");
-  const file = path.join(BACKUP_DIR, `circuit-${stamp}.db`);
+  const file = path.join(BACKUP_DIR, `${backupPrefix()}-${stamp}.db`);
   await getDb().backup(file);
   const pictures = (getDb().prepare("SELECT COUNT(*) n FROM files").get() as { n: number }).n;
   prune();
@@ -64,7 +71,7 @@ export async function safetyCopy(label: string): Promise<{ file: string; bytes: 
   fs.mkdirSync(BACKUP_DIR, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
   const safe = label.replace(/[^a-z0-9-]/gi, "-").slice(0, 40);
-  const file = path.join(BACKUP_DIR, `before-${safe}-${stamp}.db`);
+  const file = path.join(BACKUP_DIR, `before-${isHomeBrand() ? "" : `${currentBrand().slug}-`}${safe}-${stamp}.db`);
   await getDb().backup(file);
   return { file, bytes: fs.statSync(file).size };
 }

@@ -1,10 +1,10 @@
 import { getDb, getSetting, setSetting, newId, now } from "@/lib/db";
 
-/* Sending mail out of Circuit, through a Zapier hook.
+/* Sending mail out of Traction, through a Zapier hook.
 
-   Circuit runs on a laptop with no mail server and no business of holding a Google password.
+   Traction runs on a laptop with no mail server and no business of holding a Google password.
    So it posts the message to one Zapier hook the owner sets up — "Catch Hook" into "Gmail:
-   Send Email" — and Zapier does the sending from the owner's own account. Circuit never sees
+   Send Email" — and Zapier does the sending from the owner's own account. Traction never sees
    a credential, and the owner can see, pause or change the Zap at any time.
 
    Every send is written down here first: what went out, to whom and when. A mail nobody can
@@ -49,7 +49,7 @@ export function recentMail(limit = 12): SentMail[] {
   return getDb().prepare("SELECT * FROM sent_mail ORDER BY created_at DESC LIMIT ?").all(limit) as SentMail[];
 }
 
-/* One send. The hook decides what happens next; Circuit only records that it handed it over. */
+/* One send. The hook decides what happens next; Traction only records that it handed it over. */
 export async function sendMail(msg: Outgoing): Promise<SentMail> {
   const db = getDb();
   const to = (msg.to || mailTo()).trim();
@@ -76,7 +76,7 @@ export async function sendMail(msg: Outgoing): Promise<SentMail> {
         html: msg.html || msg.body, body_format: msg.html ? "HTML" : "Text",
         kind: msg.kind || "note",
         attachment_url: msg.attachment_url || "", attachment_name: msg.attachment_name || "",
-        sent_at: now(), from_app: "Circuit",
+        sent_at: now(), from_app: "Traction",
       }),
       signal: AbortSignal.timeout(30000),
     });

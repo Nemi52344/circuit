@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 
 /* Posts on LinkedIn, X, Instagram and Facebook that are worth replying to, and what we would say.
 
-   Nothing here posts anything. There is no route that could: Circuit finds the link, writes the
+   Nothing here posts anything. There is no route that could: Traction finds the link, writes the
    draft, and a person opens the post and leaves the comment themselves. */
 
 export const GET = handle(async (req) => {
@@ -56,7 +56,7 @@ export const POST = handleCan("create", async (req) => {
     catch (e) { return bad((e as Error).message); }
   }
 
-  /* Read the post itself — for rows saved before Circuit knew how, and for posts since edited. */
+  /* Read the post itself — for rows saved before Traction knew how, and for posts since edited. */
   if (b.action === "refresh") {
     if (!b.id) return bad("id required");
     try { return ok(await refreshPost(b.id)); }

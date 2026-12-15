@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, postJson } from "@/lib/api";
 import { Pill, Empty, useToast } from "@/components/ui";
+import { LearningMap, type MapData } from "./LearningMap";
+import "./learning.css";
 
 /* Learning: a marketing course for somebody new to it, and the tests.
 
@@ -9,10 +11,15 @@ import { Pill, Empty, useToast } from "@/components/ui";
    lesson is three to five minutes of reading and a three-question check; each level ends in a
    ten-question test. Progress is read from the checks and tests a person has handed in, so
    there is nothing to tick by hand. Below the course sit the practice tests (our platform,
-   platform updates, the craft), and for the Manager and the Admin, the team and the bank. */
+   platform updates, the craft), and for the Manager and the Admin, the team and the bank.
+
+   Marketing is one subject of several. The others — psychology, philosophy, writing, money,
+   thinking, leading (lib/subjects.ts) — are a flat list of lessons in the same shape, picked
+   from the chips above the course. At the top, the learning map: a spider chart of how far
+   this person has got in each subject, read from the same handed-in checks. */
 
 type Kind = "circuit" | "platforms" | "marketing";
-type Asked = { id: string; kind: Kind; topic: string; question: string; options: string[] };
+type Asked = { id: string; kind: string; topic: string; question: string; options: string[] };
 type Marked = Asked & { chose: number; answer: number; right: boolean; why: string };
 type Question = Asked & { answer: number; why: string; source: string; status: "live" | "draft" | "retired"; created_at: string };
 type Module = { n: number; name: string; page: string; auto: "full" | "partial" | "manual"; does: string; person: string };
@@ -21,12 +28,18 @@ type Lesson = {
   example: string; tryThis: string; terms: [string, string][]; checks: number;
 };
 type Level = { key: string; label: string; tag: string; what: string; outcomes: string[]; lessons: Lesson[] };
+type Subject = { key: string; label: string; short: string; what: string; lessons: Lesson[] };
 type Progress = { lessons: Record<string, { passed: boolean; best: number; total: number }>; levels: Record<string, { passed: boolean; best: number; tries: number }> };
 type Data = {
   kinds: { kind: Kind; label: string; what: string }[];
   size: number; pass: number; counts: Record<Kind, number>; modules: Module[];
   mine: { id: string; kind: string; score: number; total: number; finished_at: string }[];
   levels: Level[]; lesson_pass: number; progress: Progress;
+  me: string;
+  marketing: { key: string; label: string; short: string; what: string };
+  subjects: Subject[];
+  map: MapData;
+  team_maps: Record<string, MapData> | null;
   can_manage: boolean;
   team: { user_id: string; name: string; tests: number; last: number; average: number; last_at: string; weakest: string[] }[] | null;
   team_course: { user_id: string; name: string; lessons: number; levels: string[] }[] | null;
@@ -36,7 +49,7 @@ type Result = { score: number; total: number; percent: number; passed: boolean; 
 
 const pct = (s: number, t: number) => (t ? Math.round((s / t) * 100) : 0);
 const day = (iso: string) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "");
-const AUTO = { full: "Runs by itself", partial: "Circuit does it when asked", manual: "Kept by a person" } as const;
+const AUTO = { full: "Runs by itself", partial: "Traction does it when asked", manual: "Kept by a person" } as const;
 
 /* Questions, answered one click each, then marked with the reason. Shared by the lesson check
    and the bigger tests. */
@@ -97,6 +110,9 @@ export default function LearningPage() {
   const [busy, setBusy] = useState("");
   const [gen, setGen] = useState<{ kind: Kind; topic: string; count: number }>({ kind: "platforms", topic: "", count: 5 });
   const [bankView, setBankView] = useState<"draft" | "live" | "retired">("draft");
+  /* The subject whose lessons are showing, and whose learning map (the Manager's and the Admin's choice). */
+  const [subject, setSubject] = useState("marketing");
+  const [mapOf, setMapOf] = useState("me");
   const { push: toast, view } = useToast();
 
   const load = useCallback(() => api<Data>("/api/learning").then(setD).catch((e) => toast((e as Error).message)), [toast]);
@@ -112,6 +128,13 @@ export default function LearningPage() {
     const id = new URLSearchParams(window.location.search).get("lesson");
     if (id) setReading(id);
   }, []);
+  /* A lesson opened by its link, or from the map, brings its subject with it. */
+  useEffect(() => {
+    if (!d || !reading) return;
+    const s = d.subjects.find((x) => x.lessons.some((l) => l.id === reading));
+    if (s) setSubject(s.key);
+    else if (d.levels.some((lv) => lv.lessons.some((l) => l.id === reading))) setSubject("marketing");
+  }, [reading, d]);
   useEffect(() => {
     if (!reading) return;
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") openLesson(null); };
@@ -175,7 +198,15 @@ export default function LearningPage() {
 
   if (!d) return <div className="stack">{view}<p className="muted">Loading…</p></div>;
 
-  const lessons = d.levels.flatMap((l, li) => l.lessons.map((x, i) => ({ ...x, level: l, li, i })));
+  const lessons = d.levels.flatMap((l, li) => l.lessons.map((x, i) => ({ ...x, level: l as { label: string; lessons: Lesson[] }, li, i, subject: "marketing" })));
+  /* Every lesson there is: the marketing course's, then each other subject's. A subject stands
+     where a level does for the reader — "lesson 2 of 6". */
+  const all = [...lessons, ...d.subjects.flatMap((sb) => sb.lessons.map((x, i) => ({ ...x, level: { label: sb.label, lessons: sb.lessons }, li: -1, i, subject: sb.key })))];
+  const sub = d.subjects.find((x) => x.key === subject) || null;
+  const subDone = sub ? sub.lessons.filter((x) => Boolean(d.progress.lessons[x.id]?.passed)).length : 0;
+  const subNext = sub ? sub.lessons.find((x) => !d.progress.lessons[x.id]?.passed) : undefined;
+  const theirMap = mapOf !== "me" && d.team_maps ? d.team_maps[mapOf] : null;
+  const others = d.can_manage && d.team ? d.team.filter((p) => p.user_id !== d.me && d.team_maps?.[p.user_id]) : [];
   const isDone = (id: string) => Boolean(d.progress.lessons[id]?.passed);
   const doneCount = lessons.filter((l) => isDone(l.id)).length;
   const levelsPassed = d.levels.filter((l) => d.progress.levels[l.key]?.passed).length;
@@ -183,13 +214,14 @@ export default function LearningPage() {
   /* The level to suggest a test for: the first whose lessons are all done but whose test is not passed. */
   const testDue = d.levels.find((l) => l.lessons.every((x) => isDone(x.id)) && !d.progress.levels[l.key]?.passed);
   const kindLabel = (k: string) => {
-    if (k.startsWith("lesson:")) { const l = lessons.find((x) => x.id === k.slice(7)); return l ? `Lesson · ${l.title}` : "Lesson"; }
+    if (k.startsWith("lesson:")) { const l = all.find((x) => x.id === k.slice(7)); return l ? `Lesson · ${l.title}` : "Lesson"; }
+    if (k.startsWith("subject:")) return d.subjects.find((x) => x.key === k.slice(8))?.label || "Subject";
     if (k.startsWith("level:")) { const l = d.levels.find((x) => x.key === k.slice(6)); return l ? `${l.label} — level test` : "Level test"; }
     return d.kinds.find((x) => x.kind === k)?.label || "Mixed";
   };
   const qLabel = (q: Asked) => `${q.topic}`;
   const answered = answers.filter((a) => a >= 0).length;
-  const open = reading ? lessons.find((l) => l.id === reading) : null;
+  const open = reading ? all.find((l) => l.id === reading) : null;
   const done = d.mine.length;
   const last = d.mine[0];
 
@@ -202,14 +234,53 @@ export default function LearningPage() {
           <p className="lede">
             A marketing course for somebody starting out — four levels, six short lessons each. Read a lesson in three to
             five minutes, answer three questions, move on. Each level ends with a {d.size}-question test; {d.pass}% passes.
+            The other subjects — psychology, philosophy, writing and more — work the same way, six lessons each.
           </p>
         </div>
+      </div>
+
+      {/* ---- the learning map ---- */}
+      <section className="panel lm-panel">
+        <div className="panel-head">
+          <h3>{theirMap ? `${others.find((p) => p.user_id === mapOf)?.name || "Their"} — learning map` : "Your learning map"}</h3>
+          {others.length ? (
+            <select className="input lm-who" aria-label="Whose learning map" value={theirMap ? mapOf : "me"} onChange={(e) => setMapOf(e.target.value)}>
+              <option value="me">My map</option>
+              {others.map((p) => <option key={p.user_id} value={p.user_id}>{p.name}</option>)}
+            </select>
+          ) : <span className="muted small">One point for each subject, 0 to 100</span>}
+        </div>
+        <LearningMap map={theirMap || d.map} mine={!theirMap} onLearn={(id, sb) => { setSubject(d.subjects.some((x) => x.key === sb) ? sb : "marketing"); openLesson(id); }} />
+      </section>
+
+      {/* ---- which subject ---- */}
+      <div className="lr-subjects" role="group" aria-label="Subject">
+        {[{ key: "marketing", label: d.marketing.label, n: doneCount, of: lessons.length }, ...d.subjects.map((x) => ({ key: x.key, label: x.label, n: x.lessons.filter((l) => isDone(l.id)).length, of: x.lessons.length }))].map((x) => (
+          <button key={x.key} type="button" className={`chip ${subject === x.key ? "on" : ""} ${x.n === x.of ? "is-complete" : ""}`} aria-pressed={subject === x.key} onClick={() => setSubject(x.key)}>
+            {x.label} <i>{x.n}/{x.of}</i>
+          </button>
+        ))}
       </div>
 
       {/* ---- where you are ---- */}
       <section className="lr-hero">
         <div className="lr-next">
-          {testDue && (!next || next.li > d.levels.indexOf(testDue)) ? (
+          {sub ? (
+            subNext ? (
+              <>
+                <span className="eyebrow">{subDone ? "Continue" : "Start here"} · {sub.label} · lesson {sub.lessons.indexOf(subNext) + 1} of {sub.lessons.length} · {subNext.minutes} min</span>
+                <h3>{subNext.title}</h3>
+                <p>{subNext.short}</p>
+                <button className="btn primary" type="button" onClick={() => openLesson(subNext.id)}>{subDone ? "Continue" : "Start the first lesson"}</button>
+              </>
+            ) : (
+              <>
+                <span className="eyebrow">{sub.label} · complete</span>
+                <h3>Every lesson done</h3>
+                <p>Pick another subject above, or take any check again to raise your score on the map.</p>
+              </>
+            )
+          ) : testDue && (!next || next.li > d.levels.indexOf(testDue)) ? (
             <>
               <span className="eyebrow">Up next · {testDue.label}</span>
               <h3>{testDue.label} level test</h3>
@@ -236,13 +307,13 @@ export default function LearningPage() {
           <div className="lr-ring">
             <svg viewBox="0 0 112 112" aria-hidden="true">
               <circle cx="56" cy="56" r="50" className="lr-ring-track" />
-              <circle cx="56" cy="56" r="50" className="lr-ring-done" pathLength={100} strokeDasharray={`${pct(doneCount, lessons.length)} 100`} transform="rotate(-90 56 56)" />
+              <circle cx="56" cy="56" r="50" className="lr-ring-done" pathLength={100} strokeDasharray={`${sub ? pct(subDone, sub.lessons.length) : pct(doneCount, lessons.length)} 100`} transform="rotate(-90 56 56)" />
             </svg>
-            <b>{pct(doneCount, lessons.length)}%</b><span>of the course</span>
+            <b>{sub ? pct(subDone, sub.lessons.length) : pct(doneCount, lessons.length)}%</b><span>{sub ? "of this subject" : "of the course"}</span>
           </div>
           <div className="lr-overall-text">
-            <strong>{doneCount} of {lessons.length} lessons</strong>
-            <span>{levelsPassed} of {d.levels.length} levels passed</span>
+            <strong>{sub ? `${subDone} of ${sub.lessons.length} lessons` : `${doneCount} of ${lessons.length} lessons`}</strong>
+            <span>{sub ? sub.label : `${levelsPassed} of ${d.levels.length} levels passed`}</span>
             <span className="muted small">{done ? `${done} test${done === 1 ? "" : "s"} handed in · last ${pct(last.score, last.total)}%` : "Nothing handed in yet"}</span>
           </div>
         </div>
@@ -270,8 +341,31 @@ export default function LearningPage() {
         </section>
       ) : null}
 
+      {/* ---- one subject's lessons ---- */}
+      {sub ? (
+        <section className="stack" style={{ gap: 12 }}>
+          <div className="panel-head" style={{ marginBottom: 0 }}><h3>{sub.label}</h3><span className="muted small">Go in order, or jump to what you need</span></div>
+          <article className={`lr-level lr-subject ${subDone === sub.lessons.length ? "is-passed" : ""}`}>
+            <p className="small muted">{sub.what}</p>
+            <div className="lr-bar" aria-label={`${subDone} of ${sub.lessons.length} lessons done`}><i style={{ width: `${pct(subDone, sub.lessons.length)}%` }} /></div>
+            <ol className="lr-lessons">
+              {sub.lessons.map((x, i) => (
+                <li key={x.id}>
+                  <button type="button" className={`${isDone(x.id) ? "is-done" : ""} ${subNext?.id === x.id ? "is-next" : ""}`} onClick={() => openLesson(x.id)}>
+                    <span className="lr-tick" aria-hidden="true">{isDone(x.id) ? <svg className="ck" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg> : i + 1}</span>
+                    <span className="lr-title">{x.title}</span>
+                    <span className="lr-min">{x.minutes} min</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <p className="small muted">Each lesson ends in a {sub.lessons[0]?.checks ?? 3}-question check; {d.lesson_pass} right marks it done.</p>
+          </article>
+        </section>
+      ) : null}
+
       {/* ---- the syllabus ---- */}
-      <section className="stack" style={{ gap: 12 }}>
+      {sub ? null : <section className="stack" style={{ gap: 12 }}>
         <div className="panel-head" style={{ marginBottom: 0 }}><h3>The syllabus</h3><span className="muted small">Go in order, or jump to what you need</span></div>
         <div className="lr-levels">
           {d.levels.map((lv, li) => {
@@ -311,7 +405,7 @@ export default function LearningPage() {
             );
           })}
         </div>
-      </section>
+      </section>}
 
       {/* ---- practice tests ---- */}
       {!test ? (
@@ -336,7 +430,7 @@ export default function LearningPage() {
             </div>
           </div>
           <details>
-            <summary className="small"><strong>Read first: what Circuit does, line by line</strong> <span className="muted">— the "Our platform" questions come from this</span></summary>
+            <summary className="small"><strong>Read first: what Traction does, line by line</strong> <span className="muted">— the "Our platform" questions come from this</span></summary>
             <div className="list" style={{ marginTop: 14 }}>
               {d.modules.map((m) => (
                 <div key={m.n} className="list-item" style={{ gridTemplateColumns: "1fr auto" }}>
@@ -375,7 +469,7 @@ export default function LearningPage() {
                   <div key={p.user_id} className="list-item" style={{ gridTemplateColumns: "1fr auto auto" }}>
                     <div>
                       <strong>{p.name}</strong>
-                      <p>{c ? `${c.lessons} of ${lessons.length} lessons${c.levels.length ? ` · passed ${c.levels.join(", ")}` : ""} · ` : ""}{p.tests} test{p.tests === 1 ? "" : "s"} · last {day(p.last_at)}{p.weakest.length ? ` · weakest: ${p.weakest.join(", ")}` : ""}</p>
+                      <p>{c ? `${c.lessons} of ${all.length} lessons${c.levels.length ? ` · passed ${c.levels.join(", ")}` : ""} · ` : ""}{p.tests} test{p.tests === 1 ? "" : "s"} · last {day(p.last_at)}{p.weakest.length ? ` · weakest: ${p.weakest.join(", ")}` : ""}</p>
                     </div>
                     <span className="small muted">avg {p.average}%</span>
                     <Pill tone={p.last >= d.pass ? "ok" : "warn"}>last {p.last}%</Pill>
@@ -445,7 +539,7 @@ export default function LearningPage() {
             </ol>
 
             <div className="lr-callout">
-              <span className="eyebrow">At BNC</span>
+              <span className="eyebrow">{open.subject === "marketing" ? "At BNC" : "For example"}</span>
               <p>{open.example}</p>
             </div>
 
@@ -483,9 +577,11 @@ export default function LearningPage() {
 
             <div className="lr-nav">
               {(() => {
-                const at = lessons.findIndex((l) => l.id === open.id);
-                const prev = lessons[at - 1];
-                const nxt = lessons[at + 1];
+                /* Back and forward stay inside the subject being read. */
+                const group = all.filter((l) => l.subject === open.subject);
+                const at = group.findIndex((l) => l.id === open.id);
+                const prev = group[at - 1];
+                const nxt = group[at + 1];
                 return (
                   <>
                     {prev ? <button type="button" className="btn ghost" onClick={() => openLesson(prev.id)}>← {prev.title}</button> : <span />}

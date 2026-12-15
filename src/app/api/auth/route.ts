@@ -8,14 +8,14 @@ export const runtime = "nodejs";
 
 /* Signing in, signing out, and the very first account.
 
-   Circuit has always run on one Mac for one person, so this is not a sign-up page — there is no
+   Traction has always run on one Mac for one person, so this is not a sign-up page — there is no
    open registration and never will be. The first account is made once, by whoever is at the
    machine, and after that only an owner adds people. */
 
 const THIRTY_DAYS = 60 * 60 * 24 * 30;
 
 /* HttpOnly keeps it away from page scripts; SameSite=Lax stops another site spending it on a
-   request to Circuit. Secure when the person came in over https — through the tunnel, which
+   request to Traction. Secure when the person came in over https — through the tunnel, which
    says so in X-Forwarded-Proto — and not on http://localhost, where a Secure cookie would
    simply never be set. */
 const viaHttps = (req: Request) =>
@@ -23,7 +23,7 @@ const viaHttps = (req: Request) =>
 const cookie = (req: Request, token: string, maxAge: number) =>
   `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${viaHttps(req) ? "; Secure" : ""}`;
 
-/* Guessing. Once Circuit is reachable from the internet, anyone can try passwords, so ten
+/* Guessing. Once Traction is reachable from the internet, anyone can try passwords, so ten
    misses for one email from one address, or fifty from one address, stops that address for
    fifteen minutes. The address is Cloudflare's report of the real visitor, which the visitor
    cannot set; on this computer there is no such header and everything counts as "local". */
@@ -74,7 +74,7 @@ export const POST = handle(async (req) => {
   const b = await readJson<{ action?: string; email?: string; password?: string; name?: string; code?: string; role?: Role }>(req);
 
   if (b.action === "setup") {
-    if (anyUsers()) return bad("Circuit already has accounts — ask the owner to add you", 403);
+    if (anyUsers()) return bad("Traction already has accounts — ask the owner to add you", 403);
     /* The first account is always the owner. Anything else leaves nobody who can sign off, and
        nobody who can hand out accounts. */
     const user = createUser({ name: b.name || "", email: b.email || "", role: "owner", password: b.password || "" });

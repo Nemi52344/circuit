@@ -4,7 +4,7 @@ import Link from "next/link";
 import { api, postJson, fmtDate } from "@/lib/api";
 import { Pill } from "@/components/ui";
 
-/* Circuit does its work in the background, so a dead token or a signed-out ChatGPT looks like
+/* Traction does its work in the background, so a dead token or a signed-out ChatGPT looks like
    silence. These two say what has stopped: a one-line strip wherever you happen to be, and the
    full list in Settings. */
 
@@ -63,7 +63,7 @@ export function HealthPanel() {
           <button className="btn small" type="button" onClick={reload}>Check again</button>
         </span>
       </div>
-      <p className="small muted" style={{ margin: 0 }}>Circuit works in the background, so this is where it says what has stopped. It checks itself every minute while this page is open.</p>
+      <p className="small muted" style={{ margin: 0 }}>Traction works in the background, so this is where it says what has stopped. It checks itself every minute while this page is open.</p>
       {health ? (
         <ul className="health-list">
           {health.checks.map((c) => (
@@ -114,7 +114,7 @@ export function LocalBackupPanel({ push }: { push: (t: string, tone?: string) =>
         </span>
       </div>
       <p className="small muted" style={{ margin: 0 }}>
-        Once a day Circuit saves a full copy of its database — posts, pictures, videos and logins — into <code>data/backups</code>.
+        Once a day Traction saves a full copy of its database — posts, pictures, videos and logins — into <code>data/backups</code>.
         The last three days are kept. This protects against a mistake; the online backup below protects against losing this computer.
       </p>
       {list.length ? (

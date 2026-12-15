@@ -44,7 +44,7 @@ export const ROLES: { role: Role; label: string; what: string }[] = [
 
 export const isRole = (v: unknown): v is Role => typeof v === "string" && Object.prototype.hasOwnProperty.call(GRANTS, v);
 
-/* The two roles Circuit shipped with, read as the nearest of the five. An old session or a row
+/* The two roles Traction shipped with, read as the nearest of the five. An old session or a row
    written before this change keeps the access it had, rather than falling to "viewer" — which
    is what an unrecognised role must otherwise become. */
 /* A Map, not an object literal. Looking up "__proto__" on a literal returns Object.prototype,

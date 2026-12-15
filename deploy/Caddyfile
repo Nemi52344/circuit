@@ -1,0 +1,60 @@
+# HTTPS in front of Circuit.
+#
+# Caddy rather than nginx for one reason: it gets and renews the certificate itself, with no
+# certbot and no cron job to forget about. Install it, put this at /etc/caddy/Caddyfile with
+# your own domain, and reload.
+#
+#   sudo apt-get install -y caddy
+#   sudo nano /etc/caddy/Caddyfile
+#   sudo systemctl reload caddy
+#
+# Point an A record at the server's IP first, or the certificate will fail.
+
+circuit.example.com {
+	# EDIT the name above. Everything else can stay.
+
+	encode zstd gzip
+
+	reverse_proxy 127.0.0.1:3210 {
+		# A ChatGPT answer can take four minutes, and a video edit longer. The default would
+		# cut those off mid-flight and the page would show a failure for work that was still
+		# running perfectly well on the server.
+		transport http {
+			read_timeout 15m
+			write_timeout 15m
+		}
+	}
+
+	# Uploads: a shoot video is bigger than any sensible default.
+	request_body {
+		max_size 2GB
+	}
+
+	header {
+		# Circuit is a private workspace. Nothing here should be framed, sniffed or
+		# handed to another site as a referrer.
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		-Server
+	}
+
+	log {
+		output file /var/log/caddy/circuit.log {
+			roll_size 20MB
+			roll_keep 5
+		}
+	}
+}
+
+# Optional, and worth doing: lock it to your own people.
+#
+# Circuit can publish to a live Instagram account, so the sign-in page is the only thing
+# between the internet and that. If everyone who uses it has a fixed office IP, say so:
+#
+#   @notours not remote_ip 203.0.113.0/24
+#   respond @notours 403
+#
+# Or put Cloudflare Access / Tailscale in front and let the sign-in be the second lock
+# rather than the only one.

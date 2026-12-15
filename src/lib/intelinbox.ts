@@ -5,8 +5,8 @@ import { supabaseSettings, uploadPdf, upsertBriefing } from "@/lib/supabase";
 
 /* The drop folder.
 
-   Claude writes the morning's briefing PDF; Circuit's job is only to carry it the rest of the
-   way. So there is one folder: put a PDF in it and Circuit takes it, keeps the bytes, gives it
+   Claude writes the morning's briefing PDF; Traction's job is only to carry it the rest of the
+   way. So there is one folder: put a PDF in it and Traction takes it, keeps the bytes, gives it
    an address on the internet and sends it on. Nothing to press, nothing to upload by hand.
 
    A briefing that has been taken is moved into "taken" rather than deleted, so the folder
@@ -22,7 +22,7 @@ export function ensureInbox() {
     fs.writeFileSync(readme, [
       "Put the morning's Daily Intelligence PDF in this folder.",
       "",
-      "Circuit looks here every minute. When it finds a PDF it keeps the file, puts a copy",
+      "Traction looks here every minute. When it finds a PDF it keeps the file, puts a copy",
       "where it has a web address, files it in the archive and emails it out — then moves the",
       "original into the 'taken' folder beside this note.",
       "",
@@ -74,7 +74,7 @@ export async function takeBriefing(buf: Buffer, filename: string): Promise<Taken
   /* It shows in the archive beside everything else. */
   db.prepare("DELETE FROM documents WHERE kind = 'intel' AND title = ?").run(`Daily intel ${date}`);
   db.prepare("INSERT INTO documents (id, title, kind, tags, notes, text, file_id, created_at, updated_at) VALUES (?, ?, 'intel', 'claude', ?, ?, NULL, ?, ?)")
-    .run(newId(), `Daily intel ${date}`, "Made in Claude, carried by Circuit", `From ${filename}.${url ? `\n\n${url}` : ""}`, now(), now());
+    .run(newId(), `Daily intel ${date}`, "Made in Claude, carried by Traction", `From ${filename}.${url ? `\n\n${url}` : ""}`, now(), now());
 
   return { name: filename, date, size: buf.length, url };
 }

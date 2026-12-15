@@ -4,7 +4,7 @@ import { toolbox } from "@/lib/tools";
 
 export const runtime = "nodejs";
 
-/* What Circuit is plugged into and what runs without being asked, in one answer. */
+/* What Traction is plugged into and what runs without being asked, in one answer. */
 export const GET = handle(async () => {
   const [conns, bs, rs] = [await connections(), bots(), routines()];
   return ok({

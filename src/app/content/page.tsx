@@ -108,8 +108,9 @@ export default function ContentStatusPage() {
     setBusy(p.key);
     try {
       const failed: string[] = [];
-      for (const id of p.post_ids) { const r = await postJson<{ ok: boolean; error: string }>("/api/posting", { action: "publish", id }); if (!r.ok) failed.push(r.error); }
-      push(failed.length ? failed.join(" · ") : `Published to ${p.platform}`, failed.length ? "bad" : "ok");
+      let handed = "";
+      for (const id of p.post_ids) { const r = await postJson<{ ok: boolean; error: string; pending?: boolean; note?: string }>("/api/posting", { action: "publish", id }); if (!r.ok) failed.push(r.error); else if (r.pending) handed = r.note || "Handed to the agent"; }
+      push(failed.length ? failed.join(" · ") : handed || `Published to ${p.platform}`, failed.length ? "bad" : "ok");
       load();
     } catch (e) { push((e as Error).message, "bad"); } finally { setBusy(""); }
   };
@@ -155,7 +156,9 @@ export default function ContentStatusPage() {
           </span>
         </button>
 
-        {p.column === "signoff" && d.can_approve ? (
+        {p.column === "signoff" && !p.post_ids.length ? (
+          <div className="cb-actions"><Link className="btn small primary" href="/approve">{d.can_approve ? "Look and approve" : "See it"}</Link></div>
+        ) : p.column === "signoff" && d.can_approve ? (
           backing === p.key ? (
             <div className="cb-back">
               <textarea className="textarea" rows={2} autoFocus value={note} onChange={(e) => setNote(e.target.value)} placeholder="What needs changing?" />
@@ -245,7 +248,8 @@ export default function ContentStatusPage() {
             {open.flag === "sent_back" && open.note ? <div className="wk-why"><strong>{open.decided_by}:</strong> {open.note}</div> : null}
             {open.caption ? <div className="wk-why" style={{ whiteSpace: "pre-wrap" }}>{open.caption}</div> : null}
             <div className="actions">
-              {open.column === "signoff" && d.can_approve && open.flag !== "sent_back" ? <button type="button" className="btn primary" disabled={busy === open.key} onClick={() => decide(open, "approved")}>Approve{open.post_ids.length > 1 ? ` for ${open.post_ids.length} platforms` : ""}</button> : null}
+              {open.column === "signoff" && !open.post_ids.length ? <Link className="btn primary" href="/approve">Look and approve</Link> : null}
+              {open.column === "signoff" && open.post_ids.length > 0 && d.can_approve && open.flag !== "sent_back" ? <button type="button" className="btn primary" disabled={busy === open.key} onClick={() => decide(open, "approved")}>Approve{open.post_ids.length > 1 ? ` for ${open.post_ids.length} platforms` : ""}</button> : null}
               {open.column === "scheduled" && (open.flag === "due" || open.flag === "late") ? <button type="button" className="btn primary" disabled={busy === open.key} onClick={() => publish(open)}>Publish now</button> : null}
               {open.slot_id ? <Link className="btn" href={`/slot/${open.slot_id}`}>Open in the calendar</Link> : null}
               {open.posted_url ? <a className="btn" href={open.posted_url} target="_blank" rel="noreferrer">See it live ↗</a> : null}

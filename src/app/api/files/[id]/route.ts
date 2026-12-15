@@ -11,7 +11,7 @@ export const GET = handle(async (req, { params }) => {
   if (!f) return bad("File not found", 404);
   /* A row from before the files moved in, still only on disk: stored now, then served. */
   if (!hasFileBytes(id)) {
-    try { filePath(f); } catch { return bad("That file is not stored in Circuit", 404); }
+    try { filePath(f); } catch { return bad("That file is not stored in Traction", 404); }
   }
 
   const size = f.size;
@@ -38,7 +38,7 @@ export const GET = handle(async (req, { params }) => {
   }
 
   const buf = fileBytes(id);
-  if (!buf) return bad("That file is not stored in Circuit", 404);
+  if (!buf) return bad("That file is not stored in Traction", 404);
   return new Response(new Uint8Array(buf), {
     headers: { ...common, "content-length": String(buf.length) },
   });

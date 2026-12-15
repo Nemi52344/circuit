@@ -4,9 +4,9 @@ import { randomBytes, scryptSync, timingSafeEqual, createHash } from "node:crypt
 import { cookies } from "next/headers";
 import { getAccountsDb, newId, now, accountSetting, setAccountSetting, DATA_DIR } from "@/lib/db";
 
-/* Who is using Circuit, and what they are allowed to do.
+/* Who is using Traction, and what they are allowed to do.
 
-   Until now Circuit had no idea who was at the keyboard. That was defensible while it only ever
+   Until now Traction had no idea who was at the keyboard. That was defensible while it only ever
    answered on localhost — this computer's own login was the door. It stops being defensible the
    moment anything reaches it from outside, and it was already thin: the token in this database
    can publish to a page with 1,618 followers and an Instagram account with 4,841, and the only
@@ -119,7 +119,7 @@ function lastOwner(id: string): boolean {
 }
 
 export function setRole(id: string, role: Role) {
-  if (!isRoleValue(role)) throw new Error("That is not a role Circuit has");
+  if (!isRoleValue(role)) throw new Error("That is not a role Traction has");
   if (role !== "owner" && lastOwner(id)) throw new Error("This is the only owner left — make someone else an owner first");
   getAccountsDb().prepare("UPDATE users SET role = ? WHERE id = ?").run(role, id);
 }
@@ -186,7 +186,7 @@ export function userForRequest(req: Request): User | null {
    no email to send a link to — that is the point of a local-first app — so the proof has to be
    something else.
 
-   The proof is the filesystem. Circuit writes a one-time code into data/, and you read it off
+   The proof is the filesystem. Traction writes a one-time code into data/, and you read it off
    this computer the app is running on. Anyone who can read that file can already read the database
    sitting beside it, so this hands out nothing they did not have; but somebody who merely
    reached the page over the office Wi-Fi cannot see it, and that is the whole distinction.
@@ -230,7 +230,7 @@ export function requestRecovery(email: string): boolean {
   fs.writeFileSync(
     recoveryFile(),
     [
-      "Circuit — password recovery",
+      "Traction — password recovery",
       "",
       `Account:  ${row.name} <${row.email}>`,
       `Code:     ${code}`,

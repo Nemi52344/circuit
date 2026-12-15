@@ -121,7 +121,7 @@ export function dashboard(n = 12) {
 
 /* What actually went out on Instagram, month by month.
 
-   Separate from `monthly()` above, which counts what was planned in Circuit and what Circuit
+   Separate from `monthly()` above, which counts what was planned in Traction and what Traction
    marked as posted. Those are two different questions and mixing them produces a report that is
    wrong in both directions: the account has been publishing since May 2025, long before any of
    it was planned here, and a post planned here is not evidence that it went out.
@@ -165,7 +165,7 @@ export function socialReport(): SocialReport {
     return {
       months: [], totals: { posts: 0, reach: 0, interactions: 0, months: 0 },
       by_format: [], busiest: null, quietest: null, from: "", to: "",
-      notes: ["No Instagram history yet. Connect Meta in Settings and Circuit reads what the account has already published."],
+      notes: ["No Instagram history yet. Connect Meta in Settings and Traction reads what the account has already published."],
     };
   }
 
@@ -277,7 +277,7 @@ export type WorkReport = {
   months: WorkMonth[];
   by_area: { area: string; done: number; open: number; late: number; minutes: number }[];
   open: number; late: number; unowned: number;
-  /* Of the work that carries a judgement, how much could be handed to Circuit. */
+  /* Of the work that carries a judgement, how much could be handed to Traction. */
   could_automate_minutes: number; judged_minutes: number;
   notes: string[];
 };

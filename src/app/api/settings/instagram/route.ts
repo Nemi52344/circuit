@@ -52,7 +52,7 @@ export const POST = handleCan("manage", async (req) => {
       const r = await extendToken(b.app_id, b.app_secret);
       setSetting("meta_token", r.token);
       setSetting("meta_token_until", new Date(Date.now() + r.days * 86400000).toISOString().slice(0, 10));
-      // keep them so Circuit can do this on its own from now on, instead of asking again in 60 days
+      // keep them so Traction can do this on its own from now on, instead of asking again in 60 days
       setSetting("meta_app_id", b.app_id.trim());
       setSetting("meta_app_secret", b.app_secret.trim());
       const info = await tokenInfo(r.token);
@@ -60,11 +60,11 @@ export const POST = handleCan("manage", async (req) => {
         setSetting("meta_token_scopes", info.scopes.join(","));
         if (!info.never && info.expires_at) setSetting("meta_token_until", info.expires_at);
       }
-      return ok({ message: `Token renewed — it now lasts about ${r.days} days, and Circuit will renew it again by itself before it runs out.`, until: getSetting("meta_token_until") });
+      return ok({ message: `Token renewed — it now lasts about ${r.days} days, and Traction will renew it again by itself before it runs out.`, until: getSetting("meta_token_until") });
     }
     if (b.action === "forget_app") {
       getDb().prepare("DELETE FROM settings WHERE key IN ('meta_app_id','meta_app_secret')").run();
-      return ok({ message: "Circuit will stop renewing the token by itself." });
+      return ok({ message: "Traction will stop renewing the token by itself." });
     }
     if (b.action === "remove") {
       getDb().prepare("DELETE FROM settings WHERE key IN ('ig_user_id','ig_username')").run();

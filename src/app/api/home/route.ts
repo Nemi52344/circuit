@@ -6,6 +6,7 @@ import { thisMonth } from "@/lib/money";
 import { lastIntel } from "@/lib/intel";
 import { igSummary } from "@/lib/learn";
 import { waitingForSignoff } from "@/lib/signoff";
+import { approveReady } from "@/lib/autopilot";
 import { engageStats } from "@/lib/joinin";
 import { people } from "@/lib/inbox";
 import { slotVerdict } from "@/lib/contentstatus";
@@ -76,7 +77,7 @@ function todayFor(me: string, manager: boolean, today: string, tasks: ReturnType
       id: p.id, platform: p.platform, caption: (p.caption || "").slice(0, 90), when: p.scheduled_at,
       late: p.scheduled_at.slice(0, 10) < today, back: p.signoff?.decision === "rejected",
     })),
-    signoff_total: waiting.length,
+    signoff_total: waiting.length + approveReady().length,
     week: slots.map((x) => ({ id: x.id, date: x.date, topic: x.topic, platforms: plats(x.platforms), stage: slotVerdict({ stage: x.stage, status: x.status }).line })),
     engage: (() => { const e = engageStats(); return { today: e.today, goal: e.goal, streak: e.streak }; })(),
   };

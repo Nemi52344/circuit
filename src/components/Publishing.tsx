@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, postJson, PLATFORMS } from "@/lib/api";
 import { Pill } from "@/components/ui";
 
-/* Connecting Circuit to Postiz, which is what actually puts a post on a platform.
+/* Connecting Traction to Postiz, which is what actually puts a post on a platform.
    The key is pasted by the owner and stays on this computer, like every other credential here. */
 
 type Channel = { id: string; name: string; identifier: string; picture?: string; disabled?: boolean };
@@ -59,7 +59,7 @@ export function PublishingPanel({ push }: { push: (t: string, tone?: string) => 
           : <Pill tone={st.error && st.error !== "No API key saved yet" ? "bad" : "warn"}>Not connected</Pill>}
       </div>
       <p className="small muted" style={{ margin: 0 }}>
-        Circuit makes the post; <a href="https://postiz.com" target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>Postiz</a> puts it on Instagram, Facebook, LinkedIn and the rest.
+        Traction makes the post; <a href="https://postiz.com" target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>Postiz</a> puts it on Instagram, Facebook, LinkedIn and the rest.
         It holds the approved app for each platform, which is the part a laptop can&apos;t do. Nothing is ever published without you pressing it.
       </p>
 
@@ -94,7 +94,7 @@ export function PublishingPanel({ push }: { push: (t: string, tone?: string) => 
         <>
           <div className="eyebrow" style={{ marginBottom: 0 }}>Which channel is which</div>
           <p className="small muted" style={{ margin: 0 }}>
-            Match each platform Circuit plans for to the channel you connected in Postiz. {mapped ? `${mapped} matched.` : "None matched yet, so nothing can be sent."}
+            Match each platform Traction plans for to the channel you connected in Postiz. {mapped ? `${mapped} matched.` : "None matched yet, so nothing can be sent."}
           </p>
           <div className="pub-map">
             {PLATFORMS.filter((p) => !["Blog", "Email", "WhatsApp"].includes(p)).map((p) => (

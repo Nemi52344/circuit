@@ -282,7 +282,13 @@ export function quickAdd(text: string, by: User, opts: { assignee?: string; due?
     const named = mentioned(title, team);
     const { choice, reason } = chosen ? { choice: { id: chosen.id, name: chosen.name }, reason: `Given to ${chosen.name} by ${by.name}` } : pick(kind, team, signals(), named);
     const t = saveTask({ title: title.slice(0, 140), owner: choice?.name || "", area: "marketing", start_date: today < due ? today : due, end_date: due, status: "planned", doable_by: "person" });
-    db.prepare("UPDATE tasks SET assignee_id = ?, kind = ?, assign_reason = ?, priority = ? WHERE id = ?").run(choice?.id || "", kind, reason, priority, t.id);
+    /* The card appears now, with the keyword rule's answer, and ChatGPT reads it on the next
+       worker pass (lib/triage.ts) — waiting minutes for a card to appear would be worse than a
+       card that gets better a moment later. 0 means waiting to be read, 1 means leave it alone:
+       somebody who picked the person has already decided, and ChatGPT does not overrule that.
+       The numbers are written out rather than imported because triage.ts reads this module. */
+    db.prepare("UPDATE tasks SET assignee_id = ?, kind = ?, assign_reason = ?, priority = ?, triaged = ? WHERE id = ?")
+      .run(choice?.id || "", kind, reason, priority, chosen ? 1 : 0, t.id);
     if (choice && choice.id !== by.id) tell(choice.id, { kind: "assigned", title: `New work for you: ${title.slice(0, 100)}`, body: `${kindLabel(kind)} · due ${due} · from ${by.name}`, link: "/work", dedupe: `assign:${t.id}` });
     made.push(db.prepare("SELECT * FROM tasks WHERE id = ?").get(t.id) as Task);
   }

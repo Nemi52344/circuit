@@ -5,7 +5,7 @@ import { makePoster, posterHtml, TEMPLATES, SIZES, THEMES, DEFAULT_THEME, type P
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
-/* Making a poster inside Circuit.
+/* Making a poster inside Traction.
 
    GET lists what can be made and which pictures there are to make it from. POST renders one.
    There is no prompt and no model — every word on the poster arrives in the request, which is
@@ -15,7 +15,7 @@ export const GET = handle(async () => {
   /* Only the brand's own photography. A poster is the one place a scraped competitor
      screenshot must never end up, and the library holds plenty of those.
 
-     Circuit's own posters are excluded too. They are saved as brand images, so without this
+     Traction's own posters are excluded too. They are saved as brand images, so without this
      they came back here as "photography" — newest first, which pushed the real photographs
      past the limit and made a poster of a poster the easiest thing to click. */
   const photos = getDb().prepare(`

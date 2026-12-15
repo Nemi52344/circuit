@@ -63,3 +63,11 @@ data/models/
 # source and pins a content hash, so the same skill can be reinstalled.
 .agents/
 .claude/skills/
+
+# Safety copies of the database made by hand, and spreadsheets of what the company pays for.
+data/*.db
+data/*.db-*
+data/*.csv
+
+# A one-off script that has people's pay written in it.
+scripts/setup-team.cjs

@@ -1,9 +1,9 @@
 /* Opening a platform's own composer with the words already in it.
 
-   LinkedIn and X will not let Circuit publish on their behalf — LinkedIn only grants that to
+   LinkedIn and X will not let Traction publish on their behalf — LinkedIn only grants that to
    approved partner apps, and X charges per post. What both do allow is a link that opens their
    composer with text already in the box. So the last step stays a person pressing Post on the
-   platform, which is the honest arrangement anyway: those two are the accounts Circuit has no
+   platform, which is the honest arrangement anyway: those two are the accounts Traction has no
    permission to speak through.
 
    Neither will accept a picture this way. There is no parameter for it on either platform and

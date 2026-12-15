@@ -6,6 +6,7 @@ import { keyDatesBetween } from "@/lib/dates";
 import { getPlan } from "@/lib/plan";
 import { getCompetitors } from "@/lib/sources";
 import { knowledgeBrief } from "@/lib/knowledge";
+import { onboardingSamples } from "@/lib/onboarding";
 
 const shift = (key: string, days: number) => { const d = new Date(`${key}T00:00`); d.setDate(d.getDate() + days); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 import { handle, ok, bad, readJson } from "@/lib/http";
@@ -38,6 +39,9 @@ export const GET = handle(async (req) => {
     if (kind === "brand") {
       return { id: rest.id, kind, status: rest.status, created_at: rest.created_at, website: payload.website, brand: getBrand(), site: getSiteCrawl(), competitors: getCompetitors().map((c) => ({ name: c.name, website: c.website, instagram: c.instagram })) };
     }
+    if (kind === "onboard") {
+      return { id: rest.id, kind, status: rest.status, created_at: rest.created_at, about: payload.about || {}, brand: { name: brand.name, website: brand.website, audience: brand.audience }, site: getSiteCrawl(), samples: onboardingSamples() };
+    }
     if (kind === "ideas") {
       const month = String(payload.month || "");
       const [yy, mm] = month.split("-").map(Number);
@@ -68,7 +72,7 @@ export const GET = handle(async (req) => {
       return { ...base, pillar_examples: examples, used_topics: used };
     }
     if (kind === "slides" || kind === "copy" || kind === "postercopy") {
-      return { ...base, angle: research.angle || "", message: research.message || "", summaries: { competitor: research.summary_competitor || "", market: research.summary_market || "", riders: research.summary_topic || "" } };
+      return { ...base, note: kind === "copy" ? research.copy_note || "" : undefined, angle: research.angle || "", message: research.message || "", summaries: { competitor: research.summary_competitor || "", market: research.summary_market || "", riders: research.summary_topic || "" } };
     }
     return { ...base, signals: research.signals || null };
   }));

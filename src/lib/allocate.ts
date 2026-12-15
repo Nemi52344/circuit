@@ -2,12 +2,12 @@
 
    A request arrives — a WhatsApp forward, an email, a note from a meeting — and becomes one or
    more tasks. Each task gets a kind (a poster, a video, a vendor follow-up…) and then a person.
-   The person is chosen from what Circuit has seen, not from a rule somebody typed once and
+   The person is chosen from what Traction has seen, not from a rule somebody typed once and
    forgot:
 
      · what each person says they do (their profile, set on the Inbox page)
      · what each person has actually finished before, of this kind
-     · every time a manager moved a task Circuit assigned — the strongest signal there is,
+     · every time a manager moved a task Traction assigned — the strongest signal there is,
        because it is a person saying "not her, him" about exactly this kind of work
      · who is named in the message itself
      · how much each person already has open

@@ -15,7 +15,7 @@ export const COLUMNS: { key: Column; label: string; hint: string }[] = [
   { key: "posted", label: "Posted", hint: "Live — the last 30 days" },
 ];
 
-export type SlotFacts = { stage: number; status: string };
+export type SlotFacts = { stage: number; status: string; ready?: boolean };
 export type PostFacts = {
   status: string; scheduled_at: string; is_video: boolean;
   signoff: "approved" | "rejected" | "stale" | null; approvers: boolean;
@@ -25,6 +25,8 @@ export type Verdict = { column: Column; flag: "" | "sent_back" | "due" | "late" 
 /* A slot with no post yet: early stages are ideas, later ones are being made. */
 export function slotVerdict(s: SlotFacts): Verdict {
   if (s.status === "posted") return { column: "posted", flag: "", line: "Marked posted" };
+  /* Words and picture are done: it waits on the approver, whatever step it was left at. */
+  if (s.ready) return { column: "signoff", flag: "", line: "Ready to approve" };
   if (s.stage <= 3) return { column: "idea", flag: "", line: ["Pick a pillar and topic", "Research", "Choose samples"][Math.max(0, s.stage - 1)] || "Planned" };
   if (s.stage === 6) return { column: "making", flag: "", line: "Choosing the final draft" };
   return { column: "making", flag: "", line: s.stage >= 7 ? "Writing the copy for each platform" : "Drafting" };

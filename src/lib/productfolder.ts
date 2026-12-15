@@ -19,7 +19,7 @@ export function syncProductFolder() {
   const root = productRoot();
   if (root === DEFAULT_PRODUCT_ROOT && !fs.existsSync(root)) {
     fs.mkdirSync(path.join(root, "Challenger 110"), { recursive: true });
-    fs.writeFileSync(path.join(root, "README.txt"), "Circuit product root folder.\n\nMake one folder per product (for example \"Challenger 110\") and put clean product photos inside: side, three-quarter, front. Put the colour in the file name (olive-side.png).\nCircuit adds new photos automatically; they become the bike photos drafts are built from.\n");
+    fs.writeFileSync(path.join(root, "README.txt"), "Traction product root folder.\n\nMake one folder per product (for example \"Challenger 110\") and put clean product photos inside: side, three-quarter, front. Put the colour in the file name (olive-side.png).\nCircuit adds new photos automatically; they become the bike photos drafts are built from.\n");
   }
   if (!fs.existsSync(root)) return { root, exists: false, added: 0, total: 0 };
   const db = getDb();

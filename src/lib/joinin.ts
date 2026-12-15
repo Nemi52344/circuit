@@ -8,15 +8,15 @@ import { getDb, getSetting, newId, now } from "@/lib/db";
 
    How it works, and why it works that way:
 
-   Circuit does not read LinkedIn or X. Both block everything that is not a signed-in browser,
+   Traction does not read LinkedIn or X. Both block everything that is not a signed-in browser,
    automating either is against their terms, and this project's own rules put browser automation
    of any platform out of scope. So the posts are found through search — the same way a person
-   would find them — the link is kept, and Circuit drafts what we would say. A person opens the
+   would find them — the link is kept, and Traction drafts what we would say. A person opens the
    link and posts it themselves. Nothing is ever sent from here, and there is no code path that
    could send it.
 
    The honest limit: LinkedIn blocks search crawlers hard, so coverage there is thin and patchy.
-   X is better but still partial. Circuit reports what it found rather than implying it swept
+   X is better but still partial. Traction reports what it found rather than implying it swept
    the platform, and every link is checked before it is shown. */
 
 export const PLATFORMS = ["LinkedIn", "X", "Instagram", "Facebook"] as const;
@@ -221,7 +221,7 @@ export async function fetchPost(url: string): Promise<{ text: string; author: st
    /signup/cold-join and answers 200, so a status check on LinkedIn proves nothing at all. The
    first version of this recorded "link checked" for anything LinkedIn-shaped, which is the one
    outcome worth avoiding: a made-up link wearing a tick. Landing on a sign-up or login wall is
-   therefore reported as "blocked" — Circuit could not tell — rather than as verified.
+   therefore reported as "blocked" — Traction could not tell — rather than as verified.
 
    So "blocked" means "open it and see", and it is the normal answer for LinkedIn. */
 const WALL = /\/(signup|login|authwall|uas\/login|checkpoint)/i;
@@ -510,7 +510,7 @@ export async function addByLink(url: string): Promise<Conversation> {
   return db.prepare("SELECT * FROM conversations WHERE id = ?").get(id) as Conversation;
 }
 
-/* Goes and reads the post itself, for rows saved before Circuit knew how to.
+/* Goes and reads the post itself, for rows saved before Traction knew how to.
 
    Also the repair for a post that was edited after it was found: the comment should answer what
    is there now, not what was there a fortnight ago. */

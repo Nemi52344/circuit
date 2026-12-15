@@ -1,0 +1,61 @@
+# Circuit as a systemd service.
+#
+# This replaces the Windows scheduled task, which was a 5-minute repeating trigger that
+# restarted Circuit if it had died. That worked, but badly: when the process exited there was
+# nothing to say why, the task log was off, and on 17 November the watchdog's own restart died
+# immediately with STATUS_CONTROL_C_EXIT leaving no record at all. systemd restarts on failure
+# properly and keeps the output, which is the whole difference.
+#
+#   sudo cp deploy/circuit.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now circuit
+#   journalctl -u circuit -f        <- what the old setup could never tell you
+
+[Unit]
+Description=Circuit
+Documentation=file:///opt/circuit/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+
+# EDIT THESE THREE for your server.
+User=circuit
+Group=circuit
+WorkingDirectory=/opt/circuit
+
+# WorkingDirectory matters more than it looks: Circuit reads its data folder as
+# <working directory>/data, so starting it from elsewhere gives it an empty database.
+EnvironmentFile=-/opt/circuit/.env.local
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node /opt/circuit/node_modules/next/dist/bin/next start -p 3210
+
+# Restart on anything except a clean, deliberate stop.
+Restart=always
+RestartSec=5
+# Give up only if it is failing in a loop, so a broken build does not thrash the machine.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+# Stop it the way Next expects, and give the worker a moment to finish what it is doing.
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=circuit
+
+# Modest hardening. Circuit writes only inside its own folder and the system temp directory
+# (Chrome and ffmpeg both work there), so everything else can be read-only.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/opt/circuit
+# Codex keeps its sign-in under the service user's home, so that one directory must be
+# writable even with ProtectHome on.
+ReadWritePaths=/home/circuit/.codex
+
+[Install]
+WantedBy=multi-user.target

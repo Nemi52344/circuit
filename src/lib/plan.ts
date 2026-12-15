@@ -1,4 +1,4 @@
-import { getDb, getSetting, setSetting, newId, now } from "@/lib/db";
+import { getDb, getSetting, setSetting, newId, now, isHomeBrand } from "@/lib/db";
 
 /* Starting content strategy for BNC Motors, so a fresh install already knows what to post,
    where and how often. Every number here is a default the owner can change, and the calendar
@@ -155,6 +155,8 @@ export function ensureDefaults(fillMonth: (month: string) => void) {
   if (getSetting("defaults_seeded")) return false;
   const db = getDb();
   const count = (db.prepare("SELECT COUNT(*) n FROM pillars").get() as { n: number }).n;
+  /* Another brand gets its pillars and calendar from onboarding, not from BNC's. */
+  if (!isHomeBrand()) return false;
   if (!count) {
     const ins = db.prepare("INSERT INTO pillars (id, name, description, weight, platforms, examples, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)");
     DEFAULT_PILLARS.forEach((p, i) => {

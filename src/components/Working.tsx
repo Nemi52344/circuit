@@ -50,7 +50,7 @@ export function WhatWorks({ push }: { push: (t: string, tone?: string) => void }
       const r = await postJson<Learned>("/api/performance", { action: "sync" });
       setD(r);
       const s = r.last_sync;
-      push(s?.errors.length ? s.errors[0] : `Read ${s?.stored || 0} of our posts, ${s?.matched || 0} matched to Circuit`, s?.errors.length ? "bad" : "ok");
+      push(s?.errors.length ? s.errors[0] : `Read ${s?.stored || 0} of our posts, ${s?.matched || 0} matched to Traction`, s?.errors.length ? "bad" : "ok");
     } catch (e) {
       push((e as Error).message, "bad");
     } finally {
@@ -95,7 +95,7 @@ export function WhatWorks({ push }: { push: (t: string, tone?: string) => void }
       ) : null}
       {d ? (
         <details className="more">
-          <summary>Posts planned in Circuit, by pillar and platform ›</summary>
+          <summary>Posts planned in Traction, by pillar and platform ›</summary>
           <div className="work-grid" style={{ marginTop: 10 }}>
             <CutTable title="By pillar" cuts={d.pillars} />
             <CutTable title="By format" cuts={d.formats} />

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, postJson, fmtDate } from "@/lib/api";
 import { Pill } from "@/components/ui";
 
-/* Sending mail out of Circuit through one Zapier hook the owner sets up. Circuit never holds
+/* Sending mail out of Traction through one Zapier hook the owner sets up. Traction never holds
    a mail password: it posts the message to the hook, and Zapier sends it from the owner's own
    Gmail. Every send is written down, including the ones that failed. */
 
@@ -147,7 +147,7 @@ export function MailPanel({ push, part = "mail" }: { push: (t: string, tone?: st
         <Pill tone={s.graph?.ready ? "ok" : "warn"}>{s.graph?.ready ? "Microsoft 365 · sends attachments" : ready ? "Zapier · text only" : "Not set up"}</Pill>
       </div>
       <p className="small muted" style={{ margin: 0 }}>
-        There are two ways to send; set up either one. Circuit never holds a mail password.
+        There are two ways to send; set up either one. Traction never holds a mail password.
       </p>
 
       <div className="eyebrow" style={{ marginBottom: 0 }}>Option 1 · Microsoft 365 — recommended, the PDF arrives attached</div>

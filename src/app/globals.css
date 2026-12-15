@@ -1,4 +1,4 @@
-/* Circuit · NEMI, light edition
+/* Traction · NEMI, light edition
    Same identity (Signal Emerald, Space Grotesk, crisp corners), tuned for everyday use:
    white surfaces, readable sentence-case text, one accent, very little chrome. */
 
@@ -6,29 +6,29 @@
   /* Every token for this ground, in one place. These were spread over 4 blocks that
      redefined each other; the values here are the ones that were winning, so nothing moved. */
   --lg: url(/nemi-logo.png);
-  --emerald: #10A37E;
-  --deep: #0A4938;
-  --bg: #ECEDEA;
+  --emerald: #0B1F3F;
+  --deep: #0B1F3F;
+  --bg: #D4E6F5;
   --surface: #FFFFFF;
-  --surface-2: #F5F6F3;
-  --ink: #121412;
-  --text-dim: #525652;
-  --muted: #6B706B;
-  --line: #DEDFDA;
-  --line-strong: #C9CBC5;
-  --accent: #121412;
-  --accent-hover: #000000;
-  --accent-text: #3E5A12;
-  --accent-soft: rgba(201, 242, 76, .26);
-  --accent-line: rgba(180, 223, 51, .55);
-  --focus: rgba(201, 242, 76, .55);
+  --surface-2: #F1F3F6;
+  --ink: #0B1F3F;
+  --text-dim: #45536A;
+  --muted: #6B7686;
+  --line: rgba(11, 31, 63, .09);
+  --line-strong: rgba(11, 31, 63, .22);
+  --accent: #0B1F3F;
+  --accent-hover: #16305C;
+  --accent-text: #0B1F3F;
+  --accent-soft: rgba(11, 31, 63, .07);
+  --accent-line: rgba(11, 31, 63, .22);
+  --focus: rgba(11, 31, 63, .22);
   --shadow-sm: none;
   --shadow: none;
-  --bad: var(--bad);
-  --bad-text: var(--bad-text);
+  --bad: #E11D48;
+  --bad-text: #BE123C;
   --bad-soft: rgba(225, 29, 72, .10);
-  --bad-line: var(--bad-line);
-  --warn: var(--warn);
+  --bad-line: rgba(225, 29, 72, .30);
+  --warn: #E0A33C;
   --warn-text: #8A5A06;
   --warn-soft: rgba(224, 163, 60, .14);
   --warn-line: rgba(224, 163, 60, .35);
@@ -39,21 +39,21 @@
   --bone: var(--surface);
   --bone-2: var(--surface-2);
   --on-dark: #F4F2EC;
-  --c-ink: #17191A;
-  --graphite: #292926;
+  --c-ink: #0B1F3F;
+  --graphite: #16305C;
   --font-body: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --r: 12px;
-  --r-sm: 8px;
+  --r: 16px;
+  --r-sm: 10px;
   --r-xs: 6px;
-  --rail: #FFFFFF;
-  --rail-text: #2E322E;
-  --rail-dim: #646964;
-  --shadow-lift: 0 18px 44px -18px rgba(18, 24, 18, .24);
-  --lime: #C9F24C;
-  --lime-deep: #B4DF33;
-  --lime-ink: #16200A;
-  --glass: #FFFFFF;
+  --rail: rgba(255, 255, 255, .74);
+  --rail-text: #24324A;
+  --rail-dim: #6B7686;
+  --shadow-lift: 0 18px 44px -20px rgba(11, 31, 63, .28);
+  --lime: #0B1F3F;
+  --lime-deep: #0B1F3F;
+  --lime-ink: #FFFFFF;
+  --glass: rgba(255, 255, 255, .84);
   --glass-up: #FFFFFF;
   --glass-edge: transparent;
   --blur: none;
@@ -88,19 +88,19 @@
 :root[data-theme="dark"] {
   /* Every token for this ground, in one place. These were spread over 4 blocks that
      redefined each other; the values here are the ones that were winning, so nothing moved. */
-  --bg: #0C0D0C;
-  --surface: #151715;
-  --surface-2: #1B1D1B;
-  --ink: #EDEFEC;
-  --text-dim: #B2B7B1;
-  --muted: #8E948C;
-  --line: #272A27;
-  --line-strong: #353935;
+  --bg: #071226;
+  --surface: #0E1D38;
+  --surface-2: #13264A;
+  --ink: #EAF1FA;
+  --text-dim: #B4C2D6;
+  --muted: #8494AC;
+  --line: #1C2F52;
+  --line-strong: #2A426E;
   --accent: var(--lime);
-  --accent-hover: #D6F76A;
+  --accent-hover: #B8DEFC;
   --accent-text: var(--lime);
   --bad: #FB7185;
-  --bad-text: var(--bad-text);
+  --bad-text: #FDA4AF;
   --bad-soft: rgba(225, 29, 72, .18);
   --bad-line: rgba(253, 164, 175, .28);
   --warn: #F5B54A;
@@ -108,17 +108,21 @@
   --warn-soft: rgba(245, 181, 74, .16);
   --warn-line: rgba(245, 181, 74, .32);
   --good: #5ED18A;
-  --accent-soft: rgba(201, 242, 76, .14);
-  --accent-line: rgba(201, 242, 76, .34);
+  --accent-soft: rgba(155, 208, 251, .14);
+  --accent-line: rgba(155, 208, 251, .34);
   --shadow-sm: none;
   --shadow: none;
-  --rail: #121412;
-  --rail-text: #D9DED7;
-  --rail-dim: #8E948C;
-  --glass: #151715;
-  --glass-up: #191B19;
+  --rail: #0B1830;
+  --rail-text: #D5DFEE;
+  --rail-dim: #8494AC;
+  --glass: #0E1D38;
+  --glass-up: #12254A;
   --glass-edge: rgba(255, 255, 255, .11);
   --shadow-lift: 0 22px 54px -20px rgba(0, 0, 0, .8);
+  --lime: #9BD0FB;
+  --lime-deep: #7CC4FB;
+  --lime-ink: #071226;
+  --emerald: #9BD0FB;
 }
 html { color-scheme: light; }
 html[data-theme="dark"] { color-scheme: dark; }
@@ -625,6 +629,26 @@ pre.package { white-space: pre-wrap; word-break: break-word; background: var(--s
 .approve-row { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); }
 .checklist { margin: 0; padding-left: 18px; color: var(--text-dim); line-height: 1.9; }
 
+/* The approve checklist: four things somebody has to tick before a picture can go out, so
+   they are controls rather than prose. The hint sits under each one because it is the part
+   that says what "right" means - a stretched logo is still the logo. */
+.checklist.qa-checks { list-style: none; padding-left: 0; line-height: 1.5; display: grid; gap: 8px; }
+.checklist.qa-checks li { margin: 0; }
+.checklist.qa-checks label {
+  display: flex; gap: 10px; align-items: flex-start; cursor: pointer;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm, 10px);
+  background: var(--surface); transition: border-color .12s, background .12s;
+}
+.checklist.qa-checks label:hover { border-color: var(--accent-line); background: var(--surface-2); }
+.checklist.qa-checks input { margin: 2px 0 0; flex: 0 0 auto; width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+.checklist.qa-checks input:disabled { cursor: default; }
+.checklist.qa-checks label:has(input:checked) { border-color: var(--accent-line); background: var(--accent-soft); }
+.checklist.qa-checks span { display: grid; gap: 2px; }
+.checklist.qa-checks strong { color: var(--ink); font-weight: 600; }
+.checklist.qa-checks label:has(input:checked) strong { color: var(--accent-text); }
+.checklist.qa-checks em { font-style: normal; font-size: 12.5px; color: var(--muted); }
+
+
 /* platform previews */
 .preview { border: 1px solid var(--line); background: var(--surface); position: relative; padding: 12px; font-size: 13px; max-width: 420px; }
 .pv-label { position: absolute; top: -9px; left: 10px; background: var(--surface); padding: 0 6px; font-size: 11px; color: var(--muted); }
@@ -929,7 +953,7 @@ code.path { font-family: var(--font-mono); font-size: 12px; padding: 6px 8px; ba
 .layer input { width: 12px; height: 12px; margin: 0; }
 .layer.on { font-weight: 500; }
 
-/* Any picture in Circuit, opened big: inspiration, drafts, slides, files, competitors' posts */
+/* Any picture in Traction, opened big: inspiration, drafts, slides, files, competitors' posts */
 .pic-view { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 18px; align-items: start; }
 .pic-view-img { position: relative; background: var(--surface-2); border: 1px solid var(--line); aspect-ratio: 4 / 5; display: grid; place-items: center; overflow: hidden; }
 .pic-view-img img { width: 100%; height: 100%; object-fit: contain; }
@@ -1141,7 +1165,7 @@ h2 { }
 .key-date { border-left-width: 3px; padding: 3px 6px; }
 .pub-map { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 
-/* What Circuit knows: one fact per card, its source always visible */
+/* What Traction knows: one fact per card, its source always visible */
 .know-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
 .kpi.as-button { text-align: left; cursor: pointer; font: inherit; }
 .kpi.as-button.on { border-color: var(--accent-line); background: var(--accent-soft); }
@@ -1491,7 +1515,7 @@ table.data tr.total td { background: rgba(242, 243, 241, .9); border-top-color: 
 /* ============ THE FRONT DOOR ============
    One dark panel with a turning world in it, a row of counted numbers, and a way
    into each part of the app. The dark is deliberate: it is the only dark surface
-   in Circuit, which is what makes it read as the front of the place rather than
+   in Traction, which is what makes it read as the front of the place rather than
    another page of it. */
 
 .home { gap: 18px; }
@@ -1820,7 +1844,7 @@ table.data tr.total td { background: rgba(242, 243, 241, .9); border-top-color: 
 
 /* ---- the rail stops being a column and becomes a strip across the top ---- */
 @media (max-width: 860px) {
-  .shell { grid-template-columns: minmax(0, 1fr); padding: 0; gap: 0; }
+  .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); padding: 0; gap: 0; }
   .sidebar {
     position: sticky; top: 0; z-index: 40;
     height: auto; border: 0; border-bottom: 1px solid var(--line);
@@ -2426,6 +2450,14 @@ details.panel > summary { cursor: pointer; list-style-position: outside; }
 .wk-flag.urgent { background: var(--bad-soft); border-color: var(--bad-line); color: var(--bad-text); }
 .wk-flag.doing { background: rgba(37, 99, 235, .1); border-color: rgba(37, 99, 235, .25); color: #1D4ED8; }
 .wk-flag.stuck { background: rgba(194, 65, 12, .1); border-color: rgba(194, 65, 12, .25); color: #C2410C; }
+.wk-tracker { display: grid; gap: 12px; grid-template-columns: repeat(5, minmax(185px, 1fr)); align-items: start; overflow-x: auto; padding-bottom: 6px; }
+.wk-dot.g-planning { background: #7C3AED; } .wk-dot.g-executing { background: #2563EB; } .wk-dot.g-monitoring { background: #C2410C; } .wk-dot.g-closing { background: var(--emerald); }
+.wk-bar { display: flex; align-items: center; gap: 8px; margin-top: 8px; height: 12px; position: relative; }
+.wk-bar::before { content: ""; position: absolute; left: 0; right: 38px; top: 4px; height: 4px; border-radius: 4px; background: var(--line); }
+.wk-bar i { position: relative; display: block; height: 4px; border-radius: 4px; background: var(--emerald); max-width: calc(100% - 38px); }
+.wk-bar span { margin-left: auto; font-size: 11px; color: var(--text-dim); min-width: 30px; text-align: right; }
+.wk-flag.teams { background: rgba(79, 82, 178, .1); border-color: rgba(79, 82, 178, .28); color: #4F52B2; }
+.wk-teams { margin: 0; font-size: 12.5px; color: var(--text-dim); }
 .wk-flag.auto { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-text); }
 [data-theme="dark"] .wk-due.late, [data-theme="dark"] .wk-flag.urgent { color: var(--bad-text); }
 [data-theme="dark"] .wk-flag.doing { color: #93C5FD; }
@@ -3187,3 +3219,164 @@ select.input.cell:hover, select.input.cell:focus { -webkit-appearance: auto; app
 .brand-line > summary .muted { font-weight: 400; margin-left: 6px; }
 .brand-line[open] > summary { margin-bottom: 8px; }
 .brand-line .form-grid { gap: 8px; }
+
+/* ==== SKY SKIN: the whole app in one look ====
+   A sky-to-peach wash behind everything, pale cards on top, thin large type, and one deep navy
+   for the thing that is on or the thing to press. The colours are the tokens at the top of
+   this file; this layer is only what tokens cannot say - the wash, the weights, the corners.
+   Dark mode keeps the same shapes on a navy night ground. Deleting from the line above down
+   leaves the tokens and removes the wash. */
+
+/* ---- the wash ---- */
+/* On body itself, fixed: the ::before sits behind the body's own paint and never showed. */
+:root:not([data-theme="dark"]) body { background: linear-gradient(180deg, #7CC4FB 0%, #B9DCF8 28%, #EDE7E4 66%, #F7D9BF 100%) fixed; min-height: 100vh; }
+:root:not([data-theme="dark"]) body::before { background: transparent; }
+:root:not([data-theme="dark"]) .topbar { background: rgba(141, 203, 250, .62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-radius: 0 0 var(--r) var(--r); }
+:root:not([data-theme="dark"]) .foot { border-top-color: rgba(11, 31, 63, .12); color: rgba(11, 31, 63, .6); }
+
+/* ---- thin, large type; navy only where it counts ---- */
+h2 { font-weight: 300; letter-spacing: -.03em; }
+.hero-title { font-weight: 300; font-size: 30px; letter-spacing: -.025em; }
+.kpi strong { font-weight: 300; letter-spacing: -.03em; }
+h3 { font-weight: 500; }
+.set-group-head h2 { font-weight: 400; }
+.page-head p.lede, .hero-line { color: var(--text-dim); }
+
+/* ---- pale cards, soft corners, almost no lines ---- */
+.panel, .hero, .kpi, .card, .wf-card, .split, .topic-row, .table-wrap, .gantt, .modal, .next-card, .agenda, .side-card { border-radius: var(--r); }
+:root:not([data-theme="dark"]) .hero { background: var(--surface-2); }
+:root:not([data-theme="dark"]) .card .thumb, :root:not([data-theme="dark"]) .card .thumb.square, :root:not([data-theme="dark"]) .src-card .pic, :root:not([data-theme="dark"]) .ho-pic { background: #EEF2F6; }
+
+/* ---- the rail: a pale glass column, the live page in navy ---- */
+.sidebar { border-radius: var(--r); }
+:root:not([data-theme="dark"]) .sidebar { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+:root:not([data-theme="dark"]) .nav a:hover { background: rgba(11, 31, 63, .06); }
+:root:not([data-theme="dark"]) .nav a.active { background: var(--ink); color: #FFFFFF; }
+:root:not([data-theme="dark"]) .nav a.active svg { opacity: 1; }
+:root:not([data-theme="dark"]) .brand-mark { background: var(--ink); }
+
+/* ---- controls ---- */
+:root:not([data-theme="dark"]) .btn { background: rgba(255, 255, 255, .8); }
+:root:not([data-theme="dark"]) .btn.primary, :root:not([data-theme="dark"]) .btn.signal { background: var(--ink); border-color: var(--ink); color: #FFFFFF; box-shadow: none; }
+:root:not([data-theme="dark"]) .btn.primary:hover, :root:not([data-theme="dark"]) .btn.signal:hover { background: var(--accent-hover); border-color: var(--accent-hover); box-shadow: none; }
+:root:not([data-theme="dark"]) .btn.ghost { background: transparent; }
+:root:not([data-theme="dark"]) .btn.ghost:hover { background: rgba(11, 31, 63, .06); }
+:root:not([data-theme="dark"]) .input:focus, :root:not([data-theme="dark"]) .textarea:focus, :root:not([data-theme="dark"]) .select:focus { border-color: var(--ink); }
+:root:not([data-theme="dark"]) .tb-btn, :root:not([data-theme="dark"]) .brand-switch { background: rgba(255, 255, 255, .8); }
+:root:not([data-theme="dark"]) .chip.on { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+
+/* ---- the calendar: pale tiles on the wash ---- */
+:root:not([data-theme="dark"]) .calendar .day { background: rgba(255, 255, 255, .78); border-color: rgba(11, 31, 63, .06); }
+:root:not([data-theme="dark"]) .calendar .day.past { background: rgba(255, 255, 255, .5); }
+:root:not([data-theme="dark"]) .calendar .day.today { box-shadow: inset 0 0 0 2px var(--ink); }
+:root:not([data-theme="dark"]) .calendar .day.other { background: transparent; }
+
+@media (prefers-reduced-transparency: reduce) {
+  :root:not([data-theme="dark"]) .topbar, :root:not([data-theme="dark"]) .sidebar { -webkit-backdrop-filter: none; backdrop-filter: none; background: #EAF3FB; }
+}
+
+/* ---- the side menu: fits the screen, never scrolls ----
+   Every row is allowed to give up a little height, so the whole menu always fits between the
+   top and bottom of the window: tall screens get roomy rows, short ones get tight rows, and
+   nobody gets a scrollbar. The note that used to sit at the bottom is gone to make the room.
+   Only for the column layout; the phone strip above 860px wide is left alone. */
+@media (min-width: 861px) {
+  .sidebar { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+  .brand { flex: none; padding: 16px 16px 12px; margin: 0 10px; border-bottom: 1px solid var(--line); }
+  .nav {
+    flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 1px;
+    padding: 6px 10px 10px; overflow-y: auto; scrollbar-width: none;
+  }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a {
+    flex: 0 1 38px; min-height: 27px; padding: 0 12px; border-radius: 10px;
+    font-size: 13.5px; font-weight: 500; line-height: 1.2; gap: 11px;
+  }
+  .nav a svg { width: 16px; height: 16px; opacity: .6; }
+  .nav-section {
+    flex: 0 1 30px; min-height: 16px; padding: 0 12px 3px; display: flex; align-items: flex-end;
+    font-size: 10.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--rail-dim); overflow: hidden;
+  }
+  .nav-more { flex: none; display: block; }
+  .nav-more > summary.nav-section { display: flex; height: 26px; }
+  .nav-more a { display: flex; height: 30px; }
+  .side-note { display: none; }
+  /* The live page: a navy block with its icon in white. The icon used to be navy on navy. */
+  :root:not([data-theme="dark"]) .nav a.active { background: var(--ink); color: #FFFFFF; font-weight: 500; }
+  :root:not([data-theme="dark"]) .nav a.active svg { color: #FFFFFF; opacity: 1; }
+  :root:not([data-theme="dark"]) .sidebar { background: rgba(255, 255, 255, .78); border-color: rgba(255, 255, 255, .6); }
+}
+/* Short windows: the group names go first, a thin gap stays to keep the groups apart. */
+@media (min-width: 861px) and (max-height: 700px) {
+  .nav-section { flex-basis: 10px; min-height: 8px; font-size: 0; padding: 0; }
+  .nav-more > summary.nav-section { font-size: 10.5px; padding: 0 12px 3px; }
+  .brand { padding: 10px 16px 8px; }
+  .brand small { display: none; }
+}
+
+/* ---- the rail as six tabs ----
+   On a wide screen the rail shows the six tabs only; a tab opens to its pages, one at a time.
+   On a narrow one the rail is a strip or a folded menu, and it keeps showing every page. */
+.nav-tab { display: none; }
+@media (min-width: 861px) {
+  .nav .nav-section { display: none; }
+  .nav-tab {
+    display: flex; align-items: center; gap: 11px; width: 100%; padding: 11px 13px; margin-top: 2px;
+    border: 0; border-radius: 999px; background: transparent; color: var(--ink);
+    font: inherit; font-size: 14.5px; font-weight: 600; text-align: left; cursor: pointer;
+  }
+  .nav-tab svg { width: 18px; height: 18px; flex: none; opacity: .7; }
+  .nav-tab span { flex: 1; min-width: 0; }
+  .nav-tab i { width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); opacity: .45; transition: transform .15s; }
+  .nav-tab:hover { background: rgba(18, 20, 18, .05); }
+  :root[data-theme="dark"] .nav-tab:hover { background: rgba(255, 255, 255, .07); }
+  .nav-g.open > .nav-tab i { transform: rotate(45deg); }
+  .nav-g.here:not(.open) > .nav-tab { background: var(--accent-soft); }
+  .nav-g:not(.open) > a { display: none; }
+  .nav-g.open > a { margin-left: 18px; padding-top: 7px; padding-bottom: 7px; font-size: 13.5px; }
+}
+
+/* ---- Approvals ----
+   One column, thumb-sized buttons, nothing that needs a wide screen. */
+.ap { width: 100%; max-width: 620px; margin: 0 auto; gap: 18px; }
+.ap h3 { margin: 0; }
+.ap-card { display: grid; gap: 14px; }
+.ap-card > * { min-width: 0; }
+.ap-head { display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; }
+.ap-head h2 { margin: 0; flex: 1 1 100%; font-size: 20px; line-height: 1.25; }
+.ap-pics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ap-pics button { display: grid; gap: 6px; padding: 0 0 8px; border: 2px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--text-dim); font: inherit; font-size: 13.5px; font-weight: 500; overflow: hidden; cursor: pointer; }
+.ap-pics button:only-child { grid-column: 1 / -1; }
+.ap-pics button.on { border-color: var(--accent); color: var(--ink); }
+.ap-pics button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus); }
+.ap-pics img, .ap-one { display: block; width: 100%; height: auto; }
+.ap-one { border-radius: var(--r); }
+.ap-card .textarea { field-sizing: content; min-height: 110px; max-height: 70vh; }
+.ap-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ap-when { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+.ap-checks, .ap-left, .fill-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ap-checks label { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding: 6px 0; cursor: pointer; }
+.ap-checks input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--accent); }
+.ap-checks strong { display: block; font-weight: 600; }
+.ap-checks em { font-style: normal; font-size: 13px; color: var(--muted); }
+.ap-left { color: var(--text-dim); font-size: 13.5px; }
+.ap-go { width: 100%; min-height: 50px; }
+.ap-row { display: flex; gap: 14px; align-items: flex-start; }
+.ap-row > img { width: 72px; height: 90px; object-fit: cover; border-radius: var(--r-sm); flex: none; }
+.ap-row > div { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.ap .pulse { display: inline-block; margin: 0 4px 1px 0; }
+.fill-list { gap: 0; max-height: 52vh; overflow: auto; }
+.fill-list li { display: grid; gap: 6px; padding: 12px 0; border-top: 1px solid var(--line); }
+.fill-list li:first-child { border-top: 0; }
+.fill-list li.off { opacity: .5; }
+.fill-day { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.fill-day input { width: 18px; height: 18px; flex: none; margin: 1px 0 0; accent-color: var(--accent); }
+@media (max-width: 640px) { .ap .input, .ap .textarea, .ap .select { font-size: 16px; } }
+.ap-sources > summary { cursor: pointer; font-size: 13.5px; color: var(--text-dim); text-decoration: underline; text-underline-offset: 3px; }
+.ap-sources ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13.5px; }
+.ap-sources a { overflow-wrap: anywhere; }
+.nav-count { margin-left: auto; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--warn); color: #121412; font-size: 11px; font-weight: 600; text-align: center; }
+.nav-tab .nav-count { margin-right: 8px; }
+.cal-show > summary { cursor: pointer; font-size: 13px; color: var(--text-dim); text-decoration: underline; text-underline-offset: 3px; }
+.cal-show[open] > summary { margin-bottom: 10px; }
+.calendar.planner .day.gone { min-height: 46px; }

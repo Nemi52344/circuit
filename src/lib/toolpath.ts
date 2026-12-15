@@ -4,7 +4,7 @@ import path from "node:path";
 
 /* Finding a command-line tool, on whichever machine this is.
 
-   Circuit grew up on one Mac, so every tool it shells out to was looked up as a hard-coded
+   Traction grew up on one Mac, so every tool it shells out to was looked up as a hard-coded
    Homebrew or /usr/local path. On Windows each of those lists misses entirely and the feature
    fails with a message about a Mac — which has now happened with Codex, with Chrome for the
    posters, with the Claude CLI and with the sign-in Terminal. This is the same lookup written

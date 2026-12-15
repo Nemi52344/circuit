@@ -1,4 +1,4 @@
-/* The days of the week, spelled the way Circuit writes them.
+/* The days of the week, spelled the way Traction writes them.
 
    Here rather than beside the repeating-post code for the same reason META_SCOPES lives among
    the types: the calendar is a client component, and reaching into lib/series for one array
@@ -15,6 +15,42 @@ export type KeyDateKind = "festival" | "national" | "awareness" | "industry" | "
 export type KeyDate = { date: string; name: string; kind: KeyDateKind; buying?: boolean; note: string };
 
 const LUNAR: KeyDate[] = [
+  /* 2023 to 2025: only for looking back at what brands posted for an occasion in earlier years
+     (lib/occasions.ts). Posts are matched within a week of the date and by the occasion's name
+     in the caption, so a date a day out here does not lose or misfile anything. */
+  { date: "2023-03-08", name: "Holi", kind: "festival", note: "" },
+  { date: "2023-04-22", name: "Eid ul-Fitr", kind: "festival", note: "" },
+  { date: "2023-04-22", name: "Akshaya Tritiya", kind: "festival", buying: true, note: "" },
+  { date: "2023-08-29", name: "Onam", kind: "festival", note: "" },
+  { date: "2023-09-07", name: "Janmashtami", kind: "festival", note: "" },
+  { date: "2023-09-19", name: "Ganesh Chaturthi", kind: "festival", buying: true, note: "" },
+  { date: "2023-10-15", name: "Navratri begins", kind: "festival", buying: true, note: "" },
+  { date: "2023-10-24", name: "Dussehra", kind: "festival", buying: true, note: "" },
+  { date: "2023-11-01", name: "Karwa Chauth", kind: "festival", note: "" },
+  { date: "2023-11-10", name: "Dhanteras", kind: "festival", buying: true, note: "" },
+  { date: "2023-11-12", name: "Diwali", kind: "festival", buying: true, note: "" },
+  { date: "2024-03-25", name: "Holi", kind: "festival", note: "" },
+  { date: "2024-04-11", name: "Eid ul-Fitr", kind: "festival", note: "" },
+  { date: "2024-05-10", name: "Akshaya Tritiya", kind: "festival", buying: true, note: "" },
+  { date: "2024-08-26", name: "Janmashtami", kind: "festival", note: "" },
+  { date: "2024-09-07", name: "Ganesh Chaturthi", kind: "festival", buying: true, note: "" },
+  { date: "2024-09-15", name: "Onam", kind: "festival", note: "" },
+  { date: "2024-10-03", name: "Navratri begins", kind: "festival", buying: true, note: "" },
+  { date: "2024-10-12", name: "Dussehra", kind: "festival", buying: true, note: "" },
+  { date: "2024-10-20", name: "Karwa Chauth", kind: "festival", note: "" },
+  { date: "2024-10-29", name: "Dhanteras", kind: "festival", buying: true, note: "" },
+  { date: "2024-10-31", name: "Diwali", kind: "festival", buying: true, note: "" },
+  { date: "2025-03-14", name: "Holi", kind: "festival", note: "" },
+  { date: "2025-03-31", name: "Eid ul-Fitr", kind: "festival", note: "" },
+  { date: "2025-04-30", name: "Akshaya Tritiya", kind: "festival", buying: true, note: "" },
+  { date: "2025-08-16", name: "Janmashtami", kind: "festival", note: "" },
+  { date: "2025-08-27", name: "Ganesh Chaturthi", kind: "festival", buying: true, note: "" },
+  { date: "2025-09-05", name: "Onam", kind: "festival", note: "" },
+  { date: "2025-09-22", name: "Navratri begins", kind: "festival", buying: true, note: "" },
+  { date: "2025-10-02", name: "Dussehra", kind: "festival", buying: true, note: "" },
+  { date: "2025-10-10", name: "Karwa Chauth", kind: "festival", note: "" },
+  { date: "2025-10-18", name: "Dhanteras", kind: "festival", buying: true, note: "" },
+  { date: "2025-10-20", name: "Diwali", kind: "festival", buying: true, note: "" },
   // 2026
   { date: "2026-03-04", name: "Holi", kind: "festival", note: "Colour, fun, spring rides." },
   { date: "2026-03-21", name: "Eid ul-Fitr", kind: "festival", note: "Greetings; date depends on moon sighting." },

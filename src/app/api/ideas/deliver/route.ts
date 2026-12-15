@@ -1,4 +1,4 @@
-import { getDb, now } from "@/lib/db";
+import { getDb, getSetting, now } from "@/lib/db";
 import { handle, ok, bad, readJson } from "@/lib/http";
 import { cleanIdeas, type Idea } from "@/lib/conversation";
 
@@ -21,6 +21,16 @@ export const POST = handle(async (req) => {
     let research: Record<string, unknown> = {};
     try { research = JSON.parse(row.research || "{}"); } catch { research = {}; }
     research = { ...research, topic_ideas: ideas, topic_ideas_at: now() };
+    /* A brand that was onboarded asked for its calendar to be filled in, not for a list to pick
+       from: the first idea becomes the topic, and the other two stay on the post as alternatives. */
+    if (getSetting("onboarding_auto_topics") === "1") {
+      const first = ideas[0];
+      research = { ...research, chosen_idea: first, keywords: first.keywords || [] };
+      db.prepare("UPDATE slots SET topic = ?, format = ?, research = ?, updated_at = ? WHERE id = ?")
+        .run(String(first.topic || "").slice(0, 120), ["image", "carousel", "video", "text"].includes(String(first.format)) ? String(first.format) : "image", JSON.stringify(research), now(), s.slot_id);
+      filled++;
+      continue;
+    }
     db.prepare("UPDATE slots SET research = ?, updated_at = ? WHERE id = ?").run(JSON.stringify(research), now(), s.slot_id);
     filled++;
   }

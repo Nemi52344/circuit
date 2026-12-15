@@ -8,14 +8,19 @@ import type { FileRow } from "@/lib/types";
 
 /* The brand's own store of pictures and video.
 
-   Circuit has always kept every file it touched, which is not the same as having a library:
+   Traction has always kept every file it touched, which is not the same as having a library:
    a thousand drafts and scraped references with the brand's real shots lost among them. What
    turns it into a store is being able to say which ones are ours, give them a name somebody
    chose, and put enough words on them to find them again in six months. */
 
+/* "Our posts" is what we have already published - the largest block in the library after the
+   references, and until now the only one with no way to reach it: you could filter down to
+   three creations or eight product shots, but the fifty posts that actually went out could
+   only be found by scrolling past everything else. */
 const KINDS = [
   { key: "all", label: "Everything" },
   { key: "brand", label: "Ours" },
+  { key: "own_post", label: "Our posts" },
   { key: "raw", label: "Raw collateral" },
   { key: "video", label: "Video" },
   { key: "product", label: "Products" },
@@ -48,7 +53,7 @@ export default function LibraryPage() {
   const load = useCallback(() => api<FileRow[]>("/api/files").then(setFiles).catch((e: Error) => push(e.message, "bad")), [push]);
   useEffect(() => { load(); }, [load]);
 
-  /* Uploading from here means "this is ours" — anywhere else in Circuit a file arrives as a
+  /* Uploading from here means "this is ours" — anywhere else in Traction a file arrives as a
      by-product, but a file added to the library was added on purpose. */
   const upload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const list = Array.from(e.target.files || []);
@@ -122,7 +127,7 @@ export default function LibraryPage() {
         <div>
           <h2>Library</h2>
           <p className="lede">
-            Every picture and video Circuit holds — {files.length} files, {fmtSize(total)}{videos ? `, ${videos} of them video` : ""}.
+            Every picture and video Traction holds — {files.length} files, {fmtSize(total)}{videos ? `, ${videos} of them video` : ""}.
             Name them and tag them and they stay findable; mark the brand&apos;s own and they sit under <strong>Ours</strong>.
           </p>
         </div>
@@ -188,7 +193,7 @@ export default function LibraryPage() {
           ))}
         </div>
       ) : (
-        <Empty title={q ? `Nothing matching "${q}"` : "Nothing here yet"} hint={q ? "Try a shorter word, or clear the search." : "Files added anywhere in Circuit show up here. Add the brand's own with the button above."} />
+        <Empty title={q ? `Nothing matching "${q}"` : "Nothing here yet"} hint={q ? "Try a shorter word, or clear the search." : "Files added anywhere in Traction show up here. Add the brand's own with the button above."} />
       )}
       {at !== null ? <ImageViewer items={viewItems} index={at} onIndex={setAt} onClose={() => setAt(null)} eyebrow="Library" /> : null}
     </div>

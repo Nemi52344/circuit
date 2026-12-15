@@ -13,8 +13,8 @@ import { knowledgeBrief } from "@/lib/knowledge";
    are real — see `reach()` below, which says plainly what is and is not connected rather than
    quietly returning nothing.
 
-   The second is answering, and this is where the care goes. Circuit drafts a reply for every
-   comment, grounded in the brand's tone, the post it sits under, and what Circuit knows about
+   The second is answering, and this is where the care goes. Traction drafts a reply for every
+   comment, grounded in the brand's tone, the post it sits under, and what Traction knows about
    the product. It then stops. A reply from the brand account is the brand speaking in public to
    a customer, often an annoyed one, and that is not a thing to hand to a machine running at
    09:30 with nobody watching. Every draft waits for a person to read it, change it, and send it.
@@ -31,7 +31,7 @@ export type Comment = {
 export const KINDS = ["question", "complaint", "praise", "buying", "spam", "other"] as const;
 export const STATUSES = ["new", "drafted", "sent", "ignored"] as const;
 
-/* What Circuit can actually see, per platform. Written out rather than discovered at runtime
+/* What Traction can actually see, per platform. Written out rather than discovered at runtime
    because a listening tool that silently reads nothing is worse than one that says it cannot. */
 export function reach() {
   const scopes = (getSetting("meta_token_scopes") || "").split(",").map((s) => s.trim());
@@ -45,15 +45,21 @@ export function reach() {
         ? "Comments come in by themselves."
         : "Connected, but the token was granted without instagram_manage_comments, so comments cannot be read. Reconnect Meta in Settings and tick that permission.",
     },
-    {
-      platform: "LinkedIn",
-      connected: false, canRead: false,
-      note: "LinkedIn only gives comment access to approved partner apps. Paste comments in, or read them in the app.",
-    },
+    (() => {
+      const page = getSetting("linkedin_org"), name = getSetting("linkedin_org_name") || "the company page";
+      const at = getSetting("linkedin_checked_at"), err = getSetting("linkedin_error");
+      return {
+        platform: "LinkedIn",
+        connected: Boolean(page), canRead: Boolean(page),
+        note: !page ? "No LinkedIn page is chosen for this brand yet. Paste comments in for now."
+          : err ? `The last read of ${name} failed: ${err}`
+          : `Comments on ${name} come in by themselves a few times a day, and a reply is sent from here when you press Send.${at ? ` Last read ${new Date(at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}.` : ""} LinkedIn does not pass on the commenter's name; open the post to see it.`,
+      };
+    })(),
     {
       platform: "X",
       connected: false, canRead: false,
-      note: "Reading replies needs a paid X API tier. Paste them in for now.",
+      note: "X lets nobody read replies without a paid plan. Paste the link of a reply: Traction reads it, drafts the answer, and opens X with the answer ready to post.",
     },
   ];
 }
@@ -92,7 +98,7 @@ export function saveComment(c: Partial<Comment> & { id: string }): Comment {
   const vals: unknown[] = [];
   for (const f of fields) if (c[f] !== undefined) { sets.push(`${f} = ?`); vals.push(c[f]); }
   /* Marking one sent is the only thing that writes a time, and it is a record of what a person
-     did — Circuit never sets it by replying itself. */
+     did — Traction never sets it by replying itself. */
   if (c.status === "sent") { sets.push("sent_at = ?"); vals.push(now()); }
   if (sets.length) db.prepare(`UPDATE comments SET ${sets.join(", ")}, updated_at = ? WHERE id = ?`).run(...vals, now(), c.id);
   return db.prepare("SELECT * FROM comments WHERE id = ?").get(c.id) as Comment;
@@ -102,7 +108,7 @@ export const removeComment = (id: string) => { getDb().prepare("DELETE FROM comm
 
 /* The voice the replies are written in. Everything here is the brand's own words — the tone
    line somebody wrote in Settings, what the website says it sells and who to, and the things
-   Circuit has learned are true. A reply that invents a number is worse than no reply. */
+   Traction has learned are true. A reply that invents a number is worse than no reply. */
 function voice(): string {
   const b = getBrand();
   const p = getBrandProfile();
@@ -116,7 +122,7 @@ function voice(): string {
     b.claims ? `Claims we are allowed to make: ${b.claims}` : "",
   ].filter(Boolean);
   const known = knowledgeBrief(6);
-  if (known) bits.push(`What Circuit knows that may be relevant:\n${known}`);
+  if (known) bits.push(`What Traction knows that may be relevant:\n${known}`);
   return bits.join("\n");
 }
 

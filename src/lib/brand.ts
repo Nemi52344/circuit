@@ -1,4 +1,4 @@
-import { getSetting } from "@/lib/db";
+import { getSetting, isHomeBrand, currentBrand } from "@/lib/db";
 
 /* `colors` is prose for the copywriter - "Emerald, graphite, bone" - and stays that way,
    because that is what ChatGPT reads when it writes. `accent` is the one the interface is
@@ -11,18 +11,23 @@ export const DEFAULT_BRAND: Brand = {
   tagline: "Electric motorcycles built in India",
   tone: "Confident, precise, no hype. Short sentences. Talk range, build quality and ownership cost, not buzzwords.",
   colors: "Emerald, graphite, bone",
-  accent: "#0A4938",
+  accent: "#0B1F3F",
   claims: "",
   audience: "Urban commuters 22 to 40 in Indian metros; fleet buyers; dealers",
   website: "",
 };
 
+/* A brand that is not BNC must never be described in BNC's words, so it starts from its own
+   name and blanks; onboarding fills the rest. */
+const blankBrand = (): Brand => ({ name: currentBrand().name, tagline: "", tone: "Plain, confident, no hype.", colors: "", accent: DEFAULT_BRAND.accent, claims: "", audience: "", website: "" });
+
 export function getBrand(): Brand {
+  const base = isHomeBrand() ? DEFAULT_BRAND : blankBrand();
   const raw = getSetting("brand");
-  if (!raw) return DEFAULT_BRAND;
+  if (!raw) return base;
   try {
-    return { ...DEFAULT_BRAND, ...(JSON.parse(raw) as Partial<Brand>) };
+    return { ...base, ...(JSON.parse(raw) as Partial<Brand>) };
   } catch {
-    return DEFAULT_BRAND;
+    return base;
   }
 }

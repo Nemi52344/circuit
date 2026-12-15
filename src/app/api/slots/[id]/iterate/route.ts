@@ -55,7 +55,7 @@ export const POST = handle(async (req, { params }) => {
     return byName.size ? [...byName.values()] : [product];
   })();
 
-  // two ways to make images: ChatGPT (your ChatGPT plan, runs inside Circuit) or Higgsfield (credits)
+  // two ways to make images: ChatGPT (your ChatGPT plan, runs inside Traction) or Higgsfield (credits)
   const provider = b.provider === "higgsfield" || b.provider === "chatgpt" ? b.provider
     : slot.model === "chatgpt_image" ? "chatgpt" : slot.model ? "higgsfield" : (getSetting("image_provider") || "chatgpt");
   if (b.provider) setSetting("image_provider", provider);

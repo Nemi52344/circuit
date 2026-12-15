@@ -1,0 +1,151 @@
+/* Home: the "Ask Traction anything" box that leads the page. Colours are the app's tokens; this
+   file is layout and type only. */
+
+.ask { display: grid; gap: 14px; width: 100%; max-width: 860px; margin: 0 auto; }
+.ask-empty { padding: 34px 0 10px; }
+.ask-open { padding: 4px 0 6px; }
+
+.ask-hero { display: grid; gap: 8px; text-align: center; }
+.ask-hero h1 { font-size: 38px; font-weight: 300; letter-spacing: -.03em; line-height: 1.1; color: var(--ink); }
+.ask-hero p { color: var(--text-dim); font-size: 14.5px; }
+
+/* ---- the box ---- */
+.ask-box {
+  display: flex; align-items: flex-end; gap: 10px; padding: 10px 10px 10px 20px;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: calc(var(--r) + 10px);
+  box-shadow: var(--shadow-lift);
+}
+.ask-box:focus-within { border-color: var(--ink); box-shadow: var(--shadow-lift), 0 0 0 4px var(--focus); }
+.ask-box textarea {
+  flex: 1; min-width: 0; resize: none; border: 0; outline: 0; background: transparent; color: var(--ink);
+  font-size: 17px; line-height: 1.45; padding: 9px 0; min-height: 44px; max-height: 180px;
+}
+.ask-box textarea::placeholder { color: var(--muted); }
+.ask-send {
+  flex: none; min-height: 44px; padding: 0 20px; border: 1px solid var(--accent); border-radius: 999px;
+  background: var(--accent); color: var(--surface); font-size: 14.5px; font-weight: 600; cursor: pointer;
+}
+.ask-send:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.ask-send:disabled { opacity: .4; cursor: not-allowed; }
+
+.ask-error { color: var(--bad-text); font-size: 13.5px; padding: 0 8px; }
+
+/* ---- example questions ---- */
+.ask-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ask-chip {
+  padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  color: var(--text-dim); font-size: 13.5px; cursor: pointer; white-space: nowrap;
+}
+.ask-chip:hover { border-color: var(--line-strong); color: var(--ink); background: var(--surface-2); }
+
+/* ---- the conversation ---- */
+.ask-thread { display: grid; gap: 18px; }
+.ask-thread-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ask-thread-head span { font-size: 17px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
+.ask-new { border: 0; background: none; padding: 0; color: var(--text-dim); font-size: 13px; cursor: pointer; }
+.ask-new:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+.ask-turn { display: grid; gap: 10px; }
+.ask-q {
+  justify-self: end; max-width: 80%; padding: 10px 16px; background: var(--accent-soft); color: var(--ink);
+  border-radius: var(--r) var(--r) 4px var(--r); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere;
+}
+.ask-found, .ask-a {
+  display: grid; gap: 10px; padding: 16px 18px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--r);
+}
+.ask-label { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+
+.ask-group { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 4px 14px; padding-top: 8px; border-top: 1px solid var(--line); }
+.ask-group-name { font-size: 13px; font-weight: 600; color: var(--ink); padding-top: 5px; }
+.ask-group ul { list-style: none; margin: 0; padding: 0; display: grid; min-width: 0; }
+.ask-group a { display: grid; gap: 1px; padding: 5px 0; min-width: 0; }
+.ask-group a:hover .ask-m-title { text-decoration: underline; text-underline-offset: 3px; }
+.ask-m-title { font-size: 14px; font-weight: 500; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ask-m-meta { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ask-a-thinking, .ask-a-none, .ask-a-failed { background: var(--surface-2); }
+.ask-text { font-size: 15px; line-height: 1.6; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ask-note { font-size: 14px; line-height: 1.55; color: var(--text-dim); }
+.ask-thinking { display: flex; align-items: center; gap: 5px; color: var(--text-dim); font-size: 14px; }
+.ask-thinking span { margin-left: 6px; font-variant-numeric: tabular-nums; }
+.ask-thinking i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); opacity: .25; animation: ask-dot 1.2s infinite ease-in-out; }
+.ask-thinking i:nth-child(2) { animation-delay: .2s; }
+.ask-thinking i:nth-child(3) { animation-delay: .4s; }
+@keyframes ask-dot { 0%, 80%, 100% { opacity: .25; } 40% { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .ask-thinking i { animation: none; opacity: .5; } }
+
+/* The Instagram report moved to Reports; this is the one line left behind. */
+.home-ig-link { font-size: 13.5px; color: var(--text-dim); }
+.home-ig-link a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 700px) {
+  .ask-empty { padding-top: 14px; }
+  .ask-hero h1 { font-size: 28px; }
+  .ask-box { padding-left: 14px; }
+  .ask-box textarea { font-size: 16px; }
+  .ask-q { max-width: 94%; }
+  .ask-group { grid-template-columns: minmax(0, 1fr); }
+  .ask-chips { justify-content: flex-start; }
+}
+
+
+/* ---- the front page as a chat ----
+   Before the first question: a greeting and the box, a little above the middle. After it: the
+   conversation runs down the page and the box stays docked at the bottom of the window. */
+.home-bare .ask { max-width: 780px; }
+.home-bare .ask-empty { min-height: calc(100vh - 190px); align-content: center; padding: 0 0 12vh; gap: 26px; }
+.ask-hello { text-align: center; font-size: 32px; font-weight: 400; letter-spacing: -.02em; color: var(--ink); }
+.home-bare .ask-open { min-height: calc(100vh - 150px); grid-template-rows: 1fr auto; padding: 8px 0 0; }
+.home-bare .ask-thread { align-content: start; gap: 28px; padding-bottom: 12px; }
+.ask-end { scroll-margin-bottom: 150px; }
+.ask-dock { display: grid; gap: 6px; }
+.ask-top { display: grid; gap: 6px; text-align: center; }
+.ask-date { font-size: 13px; color: var(--text-dim); }
+.ask-under { display: grid; gap: 14px; padding-top: 12px; }
+.ask-chip { background: transparent; }
+.ask-day { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; font-size: 13px; color: var(--text-dim); }
+.ask-day a { color: inherit; }
+.ask-day a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.ask-open .ask-dock { position: sticky; bottom: 14px; z-index: 5; }
+.ask-open .ask-new { justify-self: center; font-size: 12.5px; }
+
+.ask-box { border-radius: 28px; padding: 8px 8px 8px 22px; align-items: center; }
+.ask-send { width: 40px; min-height: 40px; height: 40px; padding: 0; display: grid; place-items: center; align-self: flex-end; }
+
+/* The answer is plain text on the page, not a card. */
+.home-bare .ask-a { padding: 0; background: none; border: 0; gap: 12px; }
+.home-bare .ask-q { background: var(--surface); border-radius: 20px; padding: 10px 18px; max-width: 72%; }
+.ask-text { font-size: 16px; line-height: 1.65; }
+.ask-caret { display: inline-block; width: 9px; height: 9px; margin-left: 3px; border-radius: 50%; background: var(--ink); vertical-align: baseline; }
+.ask-thinking i { width: 8px; height: 8px; }
+
+.ask-sources { font-size: 13px; color: var(--text-dim); }
+.ask-sources summary { cursor: pointer; width: fit-content; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); list-style: none; }
+.ask-sources summary::-webkit-details-marker { display: none; }
+.ask-sources summary:hover { color: var(--ink); border-color: var(--line-strong); }
+.ask-sources[open] { display: grid; gap: 8px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.ask-sources[open] summary { border: 0; padding: 0; background: none; }
+
+/* ---- the answer, written in Markdown ---- */
+.ask-q { white-space: pre-wrap; }
+.ask-md { white-space: normal; display: grid; gap: 12px; min-width: 0; }
+.ask-md > * { margin: 0; min-width: 0; }
+.ask-md p, .ask-md blockquote { white-space: pre-line; }
+.ask-md h3 { font-size: 18px; line-height: 1.35; font-weight: 600; margin-top: 6px; }
+.ask-md h4 { font-size: 16px; line-height: 1.4; font-weight: 600; margin-top: 4px; }
+.ask-md ul, .ask-md ol { padding-left: 22px; display: grid; gap: 6px; }
+.ask-md li { padding-left: 2px; }
+.ask-md strong { font-weight: 600; }
+.ask-md a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
+.ask-md code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .88em; padding: 1px 5px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--line); }
+.ask-md pre { overflow-x: auto; padding: 12px 14px; border-radius: var(--r); background: var(--surface-2); border: 1px solid var(--line); font-size: 13.5px; line-height: 1.55; }
+.ask-md pre code { padding: 0; border: 0; background: none; font-size: inherit; white-space: pre; }
+.ask-md blockquote { padding-left: 14px; border-left: 3px solid var(--line); color: var(--text-dim); }
+.ask-md hr { border: 0; border-top: 1px solid var(--line); }
+.ask-table { overflow-x: auto; }
+.ask-table table { border-collapse: collapse; font-size: 14px; line-height: 1.45; }
+.ask-table th, .ask-table td { text-align: left; vertical-align: top; padding: 7px 12px; border-bottom: 1px solid var(--line); }
+.ask-table th { font-weight: 600; color: var(--text-dim); white-space: nowrap; }
+.ask-md .ask-caret { justify-self: start; }
+.ask-todo { justify-self: center; margin: 0 auto; }

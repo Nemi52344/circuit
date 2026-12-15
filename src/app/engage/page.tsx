@@ -1,7 +1,9 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { api, postJson, fmtDay } from "@/lib/api";
+import { useRouter } from "next/navigation";
 import { Empty, Modal, useToast } from "@/components/ui";
+import { Tabs } from "@/components/Sheet";
 import type { Conversation, Option } from "@/lib/joinin";
 
 /* The Engager: being seen in other people's conversations.
@@ -61,6 +63,7 @@ export default function EngagePage() {
   /* The post's words, pasted by hand when the platform's embed would not give them up. */
   const [pasted, setPasted] = useState<Record<string, string>>({});
   const { push, view } = useToast();
+  const router = useRouter();
 
   const load = useCallback(() => {
     api<Data>("/api/joinin").then(setD).catch((e: Error) => push(e.message, "bad"));
@@ -131,6 +134,11 @@ export default function EngagePage() {
             onClick={() => setLook({ topics: "", platforms: [...d.searchable] })}>{busy === "find" ? "Looking…" : "Find posts"}</button>
         </span>
       </div>
+
+      <Tabs
+        tabs={[{ key: "join", label: "Other people's posts" }, { key: "own", label: "Comments on our posts" }]}
+        active="join" onPick={(k) => { if (k === "own") router.push("/listening"); }}
+      />
 
       {/* Paste what you already found — you scroll these platforms every day and see posts no
           search will surface. On Instagram and Facebook it is the only way in. */}
@@ -259,7 +267,7 @@ export default function EngagePage() {
             </div>
           ) : (
             <Empty title={d.conversations.length ? "Nothing in this view" : "No posts yet"}
-              hint={d.conversations.length ? "Try another tab or platform." : "Paste a post link above, or press “Find posts” and Circuit searches LinkedIn and X for recent posts about electric two-wheelers, running cost, charging and fleets."} />
+              hint={d.conversations.length ? "Try another tab or platform." : "Paste a post link above, or press “Find posts” and Traction searches LinkedIn and X for recent posts about electric two-wheelers, running cost, charging and fleets."} />
           )}
         </div>
 
@@ -299,12 +307,12 @@ export default function EngagePage() {
           <details className="eg-card small">
             <summary>What this can and cannot do</summary>
             <p className="muted">
-              Circuit never posts or likes anything — every platform forbids automating that, and a comment is only worth
+              Traction never posts or likes anything — every platform forbids automating that, and a comment is only worth
               leaving if a person chose it. It finds posts, reads them through each platform&rsquo;s own embed, and writes the options.
             </p>
             <p className="muted">
               Search reaches LinkedIn thinly and X barely; Instagram and Facebook not at all. Paste links for those — a post
-              you picked beats one a search guessed at. When a platform will not show its words to Circuit, paste the text in.
+              you picked beats one a search guessed at. When a platform will not show its words to Traction, paste the text in.
             </p>
           </details>
         </aside>
@@ -330,7 +338,7 @@ export default function EngagePage() {
               </div>
             </div>
             <div className="note small">
-              Leave it blank and Circuit searches one platform at a time across six kinds of conversation — people choosing a
+              Leave it blank and Traction searches one platform at a time across six kinds of conversation — people choosing a
               bike, fleets electrifying, range and charging, running cost and policy, competitor launches, and ownership after a
               year. Four to eight minutes, and every link is checked before it is kept. Instagram and Facebook posts come in by pasting a link.
             </div>

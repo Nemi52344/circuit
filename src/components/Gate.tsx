@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { can, ROLES, type Role, type Can } from "@/lib/roles";
 import { activeNav } from "@/lib/nav";
 
-/* The door. Nothing in Circuit renders until somebody is behind it.
+/* The door. Nothing in Traction renders until somebody is behind it.
 
    This is a client gate, so it is not the security — every API route checks the session for
    itself, and that is what actually protects the data. This exists so the app does not show a
@@ -86,7 +86,7 @@ function SignIn({ setup, done }: { setup: boolean; done: () => void }) {
             <h2 style={{ margin: 0 }}>Set a new password</h2>
             <p className="small muted" style={{ margin: "6px 0 0" }}>
               A one-time code has been written to <code>data/recovery-code.txt</code> on this computer
-              running Circuit. It is printed in that window&rsquo;s terminal too. It lasts fifteen minutes.
+              running Traction. It is printed in that window&rsquo;s terminal too. It lasts fifteen minutes.
             </p>
           </div>
 
@@ -128,7 +128,7 @@ function SignIn({ setup, done }: { setup: boolean; done: () => void }) {
     <div className="gate">
       <form className="panel stack gate-card" onSubmit={submit}>
         <div>
-          <h2 style={{ margin: 0 }}>{setup ? "Set up Circuit" : "Circuit"}</h2>
+          <h2 style={{ margin: 0 }}>{setup ? "Set up Traction" : "Traction"}</h2>
           <p className="small muted" style={{ margin: "6px 0 0" }}>
             {setup
               ? "Make the first account. It is the owner — the one role that can sign posts off and hand out the others."

@@ -1,9 +1,9 @@
 import { getDb, getSetting, setSetting, newId, now } from "@/lib/db";
 
-/* Sending mail with a real attachment, straight from Circuit.
+/* Sending mail with a real attachment, straight from Traction.
 
    The Zapier route can carry words but not files: its email step only accepts a file it can
-   already reach on the internet, and Circuit's PDFs live on this computer. Microsoft Graph takes the
+   already reach on the internet, and Traction's PDFs live on this computer. Microsoft Graph takes the
    file itself — the bytes, base64, in the same request — so the briefing arrives as a proper
    PDF attachment and nothing has to be hosted anywhere.
 

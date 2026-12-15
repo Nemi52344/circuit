@@ -1,13 +1,13 @@
 import { getDb, getSetting } from "@/lib/db";
 
-/* What Circuit can actually do about a piece of work.
+/* What Traction can actually do about a piece of work.
 
    A task used to be a row you looked at — a title, two dates and a percentage, pointing at
-   nothing. Circuit already had the better idea in `slots`, which know what stage the work is at
+   nothing. Traction already had the better idea in `slots`, which know what stage the work is at
    and what is needed next, and the board was a second task system that did none of the work.
 
-   A door is the fix. Every piece of work either has something Circuit can run right now, or a
-   screen where it is done with what Circuit already holds, or neither — and when it is neither,
+   A door is the fix. Every piece of work either has something Traction can run right now, or a
+   screen where it is done with what Traction already holds, or neither — and when it is neither,
    it says so plainly instead of pretending a dropdown is progress.
 
    The readiness line is computed against the database every time it is read, so it says "eleven
@@ -24,7 +24,7 @@ export type Door = {
   what: string;
   /* Where a person goes, when the work is theirs. */
   href?: string;
-  /* What Circuit holds for this, and what is missing. Read live. */
+  /* What Traction holds for this, and what is missing. Read live. */
   holds: () => { ready: boolean; line: string };
   /* Only for kind "run". */
   run?: () => Promise<{ made: string; detail: string; href?: string }>;
@@ -39,7 +39,7 @@ async function viaAction(
 ): Promise<{ made: string; detail: string; href?: string }> {
   const { runAction } = await import("@/lib/workflows");
   const r = await runAction(key as Parameters<typeof runAction>[0]);
-  if (!r.ok) throw new Error(r.error || "Circuit could not do that just now");
+  if (!r.ok) throw new Error(r.error || "Traction could not do that just now");
   return say(r.output);
 }
 
@@ -63,7 +63,7 @@ const thisMonthKey = () => new Date().toISOString().slice(0, 7);
 /* ---- the doors ---- */
 
 const DOORS: Door[] = [
-  /* ---- things Circuit runs ---- */
+  /* ---- things Traction runs ---- */
   {
     key: "fill_month",
     kind: "run",
@@ -151,7 +151,7 @@ const DOORS: Door[] = [
     },
     run: () => viaAction("draft_replies", (o) => ({
       made: `${(o as { drafted?: number })?.drafted ?? 0} drafted`,
-      detail: "Read every one before it goes — Circuit never sends them",
+      detail: "Read every one before it goes — Traction never sends them",
       href: "/listening",
     })),
   },
@@ -194,7 +194,7 @@ const DOORS: Door[] = [
     }),
   },
 
-  /* ---- things Circuit opens, with what it holds for them ---- */
+  /* ---- things Traction opens, with what it holds for them ---- */
   {
     key: "poster_studio",
     kind: "open",
@@ -273,7 +273,7 @@ const DOORS: Door[] = [
     key: "knowledge",
     kind: "open",
     label: "Open what we know",
-    what: "The facts Circuit will stand behind in anything it writes",
+    what: "The facts Traction will stand behind in anything it writes",
     href: "/knowledge",
     holds: () => {
       const live = one("SELECT COUNT(*) n FROM knowledge WHERE status = 'live'");
@@ -288,14 +288,14 @@ export const doorFor = (key: string): Door | undefined => BY_KEY.get(key);
 
 export type DoorState = { key: string; kind: DoorKind; label: string; what: string; href?: string; ready: boolean; line: string };
 
-/* The door as the page needs it: what it is, and what Circuit holds for it right now. */
+/* The door as the page needs it: what it is, and what Traction holds for it right now. */
 export function doorState(key: string): DoorState | null {
   const d = BY_KEY.get(key);
   if (!d) return null;
   let holds: { ready: boolean; line: string };
   /* A readiness check that throws — a table that is not there on an older database — must not
      take the whole board down with it. */
-  try { holds = d.holds(); } catch { holds = { ready: false, line: "Circuit could not check what it has for this" }; }
+  try { holds = d.holds(); } catch { holds = { ready: false, line: "Traction could not check what it has for this" }; }
   return { key: d.key, kind: d.kind, label: d.label, what: d.what, href: d.href, ready: holds.ready, line: holds.line };
 }
 

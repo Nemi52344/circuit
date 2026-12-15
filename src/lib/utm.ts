@@ -73,6 +73,6 @@ export function linkFault(raw: string): string {
     if (!u.hostname.includes(".")) return "That does not look like a web address";
     return "";
   } catch {
-    return "That is not a web address Circuit can tag";
+    return "That is not a web address Traction can tag";
   }
 }

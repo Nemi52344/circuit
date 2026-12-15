@@ -1,11 +1,11 @@
-import { getDb, getSetting } from "@/lib/db";
+import { getDb, getSetting, isHomeBrand } from "@/lib/db";
 import { listTasks, saveTask, type Task, type StockItem } from "@/lib/books";
 import { stockOutlook } from "@/lib/stockmath";
 
 /* Filling the board from what is already happening.
 
    A work board nobody fills in is worse than no board, and the first entry is the one people
-   never make. But Circuit already knows what is on: a month of posts with pillars and dates,
+   never make. But Traction already knows what is on: a month of posts with pillars and dates,
    things it has flagged as wrong with itself, and the work it has proposed on its own code.
    All of that is real work with real dates, so the board can start full instead of empty.
 
@@ -46,7 +46,7 @@ export function suggestWork(): Suggested[] {
     });
   }
 
-  /* What Circuit has already said is wrong with itself. These are jobs whether or not anyone
+  /* What Traction has already said is wrong with itself. These are jobs whether or not anyone
      writes them down, so writing them down costs nothing and forgetting them costs something. */
   if (!(db.prepare("SELECT COUNT(*) n FROM approvers").get() as { n: number }).n) {
     out.push({
@@ -58,7 +58,8 @@ export function suggestWork(): Suggested[] {
   }
 
   const photos = (db.prepare("SELECT COUNT(*) n FROM products").get() as { n: number }).n;
-  if (photos <= 1) {
+  /* "The bikes" is BNC's product; another brand is asked for its product photos by onboarding. */
+  if (photos <= 1 && isHomeBrand()) {
     out.push({
       title: "Photograph more of the bikes",
       notes: `Only ${photos} product photo${photos === 1 ? "" : "s"} on file, so every draft is built from the same picture.`,
@@ -70,7 +71,7 @@ export function suggestWork(): Suggested[] {
   if (!getSetting("postiz_key")) {
     out.push({
       title: "Connect Postiz so posts publish themselves",
-      notes: "Circuit can hand finished posts to Postiz, but the key and the channel map are not set yet. Settings → Publishing.",
+      notes: "Traction can hand finished posts to Postiz, but the key and the channel map are not set yet. Settings → Publishing.",
       owner: "", area: "marketing", start_date: today(), end_date: plus(14),
       status: "planned", progress: 0, depends_on: null, why: "no Postiz key saved",
     });
@@ -99,7 +100,7 @@ export function suggestWork(): Suggested[] {
     });
   }
 
-  /* Work Circuit proposed on its own code and nobody has picked up. */
+  /* Work Traction proposed on its own code and nobody has picked up. */
   const proposed = db.prepare("SELECT title, why, effort FROM roadmap WHERE status = 'proposed' ORDER BY created_at").all() as
     { title: string; why: string; effort: string }[];
   for (const r of proposed) {
@@ -122,10 +123,22 @@ export function suggestWork(): Suggested[] {
    A content bar that never moves is a dead chart, so an existing content task has its dates and
    its progress refreshed from the calendar — the posts underneath it have moved on since it was
    added. What is not touched is anything a person decided: the title, the owner, the notes, and
-   a task somebody has marked done. Circuit reports the state; it does not overrule the reading
+   a task somebody has marked done. Traction reports the state; it does not overrule the reading
    of it. */
 export function fillWork(): { added: Task[]; updated: Task[]; skipped: string[] } {
-  const existing = new Map(listTasks().map((t) => [t.title.trim().toLowerCase(), t]));
+  /* Matched on the plan's own name for the row, not on the title.
+
+     The title used to be the key, which worked only while nothing rewrote a title. ChatGPT now
+     does (lib/triage.ts): "Product & tech — November posts" becomes "Create 7 Product & tech
+     posts for November", the plan stopped recognising the task it had made, made another, and
+     that one was rewritten too — a duplicate per task on every worker pass.
+
+     Rows made before plan_key existed are still keyed by their title, which is what they were
+     made with, and are given the key as soon as they are matched. */
+  const all = listTasks();
+  const existing = new Map<string, Task>();
+  for (const t of all) if (!t.plan_key) existing.set(t.title.trim().toLowerCase(), t);
+  for (const t of all) if (t.plan_key) existing.set(t.plan_key, t);
   const added: Task[] = [];
   const updated: Task[] = [];
   const skipped: string[] = [];
@@ -136,11 +149,14 @@ export function fillWork(): { added: Task[]; updated: Task[]; skipped: string[] 
     if (!have) {
       const { why, ...task } = s;
       void why;
-      const made = saveTask(task);
+      const made = saveTask({ ...task, plan_key: key });
       added.push(made);
       existing.set(key, made);
       continue;
     }
+    /* An older row the plan made before it kept its own name: claim it now, so the next pass
+       finds it however its title has changed since. */
+    if (!have.plan_key) { getDb().prepare("UPDATE tasks SET plan_key = ? WHERE id = ?").run(key, have.id); have.plan_key = key; }
     /* Only the month's content bars follow the calendar. The rest are one-off jobs whose
        progress is a person's judgement, not something that can be read off a table. */
     const derived = /— [A-Z][a-z]+ posts$/.test(s.title);
@@ -166,9 +182,9 @@ export function fillWork(): { added: Task[]; updated: Task[]; skipped: string[] 
 /* The board, kept up to date without anybody pressing anything.
 
    Three things move on their own. A month's content bar follows the calendar (fillWork, run
-   here rather than waiting for the button). A one-off job Circuit raised because something was
+   here rather than waiting for the button). A one-off job Traction raised because something was
    missing — no approvers, one product photo, no Postiz key — closes itself when that thing is
-   no longer missing, since the condition that made it a job is gone. And new work Circuit can
+   no longer missing, since the condition that made it a job is gone. And new work Traction can
    trace to a record is added as it appears. What a person decided is still left alone: a task
    somebody marked blocked, and anything they wrote themselves. */
 const RAISED_BY_CIRCUIT = ["Set up who signs off posts", "Photograph more of the bikes", "Connect Postiz so posts publish themselves"];

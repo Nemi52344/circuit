@@ -5,7 +5,7 @@ import { useToast, Empty } from "@/components/ui";
 import { useMe } from "@/components/Gate";
 import { ROLES, asRole, can, type Role } from "@/lib/roles";
 
-/* Who can use Circuit, and what each of them may do.
+/* Who can use Traction, and what each of them may do.
 
    Five roles. The one that matters is approver: somebody who can sign work off and cannot make
    any of it. Separating those two is the only thing that makes a sign-off mean anything —

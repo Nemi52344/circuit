@@ -86,7 +86,7 @@ async function runVideoJob(id: string) {
     const f = getFile(job.source_file_id);
     if (!f) throw new Error("The footage is not in the library any more");
     const input = tryFilePath(f);
-    if (!fs.existsSync(input)) throw new Error("The footage is not stored in Circuit");
+    if (!fs.existsSync(input)) throw new Error("The footage is not stored in Traction");
 
     step("Reading the footage");
     const probe = JSON.parse((await run(BIN("ffprobe"), ["-v", "error", "-show_entries", "format=duration:stream=codec_type", "-of", "json", input])).stdout) as { format: { duration: string }; streams: { codec_type: string }[] };

@@ -395,7 +395,7 @@ CREATE INDEX IF NOT EXISTS idx_posts_sched ON posts(scheduled_at);
 CREATE INDEX IF NOT EXISTS idx_metrics_post ON metrics(post_id);
 /* The business side of the house: the work board, what we hold and owe, and what it costs.
 
-   All of it is typed in by hand — Circuit has no ledger to read from and should not pretend to.
+   All of it is typed in by hand — Traction has no ledger to read from and should not pretend to.
    Money is kept in paise (integers) so no total ever drifts by a rounding error. */
 
 CREATE TABLE IF NOT EXISTS tasks (
@@ -484,7 +484,7 @@ CREATE TABLE IF NOT EXISTS pnl (
 
 /* What people say back.
 
-   Comments and replies on the brand's own posts, wherever they came from, with the reply Circuit
+   Comments and replies on the brand's own posts, wherever they came from, with the reply Traction
    drafted for each one. Nothing here is ever sent on its own: a draft sits until a person reads
    it and presses send, because a reply from the brand account is the brand speaking. */
 
@@ -586,7 +586,7 @@ export function getAccountsDb(): Database.Database {
     db.pragma("journal_mode = WAL");
     db.exec(ACCOUNTS_SCHEMA);
 
-    /* First run after the split: the accounts were living in the one database Circuit used to
+    /* First run after the split: the accounts were living in the one database Traction used to
        have. They are copied, not moved — the originals stay put, harmless, so a rollback to
        the previous version still finds its users where it left them. */
     const haveUsers = (db.prepare("SELECT COUNT(*) n FROM users").get() as { n: number }).n;
@@ -606,7 +606,7 @@ export function getAccountsDb(): Database.Database {
       finally { old.close(); }
     }
 
-    /* The two roles Circuit shipped with, said in the five-role vocabulary.
+    /* The two roles Traction shipped with, said in the five-role vocabulary.
 
        An admin signed things off and handed out accounts, which is the owner; marketing made
        the work, which is the creator. Done once, in place: the words changed, nobody's
@@ -761,7 +761,7 @@ export function fileRange(id: string, start: number, end: number): Buffer {
    from the database when it is missing or not the size it should be. */
 export function filePath(f: FileRow | string): string {
   const row = typeof f === "string" ? getFile(f) : f;
-  if (!row) throw new Error("That file is not in Circuit");
+  if (!row) throw new Error("That file is not in Traction");
   const abs = path.join(uploadDir(), row.path);
   try { if (fs.statSync(abs).size === row.size) return abs; } catch { /* not cached yet */ }
   const db = getDb();
@@ -769,7 +769,7 @@ export function filePath(f: FileRow | string): string {
   if (!rows.length) {
     /* Not in the database yet but here on disk — stored now rather than lost track of. */
     if (fs.existsSync(abs)) { putFileFromPath(row.id, abs, db); return abs; }
-    throw new Error(`${row.name} is not stored in Circuit`);
+    throw new Error(`${row.name} is not stored in Traction`);
   }
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   const tmp = `${abs}.${process.pid}.part`;
@@ -814,7 +814,7 @@ function bringFilesIn(db: Database.Database, slug: string, uploads: string): voi
     const aside = path.join(DATA_DIR, "backups", `uploads-not-in-circuit-${slug}-${new Date().toISOString().slice(0, 10)}`);
     fs.mkdirSync(aside, { recursive: true });
     for (const n of strays) fs.renameSync(path.join(uploads, n), path.join(aside, n));
-    console.log(`[db] ${slug}: ${strays.length} file(s) in uploads with no row in Circuit moved to ${path.relative(DATA_DIR, aside)}`);
+    console.log(`[db] ${slug}: ${strays.length} file(s) in uploads with no row in Traction moved to ${path.relative(DATA_DIR, aside)}`);
   }
   db.prepare("INSERT INTO settings (key, value) VALUES ('files_in_db_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(new Date().toISOString());
 }
@@ -852,10 +852,13 @@ export async function forEachBrand<T>(fn: (brand: Brand) => Promise<T>): Promise
 /* The brand this code is running for: the worker's, if we are inside one of its passes;
    otherwise the one the person picked. */
 export const currentBrand = (): Brand => brandContext.getStore() || activeBrand();
+/* The brand Traction was first built for. Its starting pillars, competitors and routines are
+   written into the code; every other brand starts empty and is filled in by onboarding. */
+export const isHomeBrand = (): boolean => currentBrand().slug === "bnc";
 
 /* Carrying a brand across an HTTP call.
 
-   The worker reaches parts of Circuit through its own API rather than by calling the library
+   The worker reaches parts of Traction through its own API rather than by calling the library
    directly, and an async context does not survive that hop — the route handler starts with no
    store and would answer for whichever brand is on screen. During BNC's pass that meant the
    worker asking for the queue and being handed BOOMA's.

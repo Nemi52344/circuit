@@ -6,8 +6,8 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 
-/* Circuit uses the owner's own ChatGPT sign-in through OpenAI's Codex CLI (bundled with the
-   ChatGPT desktop app). Circuit never sees the credential: sign-in happens in Codex's own flow
+/* Traction uses the owner's own ChatGPT sign-in through OpenAI's Codex CLI (bundled with the
+   ChatGPT desktop app). Traction never sees the credential: sign-in happens in Codex's own flow
    in a Terminal window. Every run is read-only: web search and a JSON answer, no shell commands,
    no file writes, nothing saved as a session. */
 
@@ -173,7 +173,7 @@ export async function openChatGptLogin() {
   if (!bin) throw new Error(INSTALL_HINT);
   if (isWin) {
     /* A console window the owner can see and type into, same as the Terminal window on a Mac.
-       Circuit never handles the credential either way. */
+       Traction never handles the credential either way. */
     const child = spawn(process.env.ComSpec || "cmd.exe", ["/c", "start", `"Codex sign-in"`, "cmd", "/k", `"${bin}" login`], {
       detached: true, stdio: "ignore", windowsVerbatimArguments: true,
     });
@@ -227,7 +227,7 @@ export async function runChatGptJson(prompt: string, opts: { search?: boolean; t
 async function chatGptJsonOnce(prompt: string, opts: { search?: boolean; images?: string[] }, timeoutMs: number): Promise<unknown> {
   const bin = codexPath();
   if (!bin) throw new Error(`Codex isn't installed. ${INSTALL_HINT}`);
-  const outFile = path.join(os.tmpdir(), `circuit-chatgpt-${process.pid}-${Date.now()}.txt`);
+  const outFile = path.join(os.tmpdir(), `circuit-chatgpt-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.txt`);
   const args = [
     ...(opts.search === false ? [] : ["--search"]),
     "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "--color", "never",

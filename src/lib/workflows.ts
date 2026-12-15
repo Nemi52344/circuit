@@ -1,4 +1,4 @@
-import { getDb, newId, now } from "@/lib/db";
+import { getDb, newId, now, isHomeBrand } from "@/lib/db";
 import { getAgent, runAgent, seedAgents } from "@/lib/agents";
 import { syncCompetitorInstagram } from "@/lib/igsync";
 import { syncOwnInstagram } from "@/lib/insights";
@@ -9,9 +9,9 @@ import { toFlow, BRANCH_TESTS, type BranchTest } from "@/lib/flow";
 /* A workflow is a routine written down: the steps, in order, and when it should run.
 
    Three kinds of step:
-   - action: something Circuit already knows how to do (read competitors, pull our numbers,
+   - action: something Traction already knows how to do (read competitors, pull our numbers,
      look at posters, ask for topic ideas)
-   - agent: one of your agents, run on what Circuit knows
+   - agent: one of your agents, run on what Traction knows
    - you: a step only a person can do. The run stops there and waits, rather than pretending.
 
    A run keeps every step's answer, so a workflow is also a record of what happened. */
@@ -46,14 +46,20 @@ export const ACTIONS: { key: ActionKey; label: string; note: string }[] = [
   { key: "read_comments", label: "Read comments on our posts", note: "Instagram, when the token allows it" },
   { key: "draft_replies", label: "Draft replies to new comments", note: "In our voice — they wait for you to send them" },
   { key: "take_briefing", label: "Take the briefing from the folder", note: "Picks up the PDF Claude made and files it" },
-  { key: "daily_intel", label: "Sweep the daily intel here instead", note: "Circuit does the sweep itself — only if Claude hasn't" },
+  { key: "daily_intel", label: "Sweep the daily intel here instead", note: "Traction does the sweep itself — only if Claude hasn't" },
   { key: "get_briefing", label: "Get this morning's briefing", note: "Takes Claude's PDF from the folder, or does the sweep itself when there is none" },
   { key: "email_intel", label: "Email this morning's intel", note: "Sends the latest briefing through your Zapier hook" },
 ];
 
 /* Exported so the work board can run the same thing a routine runs. One implementation of
    "read the competitors" rather than two that drift. */
-export async function runAction(key: ActionKey): Promise<{ ok: boolean; output: unknown; error: string }> {
+/* `unset` means the step could not run because something was never set up — not because it
+   went wrong. The difference matters: a failure is a thing to go and fix, and a setup that was
+   never done is a thing to go and do, and showing the second as the first teaches people to
+   ignore a red light. The morning briefing spent four days reporting "failed: No Zapier hook
+   saved yet", which turned the whole routine red and the background worker with it, so a real
+   worker failure would have looked exactly the same. */
+export async function runAction(key: ActionKey): Promise<{ ok: boolean; output: unknown; error: string; unset?: boolean }> {
   try {
     switch (key) {
       case "read_competitors": {
@@ -104,7 +110,7 @@ export async function runAction(key: ActionKey): Promise<{ ok: boolean; output: 
         return { ok: !r.errors.length, output: { found: r.found, added: r.added }, error: r.errors[0] || "" };
       }
       case "draft_replies": {
-        /* Drafts only. Nothing in Circuit posts a reply — a branch after this one can tell you
+        /* Drafts only. Nothing in Traction posts a reply — a branch after this one can tell you
            there is something waiting, but a person still presses send. */
         const { draftReplies } = await import("@/lib/listen");
         const r = await draftReplies(12);
@@ -120,7 +126,7 @@ export async function runAction(key: ActionKey): Promise<{ ok: boolean; output: 
       }
       case "get_briefing": {
         /* The daily intel never waits on a person. If Claude has left a briefing in the folder
-           it is taken; if not, Circuit sweeps the ten verticals itself. Waiting for somebody to
+           it is taken; if not, Traction sweeps the ten verticals itself. Waiting for somebody to
            drop a PDF in is what held this routine from 8 October onward. */
         const { takeFromFolder } = await import("@/lib/intelinbox");
         const taken = await takeFromFolder();
@@ -129,7 +135,7 @@ export async function runAction(key: ActionKey): Promise<{ ok: boolean; output: 
         const r = await sweepBriefing();
         return {
           ok: true,
-          output: { from: "Circuit's own sweep", items: r.run.items.length, theme: r.run.theme, pdf: r.pdf?.name || "", link: r.pdf_url || "" },
+          output: { from: "Traction's own sweep", items: r.run.items.length, theme: r.run.theme, pdf: r.pdf?.name || "", link: r.pdf_url || "" },
           error: r.pdf_error,
         };
       }
@@ -158,8 +164,19 @@ export async function runAction(key: ActionKey): Promise<{ ok: boolean; output: 
         }
         /* Without Microsoft, the hook carries the words and the link Supabase gave the PDF —
            Zapier will fetch that link and attach the real file at the far end. */
-        const { sendMail } = await import("@/lib/outbox");
+        const { sendMail, hookUrl, mailTo } = await import("@/lib/outbox");
         if (!pdf) return { ok: false, output: null, error: "There is no briefing to send yet" };
+        /* Neither way of sending is set up. The briefing itself was built and is filed under
+           Intel; there is simply nowhere to send it yet, which is a setting somebody has not
+           filled in rather than something that broke. */
+        if (!hookUrl() || !mailTo()) {
+          return {
+            ok: false, unset: true, output: { filed: pdf.name },
+            error: !hookUrl()
+              ? "Email is not set up yet, so the briefing was filed under Intel instead of sent."
+              : "No address to send the briefing to yet, so it was filed under Intel instead.",
+          };
+        }
         const note = briefingNote(pdf.date, pdf.theme, pdf.items);
         const link = pdf.pdf_url || "";
         const sent = await sendMail({
@@ -235,7 +252,7 @@ export function deleteWorkflow(id: string) {
   db.prepare("DELETE FROM workflows WHERE id = ? AND builtin = 0").run(id);
 }
 
-/* Runs the steps in order. A "you" step stops the run and marks it waiting: Circuit will not
+/* Runs the steps in order. A "you" step stops the run and marks it waiting: Traction will not
    pretend to have done something a person has to do. */
 export async function runWorkflow(id: string, input?: Record<string, unknown>): Promise<Run> {
   const wf = getWorkflow(id);
@@ -267,7 +284,7 @@ export async function resumeWorkflow(runId: string, input?: Record<string, unkno
   if (stopped?.waiting_since) {
     stopped.waited_minutes = Math.max(0, Math.round((Date.now() - new Date(stopped.waiting_since).getTime()) / 60000));
   }
-  if (!stopped?.node) throw new Error("This run was recorded before Circuit kept track of where it stopped, so it has to be run again from the start");
+  if (!stopped?.node) throw new Error("This run was recorded before Traction kept track of where it stopped, so it has to be run again from the start");
 
   /* The step a person has now done is marked done, and the run goes on from its node. */
   const carried = already.map((x) => (x === stopped ? { ...x, status: "done" as const, output: "You did this and said so." } : x));
@@ -371,9 +388,11 @@ async function drive(
          hole in the middle of any attempt to total up where the time goes. */
       const began = Date.now();
       const r = await runAction(step.action);
-      done.push({ node: nodeId, title: step.title, kind: "action", status: r.ok ? "done" : "failed", output: r.output, error: r.error, seconds: Math.round((Date.now() - began) / 100) / 10 });
+      /* A step that never ran for want of a setting is skipped, not failed, and does not take
+         the whole run down with it: the rest of the routine did its work and should say so. */
+      done.push({ node: nodeId, title: step.title, kind: "action", status: r.ok ? "done" : r.unset ? "skipped" : "failed", output: r.output, error: r.error, seconds: Math.round((Date.now() - began) / 100) / 10 });
       last = { ok: r.ok, waiting: false, output: r.output };
-      if (!r.ok) status = "failed";
+      if (!r.ok && !r.unset) status = "failed";
     }
     if (step.kind === "agent" && step.agent_id) {
       const agent = getAgent(step.agent_id);
@@ -481,8 +500,11 @@ function upgradeIntelRoutine() {
   }
 }
 
-/* The routines Circuit ships with, wired to the agents it ships with. */
+/* The routines Traction ships with, wired to the agents it ships with. */
 export function seedWorkflows() {
+  /* The routines below are BNC's: its market, its competitors, and a daily email to its group.
+     Another brand must not inherit them, least of all the email. */
+  if (!isHomeBrand()) return 0;
   seedAgents();
   const db = getDb();
   upgradeIntelRoutine();

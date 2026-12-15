@@ -6,7 +6,7 @@ export const maxDuration = 600;
 
 /* The brand's own store of pictures and video.
 
-   Circuit already kept every file it touched; what it could not do was tell you which of them
+   Traction already kept every file it touched; what it could not do was tell you which of them
    were the brand's — the shot of the bike you actually use, the reel that did well — as opposed
    to the hundreds of drafts and scraped references it also holds. A title, a few words of tag
    and a "this is ours" mark are enough to make the difference findable. */

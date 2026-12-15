@@ -159,7 +159,7 @@ export default function AdminPage() {
                 </div>
               ))}
             </div>
-          ) : <Empty title="No statement yet" hint="Upload the month's credit card statement and Circuit reads every charge off it." />}
+          ) : <Empty title="No statement yet" hint="Upload the month's credit card statement and Traction reads every charge off it." />}
 
           {open && charges.length ? (
             <div className="table-wrap">
@@ -241,7 +241,7 @@ export default function AdminPage() {
       ) : (
         <section className="panel stack">
           <p className="small muted" style={{ margin: 0 }}>
-            Enter each item once — how many there are, the reorder level and how many get used a month. From then on Circuit works out what is left,
+            Enter each item once — how many there are, the reorder level and how many get used a month. From then on Traction works out what is left,
             the day to reorder, and puts the reorder on the Work board by itself. Typing a new quantity counts as a count and resets the estimate.
           </p>
           {d.stock.length ? (

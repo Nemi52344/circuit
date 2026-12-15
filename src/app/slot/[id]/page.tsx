@@ -6,9 +6,10 @@ import { api, postJson, fileUrl, fmtDate } from "@/lib/api";
 import { Pill, Empty, ImageViewer, ViewableImage, useToast } from "@/components/ui";
 import type { ViewerItem } from "@/components/ui";
 import { type Slot, type Pillar, type NextStep, STAGE_LABELS, SLOT_PLATFORMS, FORMAT_LABEL, niceDate, relDay, pictureQuery } from "@/lib/slotui";
+import { QA_CHECKS, readQa, qaComplete, type QaKey } from "@/lib/qa";
 
 type Insp = { id: string; title: string; file_id: string | null; competitor: string; platform: string; notes: string; source_url: string };
-type Draft = { id: string; file_id: string; round: number; parent_id: string | null; status: string; model: string; created_at: string };
+type Draft = { id: string; file_id: string; round: number; parent_id: string | null; status: string; model: string; created_at: string; qa?: string | null };
 type Job = { id: string; status: string; round: number; model: string; error: string; creation_id: string | null; slide_id?: string | null };
 type Content = { id: string; platform: string; caption: string; meta: string; scheduled_at: string; post_id: string | null };
 type Post = { id: string; platform: string; scheduled_at: string; status: string; posted_url: string; caption: string };
@@ -19,6 +20,8 @@ type Detail = {
   research_job: ResearchJob | null; copy_job: ResearchJob | null; topics_job: { status: string } | null; poster_job?: string; next: NextStep;
   approvals: SignOff;
   slides: Slide[];
+  /* Words and picture are both done, so it is waiting on an approver. */
+  ready?: boolean;
   slides_job: { status: string; error: string; created_at: string } | null;
 };
 type SignItem = { id: string; approver_id: string; name: string; role: string; email: string; required: boolean; status: "pending" | "approved" | "changes"; comment: string; token: string; decided_at: string; stale: boolean };
@@ -31,16 +34,49 @@ const TEXT_SKIPS = [3, 4, 5, 6];
 const isOpen = (j?: { status: string } | null) => Boolean(j && (j.status === "queued" || j.status === "running"));
 const stale = (j?: ResearchJob | null) => Boolean(j && j.status === "queued" && Date.now() - new Date(j.created_at).getTime() > 5 * 60 * 1000);
 
+/* Who is doing the writing on this post.
+
+   The words on this page used to say ChatGPT everywhere, which was true while ChatGPT was the
+   only engine. With the agent team as a second one, a page that says "ChatGPT is researching"
+   while the Market Researcher is doing it sends whoever is waiting to look in the wrong place
+   when it stalls. So the page asks which engine is on and names the agent whose job it is.
+   Pictures are not part of this: those really are ChatGPT or Higgsfield, and still say so. */
+type WriteKind = "ideas" | "research" | "slides" | "postercopy" | "copy" | "any";
+const TEAM_WRITER: Record<WriteKind, string> = {
+  ideas: "the Content Strategist", research: "the Market Researcher", slides: "the Copywriter",
+  postercopy: "the Copywriter", copy: "the Social Media Manager", any: "the agent team",
+};
+let engineAsked: { at: number; value: Promise<string> } | null = null;
+function useWriter() {
+  const [engine, setEngine] = useState("chatgpt");
+  useEffect(() => {
+    if (!engineAsked || Date.now() - engineAsked.at > 30000) {
+      engineAsked = { at: Date.now(), value: api<{ engine?: string }>("/api/worker").then((w) => w.engine || "chatgpt").catch(() => "chatgpt") };
+    }
+    let live = true;
+    engineAsked.value.then((e) => { if (live) setEngine(e); });
+    return () => { live = false; };
+  }, []);
+  const team = engine === "agentteam";
+  const who = (kind: WriteKind) => (team ? TEAM_WRITER[kind] : "ChatGPT");
+  const Who = (kind: WriteKind) => { const w = who(kind); return w.charAt(0).toUpperCase() + w.slice(1); };
+  return { team, who, Who };
+}
+
 function ClaudeWaiting({ job, doing }: { job: ResearchJob | null; doing: string }) {
+  const w = useWriter();
+  const kind: WriteKind = /caption/.test(doing) ? "copy" : /topic/.test(doing) ? "ideas" : "research";
   if (stale(job)) {
     return (
       <div className="note bad">
-        <strong>ChatGPT hasn&apos;t picked this up yet</strong>
-        Check Settings: ChatGPT should say Signed in with Work automatically on. <a href="/settings" style={{ textDecoration: "underline" }}>Open Settings</a>
+        <strong>{w.Who(kind)} hasn&apos;t picked this up yet</strong>
+        {w.team
+          ? <>Check that the agent team&apos;s app is running. <a href="/agent-team" style={{ textDecoration: "underline" }}>Open Agent team</a></>
+          : <>Check Settings: ChatGPT should say Signed in with Work automatically on. <a href="/settings" style={{ textDecoration: "underline" }}>Open Settings</a></>}
       </div>
     );
   }
-  return <div className="note"><div className="progress" style={{ marginBottom: 8 }}><span /></div><strong>{job?.status === "running" ? `ChatGPT is ${doing}` : `Waiting for ChatGPT to start ${doing}`}</strong>Usually a couple of minutes. You can leave this page; it fills in by itself.</div>;
+  return <div className="note"><div className="progress" style={{ marginBottom: 8 }}><span /></div><strong>{job?.status === "running" ? `${w.Who(kind)} is ${doing}` : `Waiting for ${w.who(kind)} to start ${doing}`}</strong>{w.team ? "Usually five to fifteen minutes." : "Usually a couple of minutes."} You can leave this page; it fills in by itself.</div>;
 }
 
 export default function SlotPage() {
@@ -95,6 +131,8 @@ export default function SlotPage() {
         <p className="lede">{relDay(s.date)}{relDay(s.date) !== niceDate(s.date) ? `, ${niceDate(s.date)}` : ""} at {s.time} · {s.platforms.join(", ") || "No platform yet"}</p>
       </div>
 
+      <AutoStrip s={s} ready={d.ready} load={load} push={push} />
+
       <nav className="stepper" aria-label="Steps">
         {STAGE_LABELS.map((label, i) => {
           const n = i + 1;
@@ -116,7 +154,7 @@ export default function SlotPage() {
           {active === 3 ? (isText ? <Skipped next={() => goTo(7)} /> : <StageSamples d={d} load={load} next={() => goTo(4)} push={push} />) : null}
           {active === 4 ? (isText ? <Skipped next={() => goTo(7)} /> : <StageDraft d={d} load={load} next={() => goTo(5)} push={push} />) : null}
           {active === 5 ? (isText ? <Skipped next={() => goTo(7)} /> : <StageRefine d={d} load={load} patch={patch} next={() => goTo(6)} push={push} />) : null}
-          {active === 6 ? (isText ? <Skipped next={() => goTo(7)} /> : <StageApprove d={d} patch={patch} next={() => goTo(7)} back={() => setActive(5)} push={push} />) : null}
+          {active === 6 ? (isText ? <Skipped next={() => goTo(7)} /> : <StageApprove d={d} load={load} patch={patch} next={() => goTo(7)} back={() => setActive(5)} push={push} />) : null}
           {active === 7 ? <StageContent d={d} load={load} next={() => goTo(8)} push={push} /> : null}
           {active === 8 ? <StageSchedule d={d} load={load} push={push} onDone={() => router.refresh()} /> : null}
         </div>
@@ -126,7 +164,32 @@ export default function SlotPage() {
   );
 }
 
+/* Every step below can be done by hand. This does them all, up to the approval. */
+function AutoStrip({ s, ready, load, push }: { s: Slot; ready?: boolean; load: () => Promise<void>; push: Push }) {
+  const [busy, setBusy] = useState(false);
+  if (!s.topic.trim() || s.status === "scheduled" || s.status === "posted") return null;
+  const auto = (s.research as Record<string, unknown> | undefined)?.auto as { on?: boolean; error?: string } | undefined;
+  const start = async () => {
+    setBusy(true);
+    try {
+      const r = await postJson<{ state: string; why: string }>("/api/approve", { slot_id: s.id, action: "prepare" });
+      push(r.state === "stuck" ? r.why : "Started. It goes to Approvals when it is done", r.state === "stuck" ? "bad" : "ok");
+      await load();
+    } catch (e) { push((e as Error).message, "bad"); } finally { setBusy(false); }
+  };
+  if (ready) return <div className="note ok">The words and pictures are done. <Link href="/approve">Approve it</Link></div>;
+  return auto?.on && !auto.error ? (
+    <div className="note ok">Traction is getting this post ready. <Link href="/approve">See it in Approvals</Link></div>
+  ) : (
+    <div className="actions">
+      <button className="btn primary" type="button" disabled={busy} onClick={start}>{busy ? "Starting…" : "Get it ready for me"}</button>
+      <span className="small muted">{auto?.error || "Does the remaining steps and brings it to you to approve. Or go step by step below."}</span>
+    </div>
+  );
+}
+
 function SlotAside({ d, active, go }: { d: Detail; active: number; go: (n: number) => void }) {
+  const w = useWriter();
   const s = d.slot;
   const r = s.research || {};
   const img = d.final?.file_id || d.drafts[d.drafts.length - 1]?.file_id;
@@ -134,7 +197,7 @@ function SlotAside({ d, active, go }: { d: Detail; active: number; go: (n: numbe
   return (
     <aside className="slot-aside">
       <div className={`next-card who-${n.who}`}>
-        <small>{n.who === "claude" ? (/draft/i.test(n.label) ? "Drafts are being created" : "ChatGPT is on it") : n.who === "team" ? "Waiting on your team" : n.who === "done" ? "All done" : "Your next step"}</small>
+        <small>{n.who === "claude" ? (/draft/i.test(n.label) ? "Drafts are being created" : `${w.Who("any")} is on it`) : n.who === "team" ? "Waiting on your team" : n.who === "done" ? "All done" : "Your next step"}</small>
         <strong>{n.label}</strong>
         {n.who !== "done" && active !== n.stage ? <button className="btn small primary" type="button" onClick={() => go(n.stage)}>Go to {STAGE_LABELS[n.stage - 1].toLowerCase()}</button> : null}
       </div>
@@ -167,6 +230,7 @@ function Skipped({ next }: { next: () => void }) {
 
 /* ---------- 1 · Topic ---------- */
 function StageTopic({ d, patch, load, next, push }: { d: Detail; patch: (b: Record<string, unknown>) => Promise<void>; load: () => Promise<void>; next: () => void; push: Push }) {
+  const w = useWriter();
   const s = d.slot;
   const r = (s.research || {}) as Record<string, unknown>;
   const claudeIdeas = (r.topic_ideas as { topic: string; why?: string; format?: string; hook?: string; conversation?: string; keywords?: string[] }[] | undefined) || [];
@@ -203,7 +267,7 @@ function StageTopic({ d, patch, load, next, push }: { d: Detail; patch: (b: Reco
   };
   const askChatGPT = async () => {
     await postJson("/api/slots/topics", { slot_id: s.id });
-    push("Asked ChatGPT for topic ideas", "ok");
+    push(`Asked ${w.who("ideas")} for topic ideas`, "ok");
     load();
   };
   const finalize = async () => {
@@ -261,7 +325,7 @@ function StageTopic({ d, patch, load, next, push }: { d: Detail; patch: (b: Reco
             {planIdeas.map((t) => <button key={t} type="button" className={`chip ${topic === t ? "on" : ""}`} onClick={() => setTopic(t)}>{t}</button>)}
           </div>
         ) : null}
-        {!isOpen(d.topics_job) ? <button className="btn small ghost" type="button" style={{ justifySelf: "start" }} onClick={askChatGPT}>{claudeIdeas.length ? "Ask ChatGPT for new ideas" : "Ask ChatGPT for ideas"}</button> : null}
+        {!isOpen(d.topics_job) ? <button className="btn small ghost" type="button" style={{ justifySelf: "start" }} onClick={askChatGPT}>{claudeIdeas.length ? `Ask ${w.who("ideas")} for new ideas` : `Ask ${w.who("ideas")} for ideas`}</button> : null}
       </div>
 
       <div className="field"><span>Platforms</span>
@@ -316,6 +380,7 @@ function Evidence({ title, summary, items, empty }: { title: string; summary?: s
 }
 
 function StageResearch({ d, patch, next, push }: { d: Detail; patch: (b: Record<string, unknown>) => Promise<void>; next: (format: string) => void; push: Push }) {
+  const w = useWriter();
   const s = d.slot;
   const r = (s.research || {}) as Record<string, unknown>;
   const signals = r.signals as Signals | undefined;
@@ -397,7 +462,7 @@ function StageResearch({ d, patch, next, push }: { d: Detail; patch: (b: Record<
                 );
               })}
             </div>
-            <div className="field"><span>Format {r.recommended_format ? <em>ChatGPT suggests {FORMAT_LABEL[r.recommended_format as string]}</em> : null}</span>
+            <div className="field"><span>Format {r.recommended_format ? <em>{w.Who("research")} suggests {FORMAT_LABEL[r.recommended_format as string]}</em> : null}</span>
               <div className="chips">{Object.entries(FORMAT_LABEL).map(([k, v]) => <button key={k} type="button" className={`chip ${format === k ? "on" : ""}`} onClick={() => setFormat(k)}>{v}</button>)}</div>
             </div>
             <details className="more">
@@ -409,7 +474,7 @@ function StageResearch({ d, patch, next, push }: { d: Detail; patch: (b: Record<
             </details>
             <div className="actions">
               <button className="btn primary big" type="button" disabled={busy || !angle} onClick={finalize}>{busy ? "Saving…" : format === "text" ? "Use this angle and write captions" : "Use this angle"}</button>
-              <span className="small muted">ChatGPT starts the captions as soon as you pick.</span>
+              <span className="small muted">{w.Who("copy")} starts the captions as soon as you pick.</span>
             </div>
           </>
         ) : null}
@@ -431,7 +496,7 @@ function StageResearch({ d, patch, next, push }: { d: Detail; patch: (b: Record<
 
       {analysed && (r.sources as { title: string; url: string }[] | undefined)?.length ? (
         <details className="panel more">
-          <summary>Sources ChatGPT used ›</summary>
+          <summary>Sources {w.who("research")} used ›</summary>
           <ul className="sig-list">{(r.sources as { title: string; url: string }[]).map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noreferrer">{x.title || x.url}</a></li>)}</ul>
         </details>
       ) : null}
@@ -562,6 +627,7 @@ function StageSamples({ d, load, next, push }: { d: Detail; load: () => Promise<
       </section>
 
       <LastYear slot={s} onAdded={() => { loadAll(); load(); }} push={push} />
+      <OccasionRefs slot={s} onAdded={() => { loadAll(); load(); }} push={push} />
 
       <section className="panel stack">
         <div className="panel-head"><h3>Pick from your saved inspiration</h3><Link className="btn small ghost" href="/inspiration" target="_blank">Open library ↗</Link></div>
@@ -644,7 +710,7 @@ function ProviderPicker({ value, onChange }: { value: "chatgpt" | "higgsfield"; 
   return (
     <div className="provider-pick">
       <button type="button" className={value === "chatgpt" ? "on" : ""} onClick={() => onChange("chatgpt")} aria-pressed={value === "chatgpt"}>
-        <strong>ChatGPT</strong><span>Your ChatGPT plan. Runs inside Circuit.</span>
+        <strong>ChatGPT</strong><span>Your ChatGPT plan. Runs inside Traction.</span>
       </button>
       <button type="button" className={value === "higgsfield" ? "on" : ""} onClick={() => onChange("higgsfield")} aria-pressed={value === "higgsfield"}>
         <strong>Higgsfield</strong><span>Credits. Choice of styles. Needs the Claude session.</span>
@@ -835,9 +901,36 @@ function StageRefine({ d, load, patch, next, push }: { d: Detail; load: () => Pr
 }
 
 /* ---------- 6 · Approve ---------- */
-function StageApprove({ d, patch, next, back, push }: { d: Detail; patch: (b: Record<string, unknown>) => Promise<void>; next: () => void; back: () => void; push: Push }) {
+function StageApprove({ d, load, patch, next, back, push }: { d: Detail; load: () => Promise<void>; patch: (b: Record<string, unknown>) => Promise<void>; next: () => void; back: () => void; push: Push }) {
   const [busy, setBusy] = useState(false);
   const final = d.final;
+
+  /* The four checks the approval is actually gated on.
+
+     This panel used to list four different things as plain text, with nothing to tick, and
+     the Approve button then failed with "Check it first:" naming the four real ones - which
+     were nowhere on the screen. The step could not be completed at all. These are those four,
+     as checkboxes, saved as they are ticked so the state survives a reload. */
+  const qa = useMemo(() => readQa(final?.qa), [final?.qa]);
+  const [saving, setSaving] = useState<QaKey | null>(null);
+  const ready = qaComplete(qa);
+
+  const tick = async (key: QaKey, on: boolean) => {
+    if (!final || saving) return;
+    setSaving(key);
+    try {
+      await postJson("/api/creations", { id: final.id, qa: { [key]: on } }, "PATCH");
+      /* Reload the post, not patch it. patch() sends a slot update, and a tick changes nothing
+         about the slot - so an empty one went out and the API quite rightly answered "Nothing
+         to update", which surfaced as an error toast on every single tick. */
+      await load();
+    } catch (e) {
+      push((e as Error).message, "bad");
+    } finally {
+      setSaving(null);
+    }
+  };
+
   const approve = async () => {
     if (!final) return;
     setBusy(true);
@@ -859,15 +952,36 @@ function StageApprove({ d, patch, next, back, push }: { d: Detail; patch: (b: Re
       <div className="approve-row">
         <ViewableImage item={{ id: final.id, src: fileUrl(final.file_id), title: "Final image", subtitle: fmtDate(final.created_at), tags: [{ label: final.status, tone: final.status === "approved" ? "ok" : "warn" }] }} eyebrow="Final image" alt="Final draft" />
         <div className="stack" style={{ gap: 12 }}>
-          <p>This exact image is what gets posted. Check the bike, the colours and that there&apos;s no stray text or logo.</p>
-          <ul className="checklist">
-            <li>The bike looks like the real Challenger</li>
-            <li>The colour matches</li>
-            <li>No competitor logo or text is left</li>
-            <li>There&apos;s room for the headline if the platform needs it</li>
+          <p>This exact image is what gets posted. Look at it properly, then tick each one — the approval is held until all four are ticked.</p>
+          <ul className="checklist qa-checks">
+            {QA_CHECKS.map((c) => (
+              <li key={c.key}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={qa[c.key] === true}
+                    disabled={saving !== null || final.status === "approved"}
+                    onChange={(e) => tick(c.key, e.target.checked)}
+                  />
+                  <span>
+                    <strong>{c.label}</strong>
+                    <em>{c.hint}</em>
+                  </span>
+                </label>
+              </li>
+            ))}
           </ul>
+          {!ready && final.status !== "approved" ? (
+            <p className="small muted" style={{ margin: 0 }}>
+              {QA_CHECKS.filter((c) => qa[c.key] !== true).length} still to check.
+            </p>
+          ) : null}
           <div className="actions">
-            <button className="btn primary big" type="button" disabled={busy} onClick={approve}>{busy ? "Approving…" : "Approve"}</button>
+            {/* held until all four are ticked, so the server's refusal is unreachable in
+                normal use rather than being the way you find out */}
+            <button className="btn primary big" type="button" disabled={busy || !ready} onClick={approve}>
+              {busy ? "Approving…" : ready ? "Approve" : "Tick all four to approve"}
+            </button>
             <button className="btn ghost" type="button" onClick={back}>Keep refining</button>
           </div>
         </div>
@@ -948,6 +1062,7 @@ async function designSlide(slide: Slide, index: number, total: number, brandName
 }
 
 function SlidesPanel({ d, load, push }: { d: Detail; load: () => Promise<void>; push: Push }) {
+  const w = useWriter();
   const s = d.slot;
   const slides = d.slides;
   const [brand, setBrand] = useState("BNC Motors");
@@ -963,7 +1078,7 @@ function SlidesPanel({ d, load, push }: { d: Detail; load: () => Promise<void>; 
     setBusy("plan");
     try {
       await postJson(`/api/slots/${s.id}/slides`, { action: "plan" });
-      push("ChatGPT is planning the slides", "ok");
+      push(`${w.Who("slides")} is planning the slides`, "ok");
       load();
     } catch (e) { push((e as Error).message, "bad"); } finally { setBusy(""); }
   };
@@ -1014,12 +1129,12 @@ function SlidesPanel({ d, load, push }: { d: Detail; load: () => Promise<void>; 
         <h3>Carousel slides</h3>
         <span className="actions">
           {slides.length ? <Pill tone={slides.every((x) => x.file_id) ? "ok" : "warn"}>{slides.filter((x) => x.file_id).length} of {slides.length} ready</Pill> : null}
-          <button className="btn small" type="button" disabled={Boolean(busy) || planning} onClick={plan}>{planning ? "Planning…" : slides.length ? "Plan again" : "Plan with ChatGPT"}</button>
+          <button className="btn small" type="button" disabled={Boolean(busy) || planning} onClick={plan}>{planning ? "Planning…" : slides.length ? "Plan again" : `Plan with ${w.who("slides")}`}</button>
           <button className="btn small ghost" type="button" onClick={add}>Add slide</button>
         </span>
       </div>
-      {planning ? <div className="note"><div className="progress" style={{ marginBottom: 8 }}><span /></div><strong>ChatGPT is planning the slides</strong>A hook, the middle slides and a call to action. About a minute.</div> : null}
-      {!slides.length && !planning ? <Empty title="No slides yet" hint="Plan them with ChatGPT from your angle, or add them by hand." /> : null}
+      {planning ? <div className="note"><div className="progress" style={{ marginBottom: 8 }}><span /></div><strong>{w.Who("slides")} is planning the slides</strong>A hook, the middle slides and a call to action. About a minute.</div> : null}
+      {!slides.length && !planning ? <Empty title="No slides yet" hint={`Plan them with ${w.who("slides")} from your angle, or add them by hand.`} /> : null}
 
       {slides.length ? (
         <div className="carousel">
@@ -1071,6 +1186,7 @@ type CopyDraft = { caption: string; hashtags: string; title: string; label?: str
 // ChatGPT sends several options per platform; older posts hold a single one
 const optionsOf = (v: CopyDraft | CopyDraft[] | undefined): CopyDraft[] => (Array.isArray(v) ? v : v ? [v] : []);
 function StageContent({ d, load, next, push }: { d: Detail; load: () => Promise<void>; next: () => void; push: Push }) {
+  const w = useWriter();
   const s = d.slot;
   const r = (s.research || {}) as Record<string, unknown>;
   const drafts = (r.copy_drafts as Record<string, CopyDraft | CopyDraft[]> | undefined) || {};
@@ -1084,7 +1200,7 @@ function StageContent({ d, load, next, push }: { d: Detail; load: () => Promise<
   const ask = useCallback(async (quiet = false) => {
     try {
       await postJson(`/api/slots/${s.id}/copy`, {});
-      if (!quiet) push("Asked ChatGPT to write the captions", "ok");
+      if (!quiet) push(`Asked ${w.who("copy")} to write the captions`, "ok");
       load();
     } catch (e) {
       if (!quiet) push((e as Error).message, "bad");
@@ -1116,11 +1232,11 @@ function StageContent({ d, load, next, push }: { d: Detail; load: () => Promise<
       <section className="panel stack" style={{ gap: 10 }}>
         <div className="panel-head" style={{ marginBottom: 0 }}>
           <h3>Captions</h3>
-          {!isOpen(d.copy_job) && r.angle ? <button className="btn small ghost" type="button" onClick={() => ask()}>{hasDrafts ? "Ask ChatGPT to rewrite" : "Ask ChatGPT to write them"}</button> : null}
+          {!isOpen(d.copy_job) && r.angle ? <button className="btn small ghost" type="button" onClick={() => ask()}>{hasDrafts ? `Ask ${w.who("copy")} to rewrite` : `Ask ${w.who("copy")} to write them`}</button> : null}
         </div>
         {isOpen(d.copy_job) ? <ClaudeWaiting job={d.copy_job} doing="writing the captions" /> : hasDrafts ? (
-          <p className="small muted" style={{ margin: 0 }}>ChatGPT wrote a few options for each platform. Pick one, check anything marked [check spec sheet], edit what you like, then save.</p>
-        ) : d.copy_job?.status === "failed" ? <div className="note bad"><strong>ChatGPT couldn&apos;t write the captions</strong>{d.copy_job.error}</div> : null}
+          <p className="small muted" style={{ margin: 0 }}>{w.Who("copy")} wrote a few options for each platform. Pick one, check anything marked [check spec sheet], edit what you like, then save.</p>
+        ) : d.copy_job?.status === "failed" ? <div className="note bad"><strong>{w.Who("copy")} couldn&apos;t write the captions</strong>{d.copy_job.error}</div> : null}
       </section>
       {s.format === "carousel" ? <SlidesPanel d={d} load={load} push={push} /> : null}
       {s.platforms.map((p) => <PlatformEditor key={p} platform={p} d={d} brand={brand} existing={d.content.find((c) => c.platform === p)} options={optionsOf(drafts[p])} register={(fn) => { savers.current[p] = fn; }} push={push} />)}
@@ -1136,6 +1252,7 @@ function StageContent({ d, load, next, push }: { d: Detail; load: () => Promise<
 
 const LIMITS: Record<string, number> = { Instagram: 2200, Facebook: 63206, LinkedIn: 3000, X: 280, Blog: 100000 };
 function PlatformEditor({ platform, d, brand, existing, options, register, push }: { platform: string; d: Detail; brand: Brand | null; existing?: Content; options: CopyDraft[]; register: (fn: () => Promise<boolean>) => void; push: Push }) {
+  const w = useWriter();
   const draft = options[0];
   const [pick, setPick] = useState(0);
   const s = d.slot;
@@ -1184,12 +1301,12 @@ function PlatformEditor({ platform, d, brand, existing, options, register, push 
     <section className="panel">
       <div className="panel-head">
         <h3>{platform}</h3>
-        <span className="actions">{existing && !dirty ? <Pill tone="ok">Saved</Pill> : draft && !existing ? <Pill>ChatGPT&apos;s draft</Pill> : dirty ? <Pill tone="warn">Not saved</Pill> : null}</span>
+        <span className="actions">{existing && !dirty ? <Pill tone="ok">Saved</Pill> : draft && !existing ? <Pill>{w.Who("copy")}&apos;s draft</Pill> : dirty ? <Pill tone="warn">Not saved</Pill> : null}</span>
       </div>
       <div className="editor-row">
         <div className="stack" style={{ gap: 12 }}>
           {options.length > 1 ? (
-            <div className="field"><span>ChatGPT&apos;s options <em>click one to use it</em></span>
+            <div className="field"><span>{w.Who("copy")}&apos;s options <em>click one to use it</em></span>
               <div className="chips">
                 {options.map((o, i) => (
                   <button key={i} type="button" className={`chip ${caption === o.caption ? "on" : ""}`} onClick={() => use(i)} title={o.caption.slice(0, 200)}>
@@ -1201,7 +1318,7 @@ function PlatformEditor({ platform, d, brand, existing, options, register, push 
           ) : null}
           {isBlog ? <label className="field"><span>Title</span><input className="input" value={title} onChange={(e) => edit(setTitle)(e.target.value)} /></label> : null}
           <label className="field"><span>{isBlog ? "Article" : "Caption"} <em>{caption.length}{limit < 10000 ? ` / ${limit}` : ""}</em></span>
-            <textarea className="textarea" rows={isBlog ? 12 : 7} value={caption} onChange={(e) => edit(setCaption)(e.target.value)} placeholder={`ChatGPT's ${platform} draft appears here, or write your own`} />
+            <textarea className="textarea" rows={isBlog ? 12 : 7} value={caption} onChange={(e) => edit(setCaption)(e.target.value)} placeholder={`${w.Who("copy")}'s ${platform} draft appears here, or write your own`} />
           </label>
           {!isBlog ? <label className="field"><span>Hashtags</span><input className="input" value={hashtags} onChange={(e) => edit(setHashtags)(e.target.value)} placeholder="#electricbike #BNCMotors" /></label> : null}
           {platform === "LinkedIn" || platform === "Facebook" ? <label className="field"><span>Link <em>optional</em></span><input className="input" value={link} onChange={(e) => edit(setLink)(e.target.value)} placeholder="https://bncmotors.in/…" /></label> : null}
@@ -1404,12 +1521,113 @@ function toLocal(iso: string) {
 /* ---------- what we posted this time last year ---------- */
 
 /* The best reference for a Children's Day post is usually last year's Children's Day post: on
-   brand by construction, with the engagement already known. Circuit has kept our own Instagram
+   brand by construction, with the engagement already known. Traction has kept our own Instagram
    posts and their pictures all along; they were simply never offered at the step where
    references are picked, so the only things on offer were competitors and stock photographs.
 
    Shown only when there is something to show - an account with no history last year gets no
    empty panel. */
+/* What the chosen competitors posted for this occasion in each of the last three years. */
+type OccPost = { id: string; title: string; competitor: string; source_url: string; file_id: string | null; posted_at: string; notes: string };
+type OccData = {
+  connected: boolean;
+  history: { at: string; running: boolean; saved: number; accounts: { competitor: string; looked: number; kept: number; oldest: string; error?: string }[] } | null;
+  competitors: { name: string; instagram: string }[];
+  occasions: { name: string; date: string; total: number; years: { year: number; date: string; posts: OccPost[] }[] }[];
+};
+
+function OccasionRefs({ slot, onAdded, push }: { slot: Slot; onAdded: () => void; push: Push }) {
+  const [data, setData] = useState<OccData | null>(null);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState("");
+  const load = useCallback(() => {
+    api<OccData>(`/api/slots/${slot.id}/occasion`).then(setData).catch(() => setData(null));
+  }, [slot.id]);
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    if (!data?.history?.running) return;
+    const t = setInterval(load, 10000);
+    return () => clearInterval(t);
+  }, [data?.history?.running, load]);
+
+  if (!data?.occasions.length) return null;
+
+  const collect = async () => {
+    setBusy("collect");
+    try { await postJson(`/api/slots/${slot.id}/occasion`, { action: "collect" }); push("Reading back through the competitors' Instagram. This takes a few minutes.", "ok"); load(); }
+    catch (e) { push((e as Error).message, "bad"); }
+    finally { setBusy(""); }
+  };
+  const add = async () => {
+    setBusy("add");
+    try {
+      const r = await postJson<{ added: number }>(`/api/slots/${slot.id}/occasion`, { action: "use", inspiration_ids: [...sel] });
+      push(`Added ${r.added} reference${r.added === 1 ? "" : "s"}`, "ok");
+      setSel(new Set());
+      onAdded();
+    } catch (e) { push((e as Error).message, "bad"); }
+    finally { setBusy(""); }
+  };
+  const toggle = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const noHandle = data.competitors.filter((c) => !c.instagram).length;
+
+  return (
+    <>
+      {data.occasions.map((o) => (
+        <section key={o.name} className="panel stack">
+          <div className="panel-head">
+            <h3>{o.name}: what competitors posted, year by year</h3>
+            {o.total ? <Pill tone="ok">{o.total} found</Pill> : <Pill>None saved yet</Pill>}
+          </div>
+          <p className="small muted" style={{ margin: 0 }}>
+            Only posts that went out around {o.name} and name it in the caption, from the competitors chosen for this brand.
+          </p>
+          {o.years.map((y) => (
+            <div key={y.year} className="stack" style={{ gap: 10 }}>
+              <strong className="small">{y.year}{y.date ? ` · ${niceDate(y.date)}` : ""} · {y.posts.length ? `${y.posts.length} post${y.posts.length === 1 ? "" : "s"}` : "nothing saved"}</strong>
+              {y.posts.length ? (
+                <div className="src-grid">
+                  {y.posts.map((p) => (
+                    <div key={p.id} className={`src-card ${sel.has(p.id) ? "on" : ""}`} onClick={() => toggle(p.id)}>
+                      <div className="pic"><img src={fileUrl(p.file_id)} alt="" loading="lazy" /></div>
+                      <span className="tick">{sel.has(p.id) ? "✓" : ""}</span>
+                      <span className="match-tag">{p.competitor}</span>
+                      <div className="meta">
+                        <strong>{p.title.slice(0, 70)}</strong>
+                        <span>{niceDate(p.posted_at.slice(0, 10))}</span>
+                        {p.source_url ? <span className="meta-links"><a href={p.source_url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Open on Instagram ↗</a></span> : null}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ))}
+          {!data.connected ? (
+            <p className="note warn small">Instagram is not connected for this brand, so competitors&rsquo; past posts cannot be read yet. Settings → Connections.</p>
+          ) : data.history?.running ? (
+            <p className="note small">Reading back through the competitors&rsquo; Instagram now…</p>
+          ) : data.history ? (
+            <p className="small muted" style={{ margin: 0 }}>
+              Last read {niceDate(data.history.at.slice(0, 10))}: {data.history.accounts.map((a) => a.error ? `${a.competitor} could not be read` : `${a.competitor} back to ${a.oldest || "?"}`).join(" · ")}
+              {noHandle ? ` · ${noHandle} competitor${noHandle === 1 ? " has" : "s have"} no Instagram name` : ""}
+            </p>
+          ) : null}
+          <div className="actions">
+            {data.competitors.slice(0, 4).map((c) => (
+              <a key={c.name} className="btn ghost small" target="_blank" rel="noreferrer" href={`https://www.pinterest.com/search/pins/?q=${encodeURIComponent(`${c.name} ${o.name}`)}`}>Pinterest: {c.name} ↗</a>
+            ))}
+            {data.connected ? <button className="btn ghost" type="button" disabled={busy === "collect" || data.history?.running} onClick={collect}>{data.history ? "Read again" : "Collect the last 3 years"}</button> : null}
+            <button className="btn primary" type="button" disabled={!sel.size || busy === "add"} onClick={add}>
+              {busy === "add" ? "Adding…" : sel.size ? `Use ${sel.size} as reference${sel.size === 1 ? "" : "s"}` : "Pick posts above"}
+            </button>
+          </div>
+        </section>
+      ))}
+    </>
+  );
+}
+
 type LastYearPost = {
   id: string; posted_at: string; caption: string; file_id: string | null; likes: number;
   comments: number; permalink: string; type: string; days_from_anniversary: number;
@@ -1609,6 +1827,7 @@ function FreeImageSearch({ slot, terms, onAdded, push }: { slot: Slot; terms: st
 type PosterLine = { line: string; sub?: string; style?: string; note?: string };
 
 function PosterCopy({ d, load, push }: { d: Detail; load: () => Promise<void>; push: Push }) {
+  const w = useWriter();
   const r = (d.slot.research || {}) as Record<string, unknown>;
   const lines = (r.poster_copy as PosterLine[] | undefined) || [];
   const open = d.poster_job === "queued" || d.poster_job === "running";
@@ -1619,7 +1838,7 @@ function PosterCopy({ d, load, push }: { d: Detail; load: () => Promise<void>; p
     setBusy(true);
     try {
       await postJson(`/api/slots/${d.slot.id}/postercopy`, {});
-      push("ChatGPT is writing the picture text. About a minute.", "ok");
+      push(`${w.Who("postercopy")} is writing the picture text. ${w.team ? "A few minutes." : "About a minute."}`, "ok");
       await load();
     } catch (e) {
       push((e as Error).message, "bad");
@@ -1667,7 +1886,7 @@ function PosterCopy({ d, load, push }: { d: Detail; load: () => Promise<void>; p
 }
 
 /* A picture that keeps trying: the sized thumbnail, then the library's own thumbnail, then the
-   full file, and finally through Circuit itself for libraries that refuse to be shown elsewhere.
+   full file, and finally through Traction itself for libraries that refuse to be shown elsewhere.
    Openverse in particular answers 424 for some thumbnails, which used to leave gaps in the grid. */
 function ProxyImg({ src, fallbacks = [], alt }: { src: string; fallbacks?: string[]; alt: string }) {
   const chain = useMemo(() => {
@@ -1721,7 +1940,7 @@ function SendToChannels({ d, push }: { d: Detail; push: Push }) {
 
       {!st.connected ? (
         <p className="small muted" style={{ margin: 0 }}>
-          Connect Postiz in <Link href="/settings" style={{ textDecoration: "underline" }}>Settings</Link> and Circuit can hand the approved picture and each caption straight to Instagram, Facebook and LinkedIn. Until then, post by hand and paste the link above.
+          Connect Postiz in <Link href="/settings" style={{ textDecoration: "underline" }}>Settings</Link> and Traction can hand the approved picture and each caption straight to Instagram, Facebook and LinkedIn. Until then, post by hand and paste the link above.
         </p>
       ) : (
         <>

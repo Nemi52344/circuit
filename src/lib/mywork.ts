@@ -1,9 +1,9 @@
 import { getDb, getSetting, setSetting } from "@/lib/db";
 import { crawlSite, getSiteCrawl, type SiteCrawl } from "@/lib/brandsite";
 
-/* Jobs that belong to the actual work, rather than to Circuit's housekeeping.
+/* Jobs that belong to the actual work, rather than to Traction's housekeeping.
 
-   The routines Circuit shipped with look after Circuit: back up, read competitors, sweep the
+   The routines Traction shipped with look after Traction: back up, read competitors, sweep the
    intel. These two look after the work itself — is the website still saying the right thing,
    and what is due to go out — so a workflow can be about a real job rather than about the app. */
 
@@ -49,7 +49,7 @@ export async function checkWebsite(): Promise<{ url: string; pages: number; chan
 
 export type Due = { id: string; platform: string; when: string; caption: string; slot_id: string | null; late: boolean };
 
-/* What is meant to go out and has not. Posting is a person's job — Circuit's part is making
+/* What is meant to go out and has not. Posting is a person's job — Traction's part is making
    sure nothing is quietly missed. */
 export function postsDue(withinDays = 2): { due: Due[]; late: number } {
   const db = getDb();

@@ -5,9 +5,10 @@ import { getMetaToken, callMeta } from "@/lib/meta";
 import { lastIgSync } from "@/lib/igsync";
 import { lastBackup } from "@/lib/backup";
 import { mirrorSettings } from "@/lib/mirror";
+import { graphSettings } from "@/lib/graphmail";
 import { startWorker, kickWorker, workerState } from "@/lib/worker";
 
-/* What is working and what has quietly stopped. Circuit runs jobs in the background, so a
+/* What is working and what has quietly stopped. Traction runs jobs in the background, so a
    dead token or a signed-out ChatGPT looks exactly like "nothing to do" unless something
    checks and says so. Every check answers in plain words and points at the fix. */
 
@@ -117,6 +118,26 @@ function onlineCheck(): Check {
   return { key: "online", label: "Online backup", state: "ok", detail: `Up to date · sent ${ago(m.last.at)}.` };
 }
 
+/* Whether the morning briefing has anywhere to go.
+
+   This used to be visible only as the background worker turning red once a day: "Last pass
+   failed: Email it: No Zapier hook saved yet". That reads as something breaking, which sent
+   you looking at the worker — where there was nothing wrong. The briefing was being built
+   correctly every morning and filed under Intel; it simply had nowhere to be sent. So the
+   routine no longer counts this as a failure, and the fact lives here instead, where the
+   other things-not-set-up already are. */
+function emailCheck(): Check {
+  const hook = getSetting("mail_hook") || "";
+  const to = getSetting("mail_to") || "";
+  const fix = { label: "Set up email", href: "/settings?tab=connections" };
+  /* The same test the routine itself makes, so the two cannot disagree about whether email
+     works — Microsoft first, the hook as the fallback. */
+  if (graphSettings().ready) return { key: "email", label: "Email", state: "ok", detail: "Sending through Microsoft." };
+  if (!hook) return { key: "email", label: "Email", state: "warn", detail: "Not set up, so the morning briefing is filed but never sent.", fix };
+  if (!to) return { key: "email", label: "Email", state: "warn", detail: "No address saved, so the morning briefing has nowhere to go.", fix };
+  return { key: "email", label: "Email", state: "ok", detail: "Sending through the Zapier hook." };
+}
+
 function setupCheck(): Check[] {
   const db = getDb();
   const products = (db.prepare("SELECT COUNT(*) n FROM products").get() as { n: number }).n;
@@ -146,7 +167,7 @@ function diskCheck(pictureBytes: number): Check {
 
 export async function healthReport(): Promise<Health> {
   const [chatgpt, meta] = await Promise.all([chatgptCheck(), metaCheck()]);
-  const checks = [chatgpt, meta, syncCheck(), workerCheck(), jobsCheck(), backupCheck(), onlineCheck(), ...setupCheck()];
+  const checks = [chatgpt, meta, syncCheck(), workerCheck(), jobsCheck(), backupCheck(), onlineCheck(), emailCheck(), ...setupCheck()];
   return {
     checked_at: new Date().toISOString(),
     checks,

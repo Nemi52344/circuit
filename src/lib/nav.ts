@@ -9,31 +9,50 @@ import type { Can } from "@/lib/roles";
    does every day, and nothing else. A page whose `main` grant they lack, or that is marked
    `more`, still exists for them: it sits folded under More at the bottom, one click away,
    instead of crowding out the work. */
-export type NavGroup = "Today" | "Content" | "Know" | "Run";
+export type NavGroup = "Work" | "Marketing" | "Business" | "Automation" | "Management" | "Investor relations";
 export type NavItem = { href: string; label: string; group: NavGroup; icon: string; needs?: Can; main?: Can; more?: boolean };
+/* Six groups, in the order the day runs: the work itself, the marketing that is made, what the
+   business knows, what runs by itself, the management records, and investor relations. */
 export const NAV: NavItem[] = [
-  { href: "/home", label: "Home", group: "Today", icon: "grid" },
-  { href: "/work", label: "Work", group: "Today", icon: "bars" },
-  /* Comments on other people's posts, as a daily habit — out from under More. */
-  { href: "/engage", label: "Engager", group: "Today", icon: "speech" },
-  { href: "/", label: "Calendar", group: "Content", icon: "calendar" },
-  { href: "/content", label: "Content status", group: "Content", icon: "stamp" },
-  { href: "/studio", label: "Studio", group: "Content", icon: "frame" },
-  { href: "/library", label: "Library", group: "Content", icon: "box" },
-  { href: "/intel", label: "Daily intel", group: "Know", icon: "doc" },
-  { href: "/learning", label: "Learning", group: "Know", icon: "cap" },
-  { href: "/reports", label: "Reports", group: "Know", icon: "chart", main: "manage" },
-  /* Running the team, three pages with tabs: the money (costs, the P&L, bills and stock), what
-     runs by itself (health, routines), and the settings. The team itself — who does what, who
-     can sign in — lives on the Work page, where the work is given out. */
-  { href: "/money", label: "Money", group: "Run", icon: "rupee", needs: "manage" },
-  { href: "/automation", label: "Automation", group: "Run", icon: "flow", needs: "manage" },
-  { href: "/settings", label: "Settings", group: "Run", icon: "gear", needs: "manage" },
-  /* Kept, working, and rarely the reason anybody opens Circuit. */
-  { href: "/slots", label: "All posts", group: "Content", icon: "wall", more: true },
-  { href: "/listening", label: "Listening", group: "Know", icon: "ear", more: true },
-  { href: "/knowledge", label: "What we know", group: "Know", icon: "bulb", more: true },
-  { href: "/build", label: "What to build", group: "Run", icon: "hammer", needs: "manage", more: true },
+  { href: "/home", label: "Home", group: "Work", icon: "grid" },
+  { href: "/work", label: "Work", group: "Work", icon: "bars" },
+  /* Who is in the company, who answers to whom, and who does each step of the work. */
+  { href: "/company", label: "Company", group: "Work", icon: "org", needs: "manage" },
+
+  { href: "/", label: "Calendar", group: "Marketing", icon: "calendar" },
+  /* One thing to do: look, approve, publish. Made for a phone. */
+  { href: "/approve", label: "Approvals", group: "Marketing", icon: "stamp" },
+  { href: "/content", label: "Content status", group: "Marketing", icon: "kanban" },
+  { href: "/studio", label: "Studio", group: "Marketing", icon: "frame" },
+  { href: "/library", label: "Library", group: "Marketing", icon: "box" },
+  /* Comments on other people's posts, as a daily habit. */
+  { href: "/engage", label: "Engager", group: "Marketing", icon: "speech" },
+
+  { href: "/intel", label: "Daily intel", group: "Business", icon: "doc" },
+  { href: "/reports", label: "Reports", group: "Business", icon: "chart", main: "manage" },
+  { href: "/learning", label: "Learning", group: "Business", icon: "cap" },
+
+  /* What runs by itself (health, routines, what is waiting on a person, alerts), the AI team —
+     which lives in its own app on this computer — and the settings. */
+  { href: "/automation", label: "Automation", group: "Automation", icon: "flow", needs: "manage" },
+  { href: "/agent-team", label: "Agent team", group: "Automation", icon: "people", needs: "manage" },
+  { href: "/settings", label: "Settings", group: "Automation", icon: "gear", needs: "manage" },
+
+  /* The management records: money out and in, and sales. The address of Opex is still
+     /money, so old links keep working. */
+  { href: "/money", label: "Opex", group: "Management", icon: "rupee", needs: "manage" },
+  { href: "/sales", label: "Sales", group: "Management", icon: "tag", needs: "manage" },
+
+  /* Press releases, investors, filings. */
+  { href: "/ir", label: "PR & IR", group: "Investor relations", icon: "handshake", needs: "manage" },
+
+  /* Kept, working, and rarely the reason anybody opens Traction. */
+  /* Adding a brand: who it is, its samples, its competitors, then the agents fill its calendar. */
+  { href: "/onboarding", label: "New brand", group: "Automation", icon: "bulb", needs: "manage", more: true },
+  { href: "/slots", label: "All posts", group: "Marketing", icon: "wall", more: true },
+  { href: "/listening", label: "Listening", group: "Marketing", icon: "ear", more: true },
+  { href: "/knowledge", label: "What we know", group: "Business", icon: "bulb", more: true },
+  { href: "/build", label: "What to build", group: "Automation", icon: "hammer", needs: "manage", more: true },
 ];
 
 /* What one person's menu holds: the short list, and what folds under More. */

@@ -7,7 +7,7 @@ import { toFlow, emptyFlow, addNode, removeNode, orphans, type Flow, type FlowNo
 
 /* Routines drawn rather than listed.
 
-   A workflow is nodes and the lines between them: Circuit's own jobs, the agents you wrote, the
+   A workflow is nodes and the lines between them: Traction's own jobs, the agents you wrote, the
    steps only a person can do, and branches that ask one question and send the run one way or the
    other. Dragging moves a node, the dot under a node starts a line, the dot on top of another
    finishes it, and clicking a line removes it.

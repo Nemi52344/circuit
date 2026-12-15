@@ -20,7 +20,7 @@ import type { Task } from "@/lib/books";
 
 type DoorState = { key: string; kind: "run" | "open" | "yours"; label: string; what: string; href?: string; ready: boolean; line: string };
 type Member = { id: string; name: string; login: boolean; kinds: string[] };
-type Data = { tasks: Task[]; statuses: string[]; areas: string[]; programme_size: number; doors: Record<string, DoorState>; team: Member[]; kinds: { key: string; label: string }[] };
+type Data = { teams?: { plan: string; read_at: string; total: number } | null; tasks: Task[]; statuses: string[]; areas: string[]; programme_size: number; doors: Record<string, DoorState>; team: Member[]; kinds: { key: string; label: string }[] };
 
 const DAY = 86400000;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -32,7 +32,17 @@ const STATUS = [
   { key: "blocked", label: "Stuck" },
   { key: "done", label: "Done" },
 ];
-const VIEWS = [{ key: "people", label: "People" }, { key: "board", label: "Board" }, { key: "timeline", label: "Timeline" }];
+/* The Tracker's columns are the ones on the team's Teams board, in the same order. */
+const STAGES = [
+  { key: "backlog", label: "Backlog" },
+  { key: "planning", label: "Planning" },
+  { key: "executing", label: "Executing" },
+  { key: "monitoring", label: "Monitoring / controlling" },
+  { key: "closing", label: "Closing" },
+];
+/* A card nobody has placed goes where its status says it is. */
+const stageOf = (t: Task) => t.stage || (t.status === "done" ? "closing" : t.status === "blocked" ? "monitoring" : t.status === "doing" ? "executing" : t.assignee_id ? "planning" : "backlog");
+const VIEWS = [{ key: "people", label: "People" }, { key: "tracker", label: "Tracker" }, { key: "board", label: "Board" }, { key: "timeline", label: "Timeline" }];
 const KIND_HUE: Record<string, number> = { poster: 330, video: 265, photo: 200, print: 25, event: 45, website: 160, ads: 0, vendor: 95, reply: 185, deck: 245, report: 220, social_post: 290, other: 0 };
 const ANY = "*";
 
@@ -118,7 +128,7 @@ export default function WorkPage() {
     patchLocal(t.id, { assignee_id: to, owner: who?.name || "" });
     try {
       await postJson("/api/inbox", { action: "assign", task_id: t.id, to }, "PATCH");
-      push(to ? `Given to ${who?.name} — Circuit will remember who does this kind of work` : "Taken off — nobody has it now", "ok");
+      push(to ? `Given to ${who?.name} — Traction will remember who does this kind of work` : "Taken off — nobody has it now", "ok");
     } catch (e) { push((e as Error).message, "bad"); }
     load();
   };
@@ -151,15 +161,15 @@ export default function WorkPage() {
     const needle = q.trim().toLowerCase();
     return tasks.filter((t) =>
       (whose === "all" || isMine(t))
-      && (showDone || t.status !== "done" || justDone.includes(t.id) || (scope === "all" && mode === "board"))
-      && (scope === "all" || (scope === "today" && t.status !== "done" && t.end_date <= today) || (scope === "late" && t.status !== "done" && t.end_date < today) || (scope === "doing" && t.status === "doing"))
+      && (showDone || t.status !== "done" || justDone.includes(t.id) || (scope === "all" && (mode === "board" || mode === "tracker")))
+      && (scope === "all" || (scope === "today" && t.status !== "done" && t.end_date === today) || (scope === "late" && t.status !== "done" && t.end_date < today) || (scope === "doing" && t.status === "doing"))
       && (!needle || `${t.title} ${t.notes} ${t.owner}`.toLowerCase().includes(needle)),
     ).sort(order(today));
   }, [tasks, whose, isMine, showDone, scope, q, today, mode, justDone]);
 
   const open = tasks.filter((t) => t.status !== "done" && (whose === "all" || isMine(t)));
   const counts = {
-    today: open.filter((t) => t.end_date <= today).length,
+    today: open.filter((t) => t.end_date === today).length,
     late: open.filter((t) => t.end_date < today).length,
     doing: open.filter((t) => t.status === "doing").length,
     done: tasks.filter((t) => t.status === "done" && (whose === "all" || isMine(t)) && t.updated_at.slice(0, 10) >= plus(-7)).length,
@@ -185,7 +195,7 @@ export default function WorkPage() {
     return () => window.removeEventListener("keydown", esc);
   }, []);
 
-  const card = (t: Task, opts: { showWho?: boolean } = {}) => {
+  const card = (t: Task, opts: { showWho?: boolean; bar?: boolean } = {}) => {
     const dl = due(t, today);
     const door = t.door ? d?.doors[t.door] : undefined;
     return (
@@ -203,10 +213,12 @@ export default function WorkPage() {
             <span className="wk-kind" style={{ ["--h" as string]: KIND_HUE[t.kind || guessKind(t.title)] ?? 0 }}>{kindLabel(t.kind || guessKind(t.title))}</span>
             <span className={`wk-due ${dl.tone}`}>{dl.text}</span>
             {t.priority === "high" && t.status !== "done" ? <span className="wk-flag urgent">Urgent</span> : null}
+            {t.plan_key?.startsWith("teams:") ? <span className="wk-flag teams" title="This card comes from the Teams board">Teams</span> : null}
             {t.status === "doing" ? <span className="wk-flag doing">Doing</span> : null}
             {t.status === "blocked" ? <span className="wk-flag stuck">Stuck</span> : null}
-            {door?.kind === "run" && t.status !== "done" ? <span className="wk-flag auto" title={door.what}>Circuit can do this</span> : null}
+            {door?.kind === "run" && t.status !== "done" ? <span className="wk-flag auto" title={door.what}>Traction can do this</span> : null}
           </div>
+          {opts.bar ? <div className="wk-bar" title={`${t.progress}% done`}><i style={{ width: `${t.progress}%` }} /><span>{t.progress}%</span></div> : null}
         </div>
         {opts.showWho ? <span title={t.owner || "Nobody yet"}><Avatar name={t.owner || "?"} size={24} /></span> : null}
       </div>
@@ -234,7 +246,7 @@ export default function WorkPage() {
         <div>
           <h1>Work</h1>
           <p className="lede" style={{ margin: 0 }}>
-            {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} · {counts.today ? `${counts.today} due today or before` : "nothing due today"}{counts.late ? ` · ${counts.late} late` : ""}
+            {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} · {counts.today ? `${counts.today} due today` : "nothing due today"}{counts.late ? ` · ${counts.late} late` : ""}
           </p>
         </div>
         <div className="wk-head-right">
@@ -256,6 +268,8 @@ export default function WorkPage() {
 
       {incoming.d ? <IncomingStrip d={incoming.d} manager={manager} onRetry={(id) => incoming.patch({ action: "retry", id }, "Trying again")} onChanged={load} /> : null}
 
+      {d.teams ? <p className="wk-teams">Also showing the Teams board “{d.teams.plan}” — {d.teams.total} cards, read {new Date(d.teams.read_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}. Change those cards in Teams; Traction follows the board.</p> : null}
+
       <div className="wk-stats">
         {([["today", "Due today", counts.today], ["late", "Late", counts.late], ["doing", "Doing now", counts.doing]] as const).map(([k, label, n]) => (
           <button key={k} type="button" className={`wk-stat ${scope === k ? "on" : ""} ${k === "late" && n ? "warn" : ""}`} aria-pressed={scope === k} onClick={() => setScope(scope === k ? "all" : k)}>
@@ -271,7 +285,7 @@ export default function WorkPage() {
           <button type="button" className={whose === "all" ? "on" : ""} onClick={() => setWhose("all")}>Everyone</button>
         </div>
         <input className="input wk-search" placeholder="Search work…" aria-label="Search work" value={q} onChange={(e) => setQ(e.target.value)} />
-        {mode !== "board" ? <label className="wk-toggle"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Show done</label> : null}
+        {mode !== "board" && mode !== "tracker" ? <label className="wk-toggle"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Show done</label> : null}
         {mode === "timeline" ? (
           <select className="input" aria-label="How far ahead to show" value={range} onChange={(e) => setRange(e.target.value)} style={{ minHeight: 34, width: "auto" }}>
             {RANGES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
@@ -292,7 +306,10 @@ export default function WorkPage() {
                   {l.id ? <Avatar name={l.name} /> : <span className="wk-avatar none" aria-hidden="true">?</span>}
                   <div className="wk-lane-who">
                     <strong>{l.name}{l.id === me?.id ? " (you)" : ""}</strong>
-                    <span>{l.id === "" ? "Drag a card onto a person" : l.kinds.includes(ANY) ? `Everything else${l.kinds.length > 1 ? ` + ${l.kinds.filter((k) => k !== ANY).map(kindLabel).join(", ")}` : ""}` : l.kinds.length ? l.kinds.map(kindLabel).join(", ") : "Any work"}{!l.login ? " · no login yet" : ""}</span>
+                    {/* "Drag a card onto a person" is not advice when there is nobody to drag
+                        onto. With no team set up, every task lands here however well ChatGPT
+                        reads it, and the board said nothing about why. */}
+                    <span>{l.id === "" ? (team.length ? "Drag a card onto a person" : "Nobody takes work yet — add your team to have work given out") : l.kinds.includes(ANY) ? `Everything else${l.kinds.length > 1 ? ` + ${l.kinds.filter((k) => k !== ANY).map(kindLabel).join(", ")}` : ""}` : l.kinds.length ? l.kinds.map(kindLabel).join(", ") : "Any work"}{!l.login ? " · no login yet" : ""}</span>
                   </div>
                   <span className="wk-count" title={`${openN} open`}>{openN}</span>
                 </header>
@@ -300,6 +317,26 @@ export default function WorkPage() {
                 <div className="wk-lane-body">
                   {l.tasks.length ? l.tasks.map((t) => card(t)) : <p className="wk-empty">{scope === "all" && !q ? "Nothing on. Drag work here, or add some above." : "Nothing here for this filter."}</p>}
                 </div>
+              </section>
+            );
+          })}
+        </div>
+      ) : mode === "tracker" ? (
+        <div className="wk-tracker">
+          {STAGES.map((s) => {
+            const col = shown.filter((t) => stageOf(t) === s.key);
+            const avg = col.length ? Math.round(col.reduce((n, t) => n + (t.progress || 0), 0) / col.length) : 0;
+            return (
+              <section key={s.key} className={`wk-col ${over === `stage:${s.key}` ? "is-over" : ""}`} aria-label={s.label}
+                {...dropZone(`stage:${s.key}`, (t) => {
+                  if (stageOf(t) === s.key) return;
+                  if (t.plan_key?.startsWith("teams:")) return push("That card lives on the Teams board — move it there and Traction follows", "bad");
+                  const status = t.status === "done" ? {} : s.key === "executing" ? { status: "doing" } : s.key === "backlog" || s.key === "planning" ? { status: "planned" } : {};
+                  save(t.id, { stage: s.key, ...status }, `Moved to ${s.label}`);
+                })}>
+                <header className="wk-col-head"><span className={`wk-dot g-${s.key}`} />{s.label}<span className="wk-count">{col.length}</span></header>
+                {col.length ? <div className="wk-progress" title={`${avg}% done on average`}><i style={{ width: `${avg}%` }} /></div> : null}
+                <div className="wk-lane-body">{col.length ? col.map((t) => card(t, { showWho: true, bar: true })) : <p className="wk-empty">Drop work here</p>}</div>
               </section>
             );
           })}
@@ -404,7 +441,7 @@ function QuickAdd({ team, me, kindLabel, onAdded, onMessage, push }: { team: Mem
         <span className="wk-add-plus" aria-hidden="true">+</span>
         <textarea ref={box} rows={mode === "message" && text ? rowsFor : Math.min(Math.max(lines.length, 1), 6)} value={text} onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (mode === "tasks" && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); add(); } }}
-          placeholder={mode === "tasks" ? "Add work — type a task, or paste a list (one per line)" : "Paste a WhatsApp, an email or meeting notes as it is — Circuit finds the tasks in it"}
+          placeholder={mode === "tasks" ? "Add work — type a task, or paste a list (one per line)" : "Paste a WhatsApp, an email or meeting notes as it is — Traction finds the tasks in it"}
           aria-label="Add work" />
       </div>
       {text && mode === "message" ? (
@@ -430,7 +467,7 @@ function QuickAdd({ team, me, kindLabel, onAdded, onMessage, push }: { team: Mem
           <div className="wk-add-row">
             <label className="wk-add-field"><span>Give to</span>
               <select className="input" value={who} onChange={(e) => setWho(e.target.value)}>
-                <option value="auto">Circuit decides</option>
+                <option value="auto">Traction decides</option>
                 {team.map((m) => <option key={m.id} value={m.id}>{m.name}{m.id === me ? " (me)" : ""}</option>)}
               </select>
             </label>
@@ -505,7 +542,7 @@ function Drawer({ t, team, kinds, manager, door, running, today, onClose, onSave
 
         {door ? (
           <div className="note stack" style={{ gap: 8 }}>
-            <div><strong className="small">{door.kind === "run" ? "Circuit can do this" : "Where this is done"}</strong><div className="small muted">{door.what}</div></div>
+            <div><strong className="small">{door.kind === "run" ? "Traction can do this" : "Where this is done"}</strong><div className="small muted">{door.what}</div></div>
             <div className="small">{door.ready ? door.line : <span className="bad-text">{door.line}</span>}</div>
             <div className="actions">
               {door.kind === "run"
@@ -564,8 +601,8 @@ function MoreMenu({ size, onDone, push }: { size: number; onDone: () => void; pu
     <details className="wk-menu">
       <summary className="tb-btn" aria-label="More ways to fill the board">⋯</summary>
       <div className="wk-menu-pop">
-        <button type="button" disabled={busy} onClick={fill}><strong>Fill from what&apos;s happening</strong><span>The calendar&apos;s posts and what Circuit has flagged</span></button>
-        <button type="button" disabled={busy} onClick={programme}><strong>Add the standard list</strong><span>The marketing work Circuit can help with</span></button>
+        <button type="button" disabled={busy} onClick={fill}><strong>Fill from what&apos;s happening</strong><span>The calendar&apos;s posts and what Traction has flagged</span></button>
+        <button type="button" disabled={busy} onClick={programme}><strong>Add the standard list</strong><span>The marketing work Traction can help with</span></button>
       </div>
     </details>
   );

@@ -4,7 +4,7 @@ import { activeIn, monthsBack, thisMonth } from "@/lib/money";
 
 /* The books: what the company owes, holds, pays and earns.
 
-   Circuit is not an accounting system and should not act like one. It holds the handful of
+   Traction is not an accounting system and should not act like one. It holds the handful of
    numbers a marketing lead actually needs in front of them — the bills sitting unpaid, what is
    on the shelf, what the month costs to run — and it never invents any of them.
 
@@ -20,7 +20,12 @@ export type Task = {
      a board that refuses work without an estimate is a board people stop using, and a task
      written before these existed has neither. */
   estimate_minutes?: number; spent_minutes?: number;
-  /* What Circuit can do about this piece of work — see lib/doors.ts. */
+  /* The content plan's own name for this row, so it still knows the task after the title has
+     been rewritten. Empty on anything the plan did not make. */
+  plan_key?: string;
+  /* Its column on the Tracker (TASK_STAGES); empty until somebody, or the Teams board, places it. */
+  stage?: string;
+  /* What Traction can do about this piece of work — see lib/doors.ts. */
   door?: string;
   /* Whether a person has to do this or the app could. Blank until somebody says — guessing
      would turn the automation figure into a fiction. */
@@ -31,7 +36,7 @@ export type Task = {
 };
 
 /* Who could do a piece of work. "person" means it needs judgement, a relationship or a pair
-   of hands; "app" means Circuit could take it over and has not yet. */
+   of hands; "app" means Traction could take it over and has not yet. */
 export const DOABLE_BY = ["", "person", "app"] as const;
 export type Bill = {
   id: string; vendor: string; number: string; bill_date: string; due_date: string;
@@ -62,6 +67,7 @@ export type Subscription = {
 export type PnlRow = { month: string; revenue: number; cogs: number; other_in: number; other_out: number; notes: string; updated_at: string };
 
 export const TASK_STATUS = ["planned", "doing", "blocked", "done"] as const;
+export const TASK_STAGES = ["backlog", "planning", "executing", "monitoring", "closing"] as const;
 export const TASK_AREAS = ["marketing", "product", "plant", "sales", "admin", "finance"] as const;
 export const BILL_STATUS = ["unpaid", "paid", "disputed"] as const;
 export const BILL_CATEGORIES = ["ai", "materials", "services", "marketing", "rent", "utilities", "logistics", "travel", "equipment", "other"] as const;
@@ -77,7 +83,7 @@ export function saveTask(t: Partial<Task> & { title?: string }): Task {
   const at = now();
   if (t.id) {
     const fields = ["title", "notes", "owner", "area", "start_date", "end_date", "status", "progress", "depends_on",
-                    "estimate_minutes", "spent_minutes", "doable_by", "door", "kind", "priority"] as const;
+                    "estimate_minutes", "spent_minutes", "doable_by", "door", "kind", "priority", "stage"] as const;
     const sets: string[] = [];
     const vals: unknown[] = [];
     for (const f of fields) if (t[f] !== undefined) { sets.push(`${f} = ?`); vals.push(t[f]); }
@@ -88,12 +94,22 @@ export function saveTask(t: Partial<Task> & { title?: string }): Task {
   }
   const id = newId();
   const start = t.start_date || at.slice(0, 10);
+  /* A new task with nobody on it waits for ChatGPT to read it and give it out (lib/triage.ts);
+     one that already has somebody does not, because that was a decision.
+
+     This belongs here rather than in the callers: the work board is filled from several places
+     — the Work box, a pasted message, the content plan, the programme — and only the first two
+     ever set an owner. The plan's tasks were landing straight in "Nobody yet" and staying
+     there, rebuilt under the same titles on every worker pass, which is most of what was
+     sitting in that column. The column default is 1 so that months of existing history are not
+     sent through ChatGPT; it is new work that needs reading, and new work comes through here. */
+  const waiting = t.owner ? 1 : 0;
   db.prepare(`INSERT INTO tasks (id, title, notes, owner, area, start_date, end_date, status, progress, depends_on,
-                                 estimate_minutes, spent_minutes, doable_by, door, created_at, updated_at)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+                                 estimate_minutes, spent_minutes, doable_by, door, triaged, plan_key, created_at, updated_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
     .run(id, t.title || "Untitled", t.notes || "", t.owner || "", t.area || "marketing",
       start, t.end_date || start, t.status || "planned", t.progress ?? 0, t.depends_on || null,
-      t.estimate_minutes ?? 0, t.spent_minutes ?? 0, t.doable_by || "", t.door || "", at, at);
+      t.estimate_minutes ?? 0, t.spent_minutes ?? 0, t.doable_by || "", t.door || "", waiting, t.plan_key || "", at, at);
   return db.prepare("SELECT * FROM tasks WHERE id = ?").get(id) as Task;
 }
 
@@ -324,7 +340,7 @@ export function remove(table: "tasks" | "bills" | "stock" | "people" | "opex" | 
 /* ---- AI tools: opex that fills itself in ----
 
    For this team opex is, in practice, the AI and automation bill: Claude, ChatGPT, Grok,
-   Higgsfield, Magnific, Zapier and the rest, every month. Each of those already arrives in Circuit as a bill — typed, or read
+   Higgsfield, Magnific, Zapier and the rest, every month. Each of those already arrives in Traction as a bill — typed, or read
    off the card statement — so asking somebody to type it again as an opex line is how the two
    drift apart. A bill counts as an AI tool if its category says "ai" or its vendor is one we
    recognise; the list is a regular expression so adding a new tool is one word. */

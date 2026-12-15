@@ -2,8 +2,10 @@ import fs from "fs";
 import path from "path";
 import { getDb, getSetting, now, getFile, tryFilePath } from "@/lib/db";
 import { META_API_VERSION } from "@/lib/meta";
-import { uploadPublic } from "@/lib/supabase";
+import { uploadPublic, supabaseSettings } from "@/lib/supabase";
 import { publishAllowed } from "@/lib/signoff";
+import { instagramBox } from "@/lib/readiness";
+import { handToPublisher, AGENT_PUBLISH_PLATFORMS } from "@/lib/agentpublish";
 
 /* Putting a post out, properly.
 
@@ -13,8 +15,9 @@ import { publishAllowed } from "@/lib/signoff";
    interface, and why it is not against anybody's terms.
 
    Instagram takes two calls and a wait: a container is made from a picture and a caption, then
-   the container is published. The picture has to be somewhere Meta can fetch it, which is what
-   the Supabase bucket is for — the same one holding the briefings.
+   the container is published. The picture has to be somewhere Meta can fetch it: the Supabase
+   bucket when there is one, and otherwise the brand's own Facebook page, where it waits as an
+   unpublished photo that nobody is shown and is removed once Instagram has taken its copy.
 
    Nothing here runs on a schedule. Publishing is irreversible and public, so it happens when a
    person presses the button and not before. */
@@ -33,7 +36,7 @@ export function publishable(): CanPublish[] {
   const token = Boolean(getSetting("meta_token"));
   /* A token whose permissions were never read is a different state from a token known to be
      short of one. Naming a specific missing permission here would be a claim about a credential
-     Circuit never inspected — and the likeliest way to reach this state is a good token saved
+     Traction never inspected — and the likeliest way to reach this state is a good token saved
      while Meta was unreachable, which is exactly when a confident wrong answer costs most. */
   const unread = token && !have.length;
   const need = (list: string[]) => (unread ? [] : list.filter((s) => !have.includes(s)));
@@ -47,16 +50,16 @@ export function publishable(): CanPublish[] {
       note: !token ? "Meta is not connected."
         : unread ? unreadNote
         : ig.length ? `The token was granted without ${ig.join(" and ")}. Reconnect Meta in Settings with that ticked.`
-        : "Circuit can publish to Instagram itself.",
+        : "Traction can publish to Instagram itself.",
     },
     {
       platform: "Facebook", ready: token && !unread && !fb.length, missing: unread ? ["unknown"] : fb,
       note: !token ? "Meta is not connected."
         : unread ? unreadNote
         : fb.length ? `The token was granted without ${fb.join(" and ")}. Reconnect Meta in Settings with that ticked.`
-        : "Circuit can publish to the page itself.",
+        : "Traction can publish to the page itself.",
     },
-    { platform: "LinkedIn", ready: false, missing: ["postiz"], note: "LinkedIn only lets approved partner apps publish. Postiz holds that relationship — add its key in Settings." },
+    { platform: "LinkedIn", ready: true, missing: [], note: canPlace() ? "The Social Publisher agent posts it, with its picture, after you press Publish." : "The Social Publisher agent posts it after you press Publish. Words only until Facebook is connected." },
     { platform: "X", ready: false, missing: ["postiz"], note: "Publishing to X needs a paid API tier, or Postiz." },
   ];
 }
@@ -105,20 +108,79 @@ export function isVideo(fileId: string): boolean {
   return Boolean(row && row.mime.startsWith("video/"));
 }
 
-/* The picture, somewhere Meta can fetch it from. */
-async function pictureUrl(fileId: string): Promise<string> {
+type Media = { bytes: Buffer; mime: string; name: string };
+
+/* The file itself, as it should be sent. Pictures go as JPEG, the one kind Instagram takes; and
+   for Instagram a picture taller than 4:5 or wider than 1.91:1, which it refuses outright, is set
+   whole on a soft copy of itself rather than having its headline cut off. */
+async function mediaOf(fileId: string, platform: string): Promise<Media> {
   const row = getFile(fileId);
   if (!row) throw new Error("That picture is not in the library any more");
   const full = tryFilePath(row);
-  if (!fs.existsSync(full)) throw new Error("That picture is not stored in Circuit any more");
-  const up = await uploadPublic("to-post", `${fileId}${path.extname(row.name) || ".jpg"}`, fs.readFileSync(full), row.mime || "image/jpeg");
-  if (!up.ok) throw new Error(up.error);
-  return up.url;
+  if (!full || !fs.existsSync(full)) throw new Error("That picture is not stored in Traction any more");
+  const raw = fs.readFileSync(full);
+  if (!row.mime.startsWith("image/")) return { bytes: raw, mime: row.mime, name: row.name };
+  const sharp = (await import("sharp")).default;
+  const upright = await sharp(raw).rotate().toBuffer();
+  const { width = 0, height = 0 } = await sharp(upright).metadata();
+  const box = platform === "Instagram" ? instagramBox(width, height) : null;
+  let img = sharp(upright);
+  if (box) {
+    const front = await sharp(upright).resize(box.w, box.h, { fit: "inside" }).toBuffer();
+    const back = await sharp(upright).resize(box.w, box.h, { fit: "cover" }).blur(40).toBuffer();
+    img = sharp(back).composite([{ input: front, gravity: "centre" }]);
+  }
+  const bytes = await img.flatten({ background: "#ffffff" }).jpeg({ quality: 92 }).toBuffer();
+  return { bytes, mime: "image/jpeg", name: `${path.parse(row.name).name || "picture"}.jpg` };
+}
+
+type Page = { id: string; token: string; name: string };
+
+/* Sends the bytes themselves, so nothing has to be reachable from outside this computer. */
+async function graphUpload(p: string, fields: Record<string, string>, m: Media, host = GRAPH) {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) form.append(k, v);
+  form.append("source", new Blob([new Uint8Array(m.bytes)], { type: m.mime }), m.name);
+  const r = await fetch(`${host}/${p}`, { method: "POST", body: form, signal: AbortSignal.timeout(300000) });
+  const j = (await r.json()) as { id?: string; error?: { message?: string } };
+  if (j.error) throw new Error(j.error.message || "Meta refused that");
+  return j;
+}
+
+/* A picture at an address Instagram can read, and how to take it away again afterwards. */
+async function placePicture(fileId: string, pageOf: () => Promise<Page>, platform = "Instagram"): Promise<{ url: string; photo: string; drop: () => Promise<void> }> {
+  const m = await mediaOf(fileId, platform);
+  if (supabaseSettings().ready) {
+    const up = await uploadPublic("to-post", `${fileId}${platform === "Instagram" ? "" : "-full"}.jpg`, m.bytes, m.mime);
+    if (!up.ok) throw new Error(up.error);
+    return { url: up.url, photo: "", drop: async () => {} };
+  }
+  const pg = await pageOf();
+  const made = await graphUpload(`${pg.id}/photos`, { published: "false", temporary: "true", access_token: pg.token }, m);
+  if (!made.id) throw new Error("Facebook did not accept the picture");
+  const r = await fetch(`${GRAPH}/${made.id}?fields=images&access_token=${pg.token}`, { signal: AbortSignal.timeout(60000) });
+  const j = (await r.json()) as { images?: { source: string; width: number }[]; error?: { message: string } };
+  const best = (j.images || []).sort((a, b) => b.width - a.width)[0];
+  if (!best) throw new Error(j.error?.message || "Facebook did not give the picture an address");
+  return {
+    url: best.source, photo: made.id,
+    drop: async () => { await fetch(`${GRAPH}/${made.id}?access_token=${pg.token}`, { method: "DELETE", signal: AbortSignal.timeout(30000) }).catch(() => null); },
+  };
+}
+
+/* Somewhere to put a picture for another service to collect. */
+const canPlace = () => supabaseSettings().ready || (Boolean(getSetting("meta_token")) && ["pages_manage_posts", "pages_show_list"].every((s) => scopes().includes(s)));
+
+/* Takes away a picture that was set down for the Social Publisher, once LinkedIn has its copy. */
+export async function dropPlaced(photo: string): Promise<void> {
+  if (!photo) return;
+  const pg = await page();
+  await fetch(`${GRAPH}/${photo}?access_token=${pg.token}`, { method: "DELETE", signal: AbortSignal.timeout(30000) });
 }
 
 /* The page this token can post to, and its own token — a page post is signed by the page, not
    by the person who granted the permission. */
-async function page(): Promise<{ id: string; token: string; name: string }> {
+async function page(): Promise<Page> {
   const token = getSetting("meta_token");
   const r = await fetch(`${GRAPH}/me/accounts?fields=id,name,access_token&access_token=${token}`, { signal: AbortSignal.timeout(60000) });
   const j = (await r.json()) as { data?: { id: string; name: string; access_token: string }[]; error?: { message: string } };
@@ -138,7 +200,7 @@ async function page(): Promise<{ id: string; token: string; name: string }> {
     return { id: pinned.id, token: pinned.access_token, name: pinned.name };
   }
 
-  /* Nothing pinned: the page that owns the Instagram account Circuit already posts to is the
+  /* Nothing pinned: the page that owns the Instagram account Traction already posts to is the
      only defensible answer, because it is the same brand by definition. */
   const ig = getSetting("ig_user_id");
   if (ig) {
@@ -167,15 +229,23 @@ async function waitForContainer(id: string, token: string, seconds = 180): Promi
     const j = (await r.json()) as { status_code?: string; status?: string };
     last = j.status_code || "";
     if (last === "FINISHED") return;
-    if (last === "ERROR") throw new Error(`Instagram could not process the video: ${j.status || "no reason given"}`);
+    if (last === "ERROR") throw new Error(`Instagram could not process it: ${j.status || "no reason given"}`);
     await new Promise((f) => setTimeout(f, 3000));
   }
-  throw new Error(`Instagram is still processing the video after ${seconds}s (last status: ${last || "unknown"})`);
+  throw new Error(`Instagram is still processing it after ${seconds}s (last status: ${last || "unknown"})`);
 }
 
-export type Published = { ok: boolean; url: string; error: string; platform: string };
+export type Published = { ok: boolean; url: string; error: string; platform: string; pending?: boolean; note?: string };
 
+/* One press, one post: a second press while the first is still going out is turned away. */
+const going = new Set<string>();
 export async function publishPost(postId: string): Promise<Published> {
+  if (going.has(postId)) return { ok: false, url: "", error: "That one is going out right now", platform: "" };
+  going.add(postId);
+  try { return await publishNow(postId); } finally { going.delete(postId); }
+}
+
+async function publishNow(postId: string): Promise<Published> {
   const db = getDb();
   const post = db.prepare(`
     SELECT p.*, COALESCE(p.file_id, c.file_id) AS image
@@ -189,8 +259,25 @@ export async function publishPost(postId: string): Promise<Published> {
   const gate = publishAllowed(postId);
   if (!gate.ok) return { ok: false, url: "", error: gate.reason, platform: post.platform };
 
+  /* Not Traction's own connection: the Social Publisher posts it. Pressing Publish releases
+     this one post to the agent; it shows as posted when the agent reports it live. */
+  if (AGENT_PUBLISH_PLATFORMS.includes(post.platform)) {
+    /* With its picture. If the picture cannot be set down the post does not go: a post that was
+       approved with a picture must not turn up without one. */
+    let picture: { url: string; photo: string } | null = null;
+    if (post.image && !isVideo(post.image) && canPlace()) {
+      try { picture = await placePicture(post.image, page, post.platform); }
+      catch (e) { return { ok: false, url: "", error: `The picture could not be attached, so nothing was posted: ${(e as Error).message}`, platform: post.platform }; }
+    }
+    const h = await handToPublisher(post, picture);
+    if (!h.ok && picture) await dropPlaced(picture.photo).catch(() => {});
+    return h.ok
+      ? { ok: true, url: "", error: "", platform: post.platform, pending: true, note: `Handed to the ${h.who} (${h.ref}). It will show as posted when it is live.` }
+      : { ok: false, url: "", error: h.error, platform: post.platform };
+  }
+
   const can = publishable().find((c) => c.platform === post.platform);
-  if (!can?.ready) return { ok: false, url: "", error: can?.note || `Circuit cannot publish to ${post.platform}`, platform: post.platform };
+  if (!can?.ready) return { ok: false, url: "", error: can?.note || `Traction cannot publish to ${post.platform}`, platform: post.platform };
   if (!post.image) return { ok: false, url: "", error: "There is no picture on this post", platform: post.platform };
 
   const token = getSetting("meta_token") as string;
@@ -200,8 +287,12 @@ export async function publishPost(postId: string): Promise<Published> {
     const m = mediaFor(postId);
     return m.length ? m.slice(0, CAROUSEL_MAX) : [post.image as string];
   })();
+  /* Pictures set down for Instagram to collect, taken away again whatever happens. */
+  const placed: { drop: () => Promise<void> }[] = [];
+  let pg: Page | null = null;
+  const pageOnce = async () => (pg ??= await page());
+  const place = async (fid: string) => { const p = await placePicture(fid, pageOnce); placed.push(p); return p.url; };
   try {
-    const img = await pictureUrl(slides[0]);
     let link = "";
 
     if (post.platform === "Instagram") {
@@ -215,7 +306,7 @@ export async function publishPost(postId: string): Promise<Published> {
            than days apart, which is the documented way to get a parent that refuses to publish. */
         const children: string[] = [];
         for (const fid of slides) {
-          const url = await pictureUrl(fid);
+          const url = await place(fid);
           const kid = await graph(`${user}/media`, { image_url: url, is_carousel_item: "true", access_token: token });
           if (!kid.id) throw new Error("Instagram did not accept one of the slides");
           children.push(kid.id);
@@ -227,26 +318,35 @@ export async function publishPost(postId: string): Promise<Published> {
         parent = made.id;
       } else if (isVideo(slides[0])) {
         /* Instagram has no "video post" any more — a video is a reel, and it says so with
-           media_type. The container then has to be waited for. */
+           media_type. The video is sent straight to it, and the container then has to be waited for. */
+        const m = await mediaOf(slides[0], post.platform);
         const made = await graph(`${user}/media`, {
-          media_type: "REELS", video_url: img, caption: post.caption || "", access_token: token,
+          media_type: "REELS", upload_type: "resumable", caption: post.caption || "", access_token: token,
         });
         if (!made.id) throw new Error("Instagram did not make the reel container");
+        const sent = await fetch(`https://rupload.facebook.com/ig-api-upload/${META_API_VERSION}/${made.id}`, {
+          method: "POST", body: new Uint8Array(m.bytes), signal: AbortSignal.timeout(300000),
+          headers: { Authorization: `OAuth ${token}`, offset: "0", file_size: String(m.bytes.length) },
+        });
+        if (!sent.ok) throw new Error(`Instagram did not accept the video (HTTP ${sent.status})`);
         await waitForContainer(made.id, token);
         parent = made.id;
       } else {
         /* A container first, then publish it. Meta fetches the picture in between, which is why
            the two calls are separate and why the URL has to stay reachable until it has. */
-        const made = await graph(`${user}/media`, { image_url: img, caption: post.caption || "", access_token: token });
+        const made = await graph(`${user}/media`, { image_url: await place(slides[0]), caption: post.caption || "", access_token: token });
         if (!made.id) throw new Error("Instagram did not make the post container");
+        await waitForContainer(made.id, token, 60);
         parent = made.id;
       }
 
       const out = await graph(`${user}/media_publish`, { creation_id: parent, access_token: token });
-      const r = await fetch(`${GRAPH}/${out.id}?fields=permalink&access_token=${token}`, { signal: AbortSignal.timeout(60000) });
-      link = ((await r.json()) as { permalink?: string }).permalink || "";
+      /* It is out by now. A link that cannot be read must not look like a failure, or the next
+         press of the button puts the same post up twice. */
+      link = await fetch(`${GRAPH}/${out.id}?fields=permalink&access_token=${token}`, { signal: AbortSignal.timeout(60000) })
+        .then(async (r) => ((await r.json()) as { permalink?: string }).permalink || "").catch(() => "");
     } else {
-      const pg = await page();
+      const pg = await pageOnce();
 
       if (slides.length > 1) {
         /* Facebook does not have Instagram's carousel. Several pictures on one post is a
@@ -257,8 +357,7 @@ export async function publishPost(postId: string): Promise<Published> {
            immediately before the post that claims them rather than prepared in advance. */
         const ids: string[] = [];
         for (const fid of slides) {
-          const url = await pictureUrl(fid);
-          const up = await graph(`${pg.id}/photos`, { url, published: "false", access_token: pg.token });
+          const up = await graphUpload(`${pg.id}/photos`, { published: "false", access_token: pg.token }, await mediaOf(fid, post.platform));
           if (!up.id) throw new Error("Facebook did not accept one of the pictures");
           ids.push(up.id);
         }
@@ -268,10 +367,10 @@ export async function publishPost(postId: string): Promise<Published> {
         link = out.id ? `https://www.facebook.com/${out.id}` : "";
       } else if (isVideo(slides[0])) {
         /* Facebook keeps video on its own edge; /photos would simply refuse it. */
-        const out = await graph(`${pg.id}/videos`, { file_url: img, description: post.caption || "", access_token: pg.token });
+        const out = await graphUpload(`${pg.id}/videos`, { description: post.caption || "", access_token: pg.token }, await mediaOf(slides[0], post.platform), GRAPH.replace("//graph.", "//graph-video."));
         link = out.id ? `https://www.facebook.com/${out.id}` : "";
       } else {
-        const out = await graph(`${pg.id}/photos`, { url: img, caption: post.caption || "", access_token: pg.token });
+        const out = await graphUpload(`${pg.id}/photos`, { caption: post.caption || "", access_token: pg.token }, await mediaOf(slides[0], post.platform));
         link = out.id ? `https://www.facebook.com/${out.id}` : "";
       }
     }
@@ -281,5 +380,7 @@ export async function publishPost(postId: string): Promise<Published> {
     return { ok: true, url: link, error: "", platform: post.platform };
   } catch (e) {
     return { ok: false, url: "", error: (e as Error).message, platform: post.platform };
+  } finally {
+    for (const p of placed) await p.drop();
   }
 }

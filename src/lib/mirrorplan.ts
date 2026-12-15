@@ -1,6 +1,6 @@
 /* What goes into the online copy, and what has changed since the last push.
 
-   The database stays on this computer, where Circuit runs; Turso holds a complete copy, sent every
+   The database stays on this computer, where Traction runs; Turso holds a complete copy, sent every
    minute — every table, every file (in file_chunks), finance when the Admin allows it, and the
    accounts from accounts.db as accounts_* tables. This file is the part of that which needs no database and no
    network — which tables and rows are sent, how a row is spelled for Turso's HTTP API, and
@@ -24,7 +24,7 @@ export const CHURN_SETTINGS = new Set(["worker_last_tick", "turso_last", "turso_
 export const LAZY_BLOB: Record<string, string> = { file_chunks: "data" };
 
 /* The shared accounts database, sent beside the brand's tables under these names. Sessions are
-   live sign-ins and are never sent; passwords go only as the salted one-way hash Circuit keeps. */
+   live sign-ins and are never sent; passwords go only as the salted one-way hash Traction keeps. */
 export const ACCOUNT_TABLES: Record<string, string> = { users: "accounts_users", brands: "accounts_brands", account_settings: "accounts_settings" };
 
 /* How often the copy is sent, and how often every table is counted there as well. Counting
@@ -149,7 +149,7 @@ export function httpUrl(url: string): string {
 
    Someone opening the online copy in Turso sees forty tables with a developer's names. The
    guide is one more table, at the top of the list, that says what each one is in plain words:
-   which part of Circuit it belongs to, what one row is, and whether it is online at all. It is
+   which part of Traction it belongs to, what one row is, and whether it is online at all. It is
    written from here, never read back, and rebuilt only when what it says changes. */
 
 export const GUIDE_TABLE = "_about_this_database";
@@ -158,7 +158,7 @@ type Guide = { section: string; holds: string; row: string };
 const S = {
   start: "0 Start here", cal: "1 Calendar and posts", make: "2 Making the content", results: "3 Results",
   intel: "4 Intel and listening", work: "5 Work, stock and plans", auto: "6 Routines and mail",
-  learn: "7 Team learning", money: "8 Finance (Admin only)", sys: "9 Circuit itself",
+  learn: "7 Team learning", money: "8 Finance (Admin only)", sys: "9 Traction itself",
 };
 export const GUIDE: Record<string, Guide> = {
   pillars: { section: S.cal, holds: "The content pillars the month is planned around, with how much weight each gets and on which platforms.", row: "One pillar" },
@@ -172,39 +172,39 @@ export const GUIDE: Record<string, Guide> = {
   post_media: { section: S.cal, holds: "Which pictures or videos go with each post, in order.", row: "One picture in one post" },
   series: { section: S.cal, holds: "Repeating posts — the same kind of post every week or month.", row: "One series" },
   signoffs: { section: S.cal, holds: "Who approved or rejected each post, and when.", row: "One decision on one post" },
-  approvers: { section: S.cal, holds: "People outside Circuit who sign work off by link.", row: "One approver" },
+  approvers: { section: S.cal, holds: "People outside Traction who sign work off by link.", row: "One approver" },
   approvals: { section: S.cal, holds: "Sign-off requests sent to approvers and their answers. The link itself stays on this computer.", row: "One request to one approver" },
   inspirations: { section: S.make, holds: "Reference posts collected from competitors and elsewhere, with where they came from.", row: "One reference" },
-  creations: { section: S.make, holds: "Pictures Circuit made with ChatGPT or other tools, and which brief they answer.", row: "One generated picture" },
+  creations: { section: S.make, holds: "Pictures Traction made with ChatGPT or other tools, and which brief they answer.", row: "One generated picture" },
   creation_notes: { section: S.make, holds: "Comments left on a generated picture.", row: "One comment" },
   render_jobs: { section: S.make, holds: "Requests to make a picture: the prompt, the tool, and whether it worked.", row: "One request" },
   products: { section: S.make, holds: "The bikes and products, each with its photo.", row: "One product" },
-  files: { section: S.make, holds: "Every picture, video and PDF in Circuit: name, type, size, tags and rights. The bytes are in file_chunks.", row: "One file" },
+  files: { section: S.make, holds: "Every picture, video and PDF in Traction: name, type, size, tags and rights. The bytes are in file_chunks.", row: "One file" },
   file_chunks: { section: S.make, holds: "The files themselves: every picture, video and PDF, cut into pieces of 512 KB in order. Join to files on file_id and put the pieces together by n to get a file back.", row: "One piece of one file" },
-  accounts_users: { section: S.sys, holds: "Who can sign in to Circuit and with which role, from the accounts database. Passwords are kept only as a salted one-way hash.", row: "One person with a login" },
-  accounts_brands: { section: S.sys, holds: "The brands Circuit runs, from the accounts database.", row: "One brand" },
+  accounts_users: { section: S.sys, holds: "Who can sign in to Traction and with which role, from the accounts database. Passwords are kept only as a salted one-way hash.", row: "One person with a login" },
+  accounts_brands: { section: S.sys, holds: "The brands Traction runs, from the accounts database.", row: "One brand" },
   accounts_settings: { section: S.sys, holds: "Settings shared across brands, from the accounts database. Keys, tokens and recovery codes are never here.", row: "One setting" },
   poster_tags: { section: S.make, holds: "Tags on our own Instagram posts, used to learn what works.", row: "One tagged post" },
   documents: { section: S.make, holds: "Brochures, guidelines and other reference documents, with their text.", row: "One document" },
   drafts: { section: S.make, holds: "Drafts of copy — emails, articles, scripts — before they are used.", row: "One draft" },
   own_posts: { section: S.results, holds: "Our own Instagram posts read back from Meta, with likes, reach, saves and shares.", row: "One of our posts" },
   metrics: { section: S.results, holds: "Numbers recorded against a post by hand or from a platform.", row: "One reading for one post" },
-  knowledge: { section: S.intel, holds: "What Circuit has learned about the market, competitors and the brand, with sources.", row: "One fact or finding" },
+  knowledge: { section: S.intel, holds: "What Traction has learned about the market, competitors and the brand, with sources.", row: "One fact or finding" },
   intel_pdfs: { section: S.intel, holds: "Every daily intel briefing, including the PDF itself.", row: "One day's briefing" },
-  research_jobs: { section: S.intel, holds: "Research Circuit was asked to do for a calendar slot, and whether it finished.", row: "One research task" },
+  research_jobs: { section: S.intel, holds: "Research Traction was asked to do for a calendar slot, and whether it finished.", row: "One research task" },
   comments: { section: S.intel, holds: "Comments people left on our posts, and the replies drafted for them.", row: "One comment" },
   conversations: { section: S.intel, holds: "Conversations found online worth joining, with a drafted reply.", row: "One conversation" },
-  agents: { section: S.intel, holds: "The AI helpers Circuit runs, what each is for, and how often it worked.", row: "One helper" },
+  agents: { section: S.intel, holds: "The AI helpers Traction runs, what each is for, and how often it worked.", row: "One helper" },
   tasks: { section: S.work, holds: "The marketing work board and Gantt: every task, who has it, dates, status and time spent.", row: "One task" },
   stock: { section: S.work, holds: "Printed material and merchandise: how many, monthly use, reorder level and value.", row: "One stock item" },
-  roadmap: { section: S.work, holds: "Improvements planned for Circuit itself.", row: "One planned change" },
+  roadmap: { section: S.work, holds: "Improvements planned for Traction itself.", row: "One planned change" },
   requests: { section: S.work, holds: "Messages pasted into the Inbox (and later, mail) and what became of each.", row: "One message" },
   work_profiles: { section: S.work, holds: "Who takes work and which kinds of work each person does.", row: "One person" },
-  assign_moves: { section: S.work, holds: "Every time a manager moved a task to someone else — what Circuit learns who-does-what from.", row: "One move" },
+  assign_moves: { section: S.work, holds: "Every time a manager moved a task to someone else — what Traction learns who-does-what from.", row: "One move" },
   notifications: { section: S.auto, holds: "The pop-ups each person was sent, and when they read them.", row: "One notification" },
-  workflows: { section: S.auto, holds: "The routines Circuit runs on a schedule, such as the daily intel, and their steps.", row: "One routine" },
+  workflows: { section: S.auto, holds: "The routines Traction runs on a schedule, such as the daily intel, and their steps.", row: "One routine" },
   workflow_runs: { section: S.auto, holds: "Every time a routine ran, and how it went.", row: "One run" },
-  sent_mail: { section: S.auto, holds: "Every email Circuit sent or tried to send.", row: "One email" },
+  sent_mail: { section: S.auto, holds: "Every email Traction sent or tried to send.", row: "One email" },
   learning_questions: { section: S.learn, holds: "The question bank for the team's learning tests.", row: "One question" },
   learning_attempts: { section: S.learn, holds: "Every test taken, by whom, and the score.", row: "One test" },
   bills: { section: S.money, holds: "Bills from vendors, including every AI tool bill.", row: "One bill" },
@@ -214,7 +214,7 @@ export const GUIDE: Record<string, Guide> = {
   subscriptions: { section: S.money, holds: "The AI tools we subscribe to and what each costs a month.", row: "One subscription" },
   people: { section: S.money, holds: "The team's monthly cost — salaries.", row: "One person" },
   pnl: { section: S.money, holds: "Revenue and other figures for each month's P&L.", row: "One month" },
-  settings: { section: S.sys, holds: "Circuit's settings, such as the brand profile. API keys and passwords are never here.", row: "One setting" },
+  settings: { section: S.sys, holds: "Traction's settings, such as the brand profile. API keys and passwords are never here.", row: "One setting" },
   schema_migrations: { section: S.sys, holds: "Which changes to this database's layout have been applied.", row: "One change" },
 };
 
@@ -224,7 +224,7 @@ export function guideRows(local: string[], mirrored: string[]): GuideRow[] {
   const on = new Set(mirrored);
   const rows: GuideRow[] = [{
     table_name: GUIDE_TABLE, section: S.start,
-    what_it_holds: "This guide. The database is a complete copy of Circuit, which runs on the marketing computer; Circuit sends what changed every minute, so this copy is about a minute behind. Change things in Circuit, not here — edits made here are overwritten. Every picture, video and PDF is here too, in file_chunks. Sign-in sessions and API keys are never sent; passwords only as one-way hashes.",
+    what_it_holds: "This guide. The database is a complete copy of Traction, which runs on the marketing computer; Traction sends what changed every minute, so this copy is about a minute behind. Change things in Traction, not here — edits made here are overwritten. Every picture, video and PDF is here too, in file_chunks. Sign-in sessions and API keys are never sent; passwords only as one-way hashes.",
     one_row_is: "One table", online: "yes",
   }];
   for (const t of local) {

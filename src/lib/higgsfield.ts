@@ -8,7 +8,7 @@ export const HF_BASE = "https://api.higgsfield.ai";
 
 export type HfModel = { id: string; path: string; label: string; refs: "many" | "one" | "none"; note: string };
 
-/* Only models whose inputs match what Circuit has: a competitor reference and a product photo. */
+/* Only models whose inputs match what Traction has: a competitor reference and a product photo. */
 export const HF_MODELS: HfModel[] = [
   { id: "soul-reference", path: "/higgsfield-ai/soul/reference", refs: "one", label: "Soul Reference · reference only", note: "Works on the standard API plan. Takes the competitor reference; the product photo is described in the prompt, not sent." },
   { id: "soul-standard", path: "/higgsfield-ai/soul/standard", refs: "none", label: "Soul Standard · text only", note: "Works on the standard API plan. Prompt only, no images sent." },
@@ -167,7 +167,7 @@ export async function testCreds(creds: HfCreds) {
     headers: { Authorization: authHeader(creds), "content-type": "application/json" },
     body: JSON.stringify({ content_type: "image/png" }),
   });
-  if (r.ok) return { ok: true, message: "Key accepted by Higgsfield. Generate now runs inside Circuit." };
+  if (r.ok) return { ok: true, message: "Key accepted by Higgsfield. Generate now runs inside Traction." };
   const text = await r.text();
   let detail = `HTTP ${r.status}`;
   try {

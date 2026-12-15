@@ -128,6 +128,44 @@ export function adRange(v?: { lower_bound?: string; upper_bound?: string }) {
 export type IgPost = { caption: string; likes: number; comments: number; type: string; permalink: string; timestamp: string; media_url: string; video_url: string; standout: boolean };
 export type IgAccount = { handle: string; followers: number; posts: IgPost[] };
 
+/* Reading back through an account, a page of fifty at a time, until the posts are older than
+   `since` or Instagram has no more to give. Business Discovery pages with a cursor like any
+   other edge; the weekly read simply never asked for the next page. Captions are kept longer
+   here than in the weekly read, because the occasion a post was made for is often named in a
+   hashtag at the very end. */
+export async function igCompetitorHistory(handle: string, since: number, maxPages = 40): Promise<{ posts: IgPost[]; oldest: string; pages: number; complete: boolean }> {
+  const token = getMetaToken();
+  const igUser = getSetting("ig_user_id");
+  if (!token || !igUser) throw new Error("needs_instagram_account");
+  const h = handle.replace(/^@/, "").trim();
+  const posts: IgPost[] = [];
+  let after = "";
+  let pages = 0;
+  let complete = false;
+  while (pages < maxPages) {
+    const fields = `business_discovery.username(${h}){media.limit(50)${after ? `.after(${after})` : ""}{caption,like_count,comments_count,media_type,media_product_type,permalink,timestamp,media_url,thumbnail_url}}`;
+    const body = (await callMeta(igUser, { fields }, token)) as {
+      business_discovery?: { media?: { data?: { caption?: string; like_count?: number; comments_count?: number; media_type?: string; media_product_type?: string; permalink?: string; timestamp?: string; media_url?: string; thumbnail_url?: string }[]; paging?: { cursors?: { after?: string } } } };
+    };
+    pages++;
+    const media = body.business_discovery?.media?.data || [];
+    for (const m of media) {
+      const moving = m.media_type === "VIDEO" || m.media_product_type === "REELS";
+      posts.push({
+        caption: (m.caption || "").slice(0, 1500), likes: m.like_count || 0, comments: m.comments_count || 0,
+        type: m.media_product_type === "REELS" ? "Reel" : m.media_type === "CAROUSEL_ALBUM" ? "Carousel" : m.media_type === "VIDEO" ? "Video" : "Static post",
+        permalink: m.permalink || "", timestamp: m.timestamp || "",
+        media_url: m.thumbnail_url || m.media_url || "", video_url: moving ? m.media_url || "" : "", standout: false,
+      });
+    }
+    const last = media[media.length - 1]?.timestamp;
+    after = body.business_discovery?.media?.paging?.cursors?.after || "";
+    if (!media.length || !after || (last && new Date(last).getTime() < since)) { complete = true; break; }
+  }
+  const kept = posts.filter((p) => p.timestamp && new Date(p.timestamp).getTime() >= since);
+  return { posts: kept, oldest: posts[posts.length - 1]?.timestamp || "", pages, complete };
+}
+
 export async function igCompetitorPosts(handle: string, limit = 12): Promise<IgAccount> {
   const token = getMetaToken();
   const igUser = getSetting("ig_user_id");
@@ -185,7 +223,7 @@ export async function discoverInstagramAccounts(token?: string): Promise<IgAccou
 }
 
 /* What Meta itself says about a token: when it runs out and what it is allowed to do.
-   Circuit stores both, so it can warn before the token dies and show which permissions are
+   Traction stores both, so it can warn before the token dies and show which permissions are
    missing for publishing, comments or ads instead of failing later with a cryptic error. */
 export type TokenInfo = { valid: boolean; expires_at: string; never: boolean; scopes: string[]; app: string };
 
@@ -210,9 +248,9 @@ export async function tokenInfo(token: string): Promise<TokenInfo | null> {
 }
 
 /* Keeping the connection alive without anyone remembering to. Meta will swap a valid token for
-   a fresh 60-day one, but only while the current one still works — so Circuit does the swap
+   a fresh 60-day one, but only while the current one still works — so Traction does the swap
    well before the end rather than after it. The app id and secret are pasted once by the owner
-   and stay on this computer beside the token; Circuit never sends them anywhere except to Meta. */
+   and stay on this computer beside the token; Traction never sends them anywhere except to Meta. */
 export function renewalCredentials() {
   const id = getSetting("meta_app_id") || "";
   const secret = getSetting("meta_app_secret") || "";

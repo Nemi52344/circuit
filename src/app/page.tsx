@@ -6,6 +6,7 @@ import { api, postJson, fileUrl } from "@/lib/api";
 import { Modal, useToast } from "@/components/ui";
 import { PlatformMarks } from "@/components/Platform";
 import { HealthStrip } from "@/components/Health";
+import { FillDays } from "@/components/FillDays";
 import {
   type Slot, type Pillar, type Suggestion, type ContentPlan, SLOT_PLATFORMS, FORMAT_LABEL,
   dayKey, monthKey, niceDate,
@@ -64,6 +65,7 @@ export default function CalendarPage() {
   const [adding, setAdding] = useState<string | null>(null);
   const [picking, setPicking] = useState<Slot | null>(null);
   const [managingPlan, setManagingPlan] = useState(false);
+  const [filling, setFilling] = useState(false);
   const [sugg, setSugg] = useState<Sugg | null>(null);
   const [picked, setPicked] = useState<Record<number, Suggestion>>({});
   const [perWeek, setPerWeek] = useState<number | "">("");
@@ -134,6 +136,7 @@ export default function CalendarPage() {
   }, [dates]);
   const slots = useMemo(() => (all || []).filter((s) => s.date.startsWith(mk)), [all, mk]);
   const monthDates = dates.filter((x) => x.date.startsWith(mk));
+  const emptyDays = slots.filter((s) => !s.topic.trim() && s.date >= today && s.status !== "posted").length;
   const withIdeas = slots.filter((s) => !s.topic && ideasOf(s).length && s.date >= today).length;
   /* Posts already published are never touched by any of the clear actions: what went out is a
      record, not a draft to tidy away. */
@@ -273,31 +276,25 @@ export default function CalendarPage() {
           {mk !== monthKey(new Date()) ? <button className="btn small ghost" type="button" onClick={() => { const d = new Date(); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)); }}>This month</button> : null}
         </div>
         <div className="actions">
-          {/* Three depths, shown only when there is something at that depth to clear, and
-              ordered so the mildest is nearest the hand. Each asks before it acts, with the
-              count and the consequence in the question. */}
-          {posterCount ? (
-            <button className="btn" type="button" disabled={busy} onClick={() => clear("posters")} title="Unpins the pictures from their dates. They stay in the Library.">
-              Clear {posterCount} poster{posterCount === 1 ? "" : "s"}
-            </button>
-          ) : null}
-          {contentCount ? (
-            <button className="btn" type="button" disabled={busy} onClick={() => clear("content")} title="Empties the posts but keeps the month planned: dates, pillars and platforms stay.">
-              Clear content
-            </button>
-          ) : null}
-          {live.length ? (
-            <button className="btn ghost" type="button" disabled={busy} onClick={() => clear("calendar")} title="Removes the posts from this month entirely. You would plan it again from scratch.">
-              Clear {monthName}
-            </button>
-          ) : null}
-          <button className="btn" type="button" onClick={() => setManagingPlan(true)}>Content plan</button>
-          <button className="btn primary" type="button" disabled={busy} onClick={() => suggest()}>{busy ? "Planning…" : `Add posts to ${monthName}`}</button>
+          {/* What empties the month sits behind the dots, away from what fills it. Three depths,
+              mildest first, shown only when there is something at that depth to clear. Each asks
+              before it acts, with the count and the consequence in the question. */}
+          <details className="wk-menu" onClick={(e) => { if ((e.target as HTMLElement).closest("button")) e.currentTarget.open = false; }}>
+            <summary className="tb-btn" aria-label="More for this month">⋯</summary>
+            <div className="wk-menu-pop">
+              <button type="button" onClick={() => setManagingPlan(true)}><strong>Content plan</strong><span>Pillars, platforms and how often you post</span></button>
+              {posterCount ? <button type="button" disabled={busy} onClick={() => clear("posters")}><strong>Clear {posterCount} poster{posterCount === 1 ? "" : "s"}</strong><span>Unpins the pictures from their dates. They stay in the Library</span></button> : null}
+              {contentCount ? <button type="button" disabled={busy} onClick={() => clear("content")}><strong>Clear content</strong><span>Empties the posts. Dates, pillars and platforms stay</span></button> : null}
+              {live.length ? <button type="button" disabled={busy} onClick={() => clear("calendar")}><strong>Clear {monthName}</strong><span>Removes this month&apos;s posts. You would plan it again</span></button> : null}
+            </div>
+          </details>
+          <button className={emptyDays ? "btn" : "btn primary"} type="button" disabled={busy} onClick={() => suggest()}>{busy ? "Planning…" : `Add posts to ${monthName}`}</button>
+          {emptyDays ? <button className="btn primary" type="button" onClick={() => setFilling(true)}>Fill {emptyDays} empty day{emptyDays === 1 ? "" : "s"}</button> : null}
         </div>
       </div>
 
       <p className="lede" style={{ margin: "2px 0 0", maxWidth: "62ch" }}>
-        Every post this month. Click a day to pick its topic; the dot on each post says who it is waiting on —
+        Click a post to open it. Waiting on
         <span className="who-key"><span className="dot who-you" /> you</span>
         <span className="who-key"><span className="dot who-claude" /> ChatGPT</span>
         <span className="who-key"><span className="dot who-team" /> someone else</span>
@@ -322,8 +319,9 @@ export default function CalendarPage() {
 
       <section className="panel stack" style={{ gap: 14 }}>
         <div className="planner-bar">
+          <details className="cal-show">
+          <summary>Show on the calendar</summary>
           <div className="layer-picks">
-            <span className="chip-label">Show</span>
             {LAYERS.map((l) => (
               <label key={l.key} className={`layer ${on(l.key) ? "on" : ""}`}>
                 <input type="checkbox" checked={on(l.key)} onChange={() => toggle(l.key)} />
@@ -331,8 +329,9 @@ export default function CalendarPage() {
                 <span>{l.label}</span>
               </label>
             ))}
-            <button className="btn small ghost" type="button" onClick={() => setAllLayers(layers.length < LAYERS.length)}>{layers.length < LAYERS.length ? "Everything" : "Clear"}</button>
+            <button className="btn small ghost" type="button" onClick={() => setAllLayers(layers.length < LAYERS.length)}>{layers.length < LAYERS.length ? "Everything" : "Nothing"}</button>
           </div>
+          </details>
         </div>
 
         <div className="calendar planner">
@@ -343,10 +342,12 @@ export default function CalendarPage() {
             const kd = (datesByDay.get(key) || []).filter((x) => on(x.buying ? "buying" : x.kind === "festival" ? "festival" : "other"));
             const other = d.getMonth() !== month.getMonth();
             const past = key < today;
+            /* A week that is wholly behind takes a thin row, so this week is near the top. */
+            const gone = dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + (7 - (d.getDay() || 7)))) < today;
             const platforms = Array.from(new Set(list.flatMap((s) => s.platforms)));
             const pillarNames = Array.from(new Set(list.map((s) => s.pillar_name).filter(Boolean))) as string[];
             return (
-              <div key={key} className={`day ${other ? "other" : ""} ${past && !other ? "past" : ""} ${key === today ? "today" : ""}`}>
+              <div key={key} className={`day ${other ? "other" : ""} ${past && !other ? "past" : ""} ${key === today ? "today" : ""} ${gone ? "gone" : ""}`}>
                 <div className="day-top">
                   <span className="num">{d.getDate()}</span>
                   <span className="day-right">
@@ -402,6 +403,7 @@ export default function CalendarPage() {
         </section>
       ) : null}
 
+      {filling ? <FillDays month={mk} monthName={monthName} onClose={() => setFilling(false)} onDone={() => { setFilling(false); load().catch(() => null); }} push={push} /> : null}
       {picking ? <IdeaPicker slot={picking} nearDates={dates.filter((x) => Math.abs(new Date(`${x.date}T00:00`).getTime() - new Date(`${picking.date}T00:00`).getTime()) <= 3 * 86400000)} waiting={Boolean(ideasWaiting)} onClose={() => setPicking(null)} onChanged={load} push={push} /> : null}
 
       {sugg ? (
@@ -527,7 +529,7 @@ function AddSlot({ date, pillars, onClose, onDone, push }: { date: string; pilla
   const [time, setTime] = useState("10:00");
   const [busy, setBusy] = useState(false);
   /* The other way in: a finished poster and a caption, with none of the eight steps.
-     Some days the work is already done somewhere else and all Circuit has to do is hold it. */
+     Some days the work is already done somewhere else and all Traction has to do is hold it. */
   const [byHand, setByHand] = useState(false);
   const [picked, setPicked] = useState<{ id: string; name: string; mime: string } | null>(null);
   const [caption, setCaption] = useState("");
@@ -561,7 +563,7 @@ function AddSlot({ date, pillars, onClose, onDone, push }: { date: string; pilla
         const when = new Date(`${date}T${time}:00`).toISOString();
         await Promise.all((platforms.length ? platforms : ["Instagram"]).map((platform) =>
           postJson("/api/posts", { platform, scheduled_at: when, caption, file_id: picked.id, slot_id: r.ids[0], notes: "Added by hand" })));
-        /* by_hand is what tells the rest of Circuit not to ask for research, drafts or captions
+        /* by_hand is what tells the rest of Traction not to ask for research, drafts or captions
            on this one — they already exist, they just were not made here. */
         await postJson("/api/slots", { id: r.ids[0], status: "scheduled", stage: 8, research: { by_hand: true } }, "PATCH");
         push(`Ready to go out on ${platforms.length || 1} place${platforms.length === 1 ? "" : "s"}`, "ok");

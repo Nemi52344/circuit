@@ -7,7 +7,7 @@ import { useLook, LookChip, BrandLineFields, type Look } from "@/components/Post
 
 /* The poster studio.
 
-   Circuit's other way of making a picture sends a prompt to an image model and waits. This one
+   Traction's other way of making a picture sends a prompt to an image model and waits. This one
    sets type over a photograph the brand already owns, and prints it. No credits, no queue, and
    the same input always gives the same poster.
 

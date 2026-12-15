@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
    the address (?tab=video), so a link or a redirect from an old page can open the right one,
    and Back goes back to the tab you were on. The page inside keeps its own heading; the
    section's big title is the strip's, so the inner one is quietened (see .section-tabs ~ *). */
-type Tab = { key: string; label: string };
+type Tab = { key: string; label: string; count?: number };
 
 export function useTab(tabs: Tab[], fallback: string): [string, (k: string) => void] {
   const [tab, setTabState] = useState(fallback);
@@ -32,7 +32,7 @@ export function SectionTabs({ title, tabs, active, onPick }: { title: string; ta
     <div className="section-tabs">
       <h1>{title}</h1>
       <div className="wk"><div className="seg" role="tablist" aria-label={`${title} sections`}>
-        {tabs.map((t) => <button key={t.key} type="button" role="tab" aria-selected={active === t.key} className={active === t.key ? "on" : ""} onClick={() => onPick(t.key)}>{t.label}</button>)}
+        {tabs.map((t) => <button key={t.key} type="button" role="tab" aria-selected={active === t.key} className={active === t.key ? "on" : ""} onClick={() => onPick(t.key)}>{t.label}{t.count ? <span className="tab-count" aria-label={`${t.count} waiting`}>{t.count}</span> : null}</button>)}
       </div></div>
     </div>
   );

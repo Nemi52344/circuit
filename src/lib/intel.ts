@@ -2,7 +2,7 @@ import { getDb, newId, now, getSetting, setSetting } from "@/lib/db";
 import { runChatGptJson } from "@/lib/chatgpt";
 import { remember, knowledgeBrief, type Incoming } from "@/lib/knowledge";
 
-/* The morning intelligence sweep for the whole Nemi / BNC group, run inside Circuit.
+/* The morning intelligence sweep for the whole Nemi / BNC group, run inside Traction.
 
    This is the daily intel that used to happen in a chat window: ten verticals, scored, with a
    readable brief and an archive that compounds. Two things change by living here — it runs on
@@ -135,7 +135,7 @@ function toMarkdown(date: string, theme: string, summary: string, items: IntelIt
       ]),
     ]),
     `---`,
-    `Circuit gathered this on ${new Date().toISOString()}. ${items.length} items kept. Anything scoring 7 or more has gone into what Circuit knows, so it reaches the content plan too.`,
+    `Traction gathered this on ${new Date().toISOString()}. ${items.length} items kept. Anything scoring 7 or more has gone into what Traction knows, so it reaches the content plan too.`,
   ].join("\n");
 }
 
@@ -157,7 +157,7 @@ export function intelEmail(run: { date: string; theme: string; summary: string; 
       i.source_url,
       "",
     ]),
-    run.items.length > top.length ? `${run.items.length - top.length} more in Circuit.` : "",
+    run.items.length > top.length ? `${run.items.length - top.length} more in Traction.` : "",
     "",
     `Knowledge and the full briefing: http://localhost:3210/intel`,
   ].filter((l) => l !== undefined);

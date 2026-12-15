@@ -34,7 +34,7 @@ export const POST = handle(async (req) => {
   }
 
   /* Sending. A draft is always allowed; scheduling is held to the same sign-off rule as the
-     rest of Circuit, so nothing reaches a platform that the team hasn't approved. */
+     rest of Traction, so nothing reaches a platform that the team hasn't approved. */
   if (b.action === "send") {
     if (!b.slot_id) return bad("slot_id required");
     const plan = plannedSend(b.slot_id);
