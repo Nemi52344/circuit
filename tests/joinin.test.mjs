@@ -71,8 +71,8 @@ test("an Instagram or Facebook page that is not a post is refused", () => {
 });
 
 test("anywhere else is refused outright", () => {
-  for (const u of ["https://economictimes.com/ev-story", "https://reddit.com/r/india/comments/abc", "https://youtube.com/watch?v=1"]) {
-    assert.match(linkFault(u), /not LinkedIn, X, Instagram or Facebook/, u);
+  for (const u of ["https://economictimes.com/ev-story", "https://youtube.com/watch?v=1"]) {
+    assert.match(linkFault(u), /not Reddit, LinkedIn, X, Instagram or Facebook/, u);
   }
 });
 
@@ -84,8 +84,8 @@ test("rubbish and insecure links are refused rather than guessed at", () => {
 
 test("a lookalike hostname does not pass as the real thing", () => {
   for (const u of ["https://linkedin.com.evil.test/posts/x-activity-1", "https://notx.com/a/status/1", "https://xx.com/a/status/1",
-    "https://instagram.com.evil.test/p/abc/", "https://notfacebook.com/x/posts/1"]) {
-    assert.match(linkFault(u), /not LinkedIn, X, Instagram or Facebook/, u);
+    "https://instagram.com.evil.test/p/abc/", "https://notfacebook.com/x/posts/1", "https://reddit.com.evil.test/r/a/comments/1abc/x/", "https://notreddit.com/r/a/comments/1abc/x/"]) {
+    assert.match(linkFault(u), /not Reddit, LinkedIn, X, Instagram or Facebook/, u);
   }
 });
 
@@ -98,9 +98,19 @@ test("the platform is read from the link, not taken on trust", () => {
   assert.equal(platformOf("rubbish"), "");
 });
 
-test("four platforms, two of them searchable, and the four states a conversation can be in", () => {
-  assert.deepEqual([...PLATFORMS], ["LinkedIn", "X", "Instagram", "Facebook"]);
-  assert.deepEqual([...SEARCHABLE], ["LinkedIn", "X"]);
+test("a Reddit thread is accepted, and a community page is not", () => {
+  for (const u of ["https://www.reddit.com/r/EVIndia/comments/1yjwkgl/looking_for_an_electric_scooter/", "https://reddit.com/r/india/comments/abc", "https://old.reddit.com/r/IndianBikes/comments/1abc2d/title/"]) {
+    assert.equal(linkFault(u), "", u);
+    assert.equal(platformOf(u), "Reddit", u);
+  }
+  assert.match(linkFault("https://www.reddit.com/r/EVIndia/"), /not a thread/);
+  assert.match(linkFault("https://www.reddit.com/user/someone"), /not a thread/);
+  assert.match(linkFault("https://www.reddit.com/search/?q=ev"), /not a thread/);
+});
+
+test("five platforms, three of them searchable, and the four states a conversation can be in", () => {
+  assert.deepEqual([...PLATFORMS], ["Reddit", "LinkedIn", "X", "Instagram", "Facebook"]);
+  assert.deepEqual([...SEARCHABLE], ["Reddit", "LinkedIn", "X"]);
   assert.deepEqual([...STATUSES], ["new", "drafted", "joined", "ignored"]);
 });
 

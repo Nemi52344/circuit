@@ -19,11 +19,15 @@ import { getDb, getSetting, newId, now } from "@/lib/db";
    X is better but still partial. Traction reports what it found rather than implying it swept
    the platform, and every link is checked before it is shown. */
 
-export const PLATFORMS = ["LinkedIn", "X", "Instagram", "Facebook"] as const;
+export const PLATFORMS = ["Reddit", "LinkedIn", "X", "Instagram", "Facebook"] as const;
 export type Platform = (typeof PLATFORMS)[number];
 /* Search reaches LinkedIn thinly and X barely; Instagram and Facebook not at all. Those two
    come in by pasting a link — which is how most posts worth answering are found anyway. */
-export const SEARCHABLE = ["LinkedIn", "X"] as const;
+/* Reddit is the one place search really sees, and where riders ask which bike to buy. */
+export const SEARCHABLE = ["Reddit", "LinkedIn", "X"] as const;
+/* How long one "Find posts" may run, and how long any single search inside it may take. */
+const SWEEP_MS = 3.5 * 60 * 1000;
+const PASS_MS = 150 * 1000;
 
 export const STATUSES = ["new", "drafted", "joined", "ignored"] as const;
 export type Status = (typeof STATUSES)[number];
@@ -91,7 +95,12 @@ export function linkFault(url: string): string {
     if (/\/(posts|videos|reel|permalink\.php|story\.php|photo|photo\.php|share\/p|share\/r|share\/v|watch)/.test(u.pathname)) return "";
     return "a Facebook page, not a post";
   }
-  return "not LinkedIn, X, Instagram or Facebook";
+  if (h === "reddit.com" || h === "old.reddit.com" || h === "new.reddit.com") {
+    /* A Reddit thread lives under /r/<community>/comments/<id>. A community's front page is not one. */
+    if (!/^\/r\/[\w-]+\/comments\/[a-z0-9]+/i.test(u.pathname)) return "a Reddit community, not a thread";
+    return "";
+  }
+  return "not Reddit, LinkedIn, X, Instagram or Facebook";
 }
 
 export const platformOf = (url: string): Platform | "" => {
@@ -101,6 +110,7 @@ export const platformOf = (url: string): Platform | "" => {
     if (h === "x.com" || h === "twitter.com") return "X";
     if (h === "instagram.com") return "Instagram";
     if (h === "facebook.com" || h.endsWith(".facebook.com") || h === "fb.watch") return "Facebook";
+    if (h === "reddit.com" || h.endsWith(".reddit.com")) return "Reddit";
   } catch { /* handled by linkFault */ }
   return "";
 };
@@ -279,19 +289,19 @@ export async function findConversations(opts: { platforms?: string[]; topics?: s
     try { const v = JSON.parse(getSetting("competitors") || "[]"); return Array.isArray(v) ? v.join(", ") : ""; } catch { return ""; }
   })();
 
-  /* A sweep is one search per platform per angle, run until the target is met.
+  /* A sweep has a clock on it.
 
-     Two things were wrong before. One prompt naming both platforms let the model answer entirely
-     with LinkedIn — eight posts found and not a single one from X — because nothing made it
-     split its attention. And a fixed six passes stopped whether or not anything had been found.
+     The old one ran every angle on every platform, one after another: twelve searches at a
+     minute or more each. LinkedIn and X came back empty every time, because search engines do
+     not show recent posts from those two, so the button spun for a quarter of an hour and
+     found nothing.
 
-     So each pass asks about one platform only, the platforms are interleaved so both get early
-     attempts rather than X waiting behind six LinkedIn searches, and the loop stops as soon as
-     there are enough. A pass costs about fifty seconds, so stopping early is the difference
-     between four minutes and twelve. */
+     So LinkedIn and X get one search each, started straight away and left to run on their own.
+     Meanwhile Reddit is asked one angle after another, because Reddit is the one place search
+     can actually see. Nothing new starts once the clock has run out. */
   const angles = opts.topics?.trim() ? [opts.topics.trim()] : SWEEP;
-  const plan: { platform: string; angle: string }[] = [];
-  for (const angle of angles) for (const pf of platforms) plan.push({ platform: pf, angle });
+  const order = [...platforms].sort((x, y) => (SEARCHABLE as readonly string[]).indexOf(x) - (SEARCHABLE as readonly string[]).indexOf(y));
+  const deadline = Date.now() + SWEEP_MS;
 
   const db = getDb();
   const at = now();
@@ -302,23 +312,22 @@ export async function findConversations(opts: { platforms?: string[]; topics?: s
   const rejected: { url: string; why: string }[] = [];
   const perPlatform: Record<string, number> = Object.fromEntries(platforms.map((p) => [p, 0]));
 
-  for (const step of plan) {
-    if (added >= limit) break;
-    passes += 1;
-    const found = await onePass(step.angle, step.platform, 4, brand, competitors);
+  const keep = async (found: Found[], platform: string, always = false) => {
     asked += found.length;
     for (const p of found) {
+      if (added >= limit && !always) return;
       const url = (p.url || "").trim();
       if (!url) continue;
       const fault = linkFault(url);
       if (fault) { rejected.push({ url, why: fault }); continue; }
-      /* A pass asked about X that answers with a LinkedIn post is not what was asked for, but
-         it is still a real post worth commenting on, so it is kept and counted where it belongs
-         rather than thrown away on a technicality. */
-      const plat = platformOf(url) || step.platform;
+      /* A search asked about X that answers with a LinkedIn post is not what was asked for, but
+         it is still a real post worth commenting on, so it is kept and counted where it belongs. */
+      const plat = platformOf(url) || platform;
       if (db.prepare("SELECT 1 FROM conversations WHERE url = ?").get(url)) { already += 1; continue; }
       const got = await fetchPost(url);
-      const reachable = got?.text ? "ok" : await checkLink(url);
+      /* Reddit turns scripts away, so a thread found by search is kept as "open it to read"
+         rather than checked: a refusal there says nothing about whether the thread exists. */
+      const reachable = got?.text ? "ok" : plat === "Reddit" ? "unchecked" : await checkLink(url);
       if (reachable === "gone") { rejected.push({ url, why: "the post is not there" }); continue; }
       db.prepare(`INSERT INTO conversations (id, platform, url, author, said, topic, why, reachable, full_text, embed, image, status, found_at, updated_at)
                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?)`)
@@ -329,19 +338,38 @@ export async function findConversations(opts: { platforms?: string[]; topics?: s
       added += 1;
       perPlatform[plat] = (perPlatform[plat] || 0) + 1;
     }
-  }
+  };
 
-  return { added, already, rejected, asked, platforms, passes, perPlatform };
+  const others = order.filter((pf) => pf !== "Reddit");
+  const elsewhere = Promise.all(others.map(async (pf) => ({ pf, found: await onePass(angles[0], pf, 4, brand, competitors, PASS_MS) })));
+  passes += others.length;
+
+  if (order.includes("Reddit")) {
+    for (const angle of angles) {
+      const left = deadline - Date.now();
+      if (added >= limit || left < 50_000) break;
+      passes += 1;
+      await keep(await onePass(angle, "Reddit", 6, brand, competitors, Math.min(PASS_MS, left)), "Reddit");
+    }
+  }
+  /* A LinkedIn or X post is rare enough to keep even when Reddit has already filled the list. */
+  for (const r of await elsewhere) await keep(r.found, r.pf, true);
+
+  /* Which of the places asked came back with nothing, so the page can say so plainly. */
+  const empty = order.filter((pf) => !perPlatform[pf]);
+  return { added, already, rejected, asked, platforms: order, passes, perPlatform, empty };
 }
 
 /* One search, pointed at one kind of conversation. */
 async function onePass(
   angle: string, platform: string, want: number,
-  brand: { name: string; tagline: string; audience?: string }, competitors: string,
+  brand: { name: string; tagline: string; audience?: string }, competitors: string, timeoutMs: number,
 ): Promise<Found[]> {
+  const where = platform === "Reddit" ? "Reddit (a reddit.com thread, whose link contains /comments/)" : platform;
+  const days = platform === "Reddit" ? 60 : 30;
   const { runChatGptJson } = await import("@/lib/chatgpt");
   const prompt = [
-    `Find up to ${want} recent public posts on ${platform} — and only on ${platform} — where a comment from this company would be welcome and on-topic.`,
+    `Find up to ${want} recent public posts on ${where} — and only on ${platform} — where a comment from this company would be welcome and on-topic.`,
     "",
     `The company: ${brand.name} — ${brand.tagline}.`,
     brand.audience ? `Who it sells to: ${brand.audience}` : "",
@@ -349,14 +377,14 @@ async function onePass(
     `Look specifically for: ${angle}`,
     "",
     "What counts:",
-    "- a real post by a person or company, published in the last 30 days",
+    `- a real post by a person or company, published in the last ${days} days`,
     "- somebody asking a question, sharing an opinion, or discussing the category",
     "- a place where a short, useful, non-salesy reply would add something",
     "",
     "What does not count, and must not be returned:",
     "- a company page, profile page, hashtag page or search results page",
-    `- anything not on ${platform}. A post on the other platform does not answer this.`,
-    "- a news article, blog post or anything not on LinkedIn or X",
+    `- anything not on ${platform}. A post anywhere else does not answer this.`,
+    `- a news article, blog post or anything that is not a post on ${platform}`,
     "- our own posts",
     "- anything you are not confident actually exists at that exact URL",
     "",
@@ -370,7 +398,7 @@ async function onePass(
   /* A pass that comes back empty is a fact about what is indexed, not a failure — the sweep
      carries on with the next angle rather than giving up on all six. */
   try {
-    const raw = await runChatGptJson(prompt, { search: true, timeoutMs: 6 * 60 * 1000 });
+    const raw = await runChatGptJson(prompt, { search: true, timeoutMs, retryOnTimeout: false });
     const posts = (raw as { posts?: Found[] })?.posts;
     return Array.isArray(posts) ? posts.slice(0, want) : [];
   } catch {
@@ -404,10 +432,16 @@ export async function draftOptions(id: string, voice: string = "brand"): Promise
     ? `You are writing as the person who runs marketing at ${brand.name}, commenting from their own account. First person singular. They build electric motorcycles; they are not a bystander.`
     : `You are writing as ${brand.name}, commenting from the company account. First person plural.`;
 
+  const { playbook } = await import("@/lib/skills");
   const prompt = [
+    playbook("conversations"),
     `Write ${ANGLES.length} different comments to leave on this ${c.platform} post. One per angle below.`,
     "",
     who,
+    /* Reddit punishes anything that reads as an advert, and a hidden one most of all. */
+    c.platform === "Reddit"
+      ? `This is Reddit. Say openly, in a few words, that you work at ${brand.name}. Write like one rider talking to another. Answer the question asked, be fair to other brands, and never sound like an advert.`
+      : "",
     `Voice: ${brand.tone || "Confident, precise, no hype. Short sentences."}`,
     "",
     /* The post in full where we have it. Writing from a summary was the whole problem: a
@@ -497,7 +531,7 @@ export async function addByLink(url: string): Promise<Conversation> {
   if (existing) throw new Error("That post is already here");
 
   const got = await fetchPost(link);
-  const reachable = got?.text ? "ok" : await checkLink(link);
+  const reachable = got?.text ? "ok" : platformOf(link) === "Reddit" ? "unchecked" : await checkLink(link);
   if (reachable === "gone") throw new Error("That post is not there any more");
 
   const at = now();

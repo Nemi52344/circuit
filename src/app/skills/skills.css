@@ -1,0 +1,14 @@
+/* The Skills page: a list that opens in place. Colours are the app's tokens. */
+.sk-group { display: flex; flex-direction: column; gap: 8px; max-width: 860px; }
+.sk-group h2 { margin: 10px 0 2px; font-size: 16px; font-weight: 500; }
+.sk-item { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); }
+.sk-item.on { border-color: var(--line-strong); }
+.sk-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 16px; background: none; border: 0; text-align: left; cursor: pointer; }
+.sk-head > span:first-child { flex: 1; min-width: 0; }
+.sk-head strong { display: block; font-size: 14.5px; font-weight: 600; }
+.sk-head small { display: block; font-size: 13px; color: var(--text-dim); line-height: 1.4; }
+.sk-arrow { font-size: 18px; color: var(--muted); }
+.sk-body { display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; }
+.sk-body p { margin: 0; }
+.sk-text { white-space: pre-wrap; font-size: 14px; line-height: 1.6; max-width: 72ch; overflow-wrap: anywhere; }
+.sk-edit { min-height: 420px; font-size: 14px; line-height: 1.6; }

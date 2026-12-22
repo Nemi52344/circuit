@@ -342,7 +342,7 @@ export default function OnboardingPage() {
           <div className="ob-side-foot">
             {step === "brand" && "Four short screens. The agents do the rest."}
             {step === "samples" && "Next: an agent studies the brand."}
-            {step === "studying" && "The agent team is working."}
+            {step === "studying" && "The AI is working."}
             {step === "choose" && "Next: the agents fill the calendar."}
             {step === "done" && "Agents are working in the background."}
           </div>

@@ -890,6 +890,7 @@ export function setSetting(key: string, value: string) {
 export type FileRow = {
   id: string; name: string; mime: string; size: number; path: string; kind: string; created_at: string;
   sha256?: string; rights?: string; tags?: string; title?: string; brand?: number; poster_id?: string | null;
+  folder?: string;
 };
 
 const SAFE_EXT: Record<string, string> = {

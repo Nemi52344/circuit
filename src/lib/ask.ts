@@ -9,8 +9,8 @@ import { readQuestion, askScore, askExcerpt, type AskIntent } from "@/lib/askpar
    A question is answered twice. First, at once, with what Traction itself holds: the tasks on
    the Work board, the calendar, the posts, what we know, the documents and the library. Those
    are looked up in the database and cost nothing. Then, when it is ready, with an answer
-   written by the same AI the rest of Traction uses (ChatGPT through Codex, or the agent team
-   when that is the chosen engine), which is handed the question and a short summary of those
+   written by Claude on this computer's own sign-in (or by the agent team's assistant when the
+   team is the chosen engine), which is handed the question and a short summary of those
    matches so it talks about this company's real work rather than marketing in general.
 
    The written answer can take a minute or more, so it is never waited for inside the request.
@@ -340,7 +340,7 @@ export function briefing(db: Database.Database, admin: boolean): string {
   return out.join("\n").slice(0, 70000);
 }
 
-function prompt(brand: string, question: string, context: string, earlier: Row[]): string {
+function prompt(brand: string, question: string, context: string, earlier: Row[], asJson: boolean): string {
   const today = new Date();
   return [
     "This is a chat. A person is talking to you through the prompt bar of Traction, the workspace their company runs on. Behind that bar there is no character and no script: there is you, the model you actually are.",
@@ -364,7 +364,7 @@ function prompt(brand: string, question: string, context: string, earlier: Row[]
     "",
     question,
     "",
-    'Reply with exactly one JSON object and nothing else: {"answer": "your whole reply, as Markdown, with \\n for new lines"}',
+    asJson ? 'Reply with exactly one JSON object and nothing else: {"answer": "your whole reply, as Markdown, with \\n for new lines"}' : "Reply with your message to them and nothing else.",
   ].join("\n");
 }
 
@@ -376,11 +376,18 @@ async function write(db: Database.Database, row: Row, brand: string): Promise<vo
       .run(status, fields.answer || "", fields.note || "", fields.by || "", now(), row.id);
   try {
     const earlier = (db.prepare("SELECT * FROM ask_messages WHERE thread_id = ? AND id != ? AND status = 'done' ORDER BY created_at DESC LIMIT 10").all(row.thread_id, row.id) as Row[]).reverse();
-    const text = prompt(brand, row.question, row.context, earlier);
-    /* The prompt box is answered by the agent team and by nobody else: its own agent, the
-       Traction Assistant, takes each question as a task in the team's app. There is no second
-       engine behind it — if the team's app is off, the box says so and still shows what Traction
-       found, rather than quietly answering from somewhere else. */
+    /* Claude answers, with the house playbook and a web search and nothing else: it is given no
+       way to open a file or run anything, so the workspace snapshot is all it can see. The agent
+       team's assistant answers instead when the team is the chosen engine and its app is up. */
+    const own = async () => {
+      const { claude } = await import("@/lib/linkedin");
+      const { playbookForQuestion } = await import("@/lib/skills");
+      const said = await claude(playbookForQuestion(row.question) + prompt(brand, row.question, row.context, earlier, false), "WebSearch", 5 * 60 * 1000, ["--tools", "WebSearch", "--strict-mcp-config", "--no-session-persistence"]);
+      set("done", { answer: said.trim().slice(0, 12000), by: "Claude" });
+    };
+    const { textEngine } = await import("@/lib/agentteamengine");
+    if (textEngine() !== "agentteam") { await own(); return; }
+    const text = prompt(brand, row.question, row.context, earlier, true);
     const { runAgentTeamJson, agentFor, TeamUnreachable } = await import("@/lib/agentteamengine");
     let raw: unknown = null;
     let by = "";
@@ -391,9 +398,8 @@ async function write(db: Database.Database, row: Row, brand: string): Promise<vo
     } catch (e) {
       const msg = (e as Error).message || "";
       console.warn(`[ask] the agent team did not answer ${row.id}: ${msg}`);
-      set(e instanceof TeamUnreachable ? "none" : "failed", { note: e instanceof TeamUnreachable
-        ? "The agent team's app is not running on this computer, so nobody could write an answer. What Traction found is above. Start the agent app and ask again."
-        : /has no "/.test(msg) ? `The agent team has no ${agentFor("ask")} yet, so nobody could write an answer. What Traction found is above.`
+      if (e instanceof TeamUnreachable) { await own(); return; }
+      set("failed", { note: /has no "/.test(msg) ? `The agent team has no ${agentFor("ask")} yet, so nobody could write an answer. What Traction found is above.`
         : /did not answer within/.test(msg) ? `${agentFor("ask")} took too long and the question was withdrawn. What Traction found is above. Ask again, or make the question shorter.`
         : `${agentFor("ask")} could not answer this one. What Traction found is above. The reason is on its task in the agent app.` });
       return;
@@ -404,8 +410,8 @@ async function write(db: Database.Database, row: Row, brand: string): Promise<vo
   } catch (e) {
     const msg = (e as Error).message || "";
     console.warn(`[ask] no answer for ${row.id}: ${msg}`);
-    set("failed", { note: /signed in|not logged in/i.test(msg) ? "ChatGPT is not signed in on this computer. Sign in from Settings, then ask again."
-      : /took longer/i.test(msg) ? "The AI took too long and was stopped. What Traction found is above. Ask again, or make the question shorter."
+    set("failed", { note: /logged in|log ?in|signed in|not installed/i.test(msg) ? "Claude is not signed in on this computer. Sign in from Settings, then ask again."
+      : /took (too long|longer)/i.test(msg) ? "The AI took too long and was stopped. What Traction found is above. Ask again, or make the question shorter."
       : "The AI could not answer this time. What Traction found is above. Ask again in a minute." });
   } finally {
     asking().delete(row.id);

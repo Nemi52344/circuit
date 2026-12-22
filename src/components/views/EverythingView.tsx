@@ -5,6 +5,7 @@ import { Pill, Empty, ImageViewer, useToast } from "@/components/ui";
 import { Tabs, Cell } from "@/components/Sheet";
 import type { ViewerItem } from "@/components/ui";
 import type { FileRow } from "@/lib/types";
+import { folderList, inFolder, tidyFolder } from "@/lib/foldermath";
 
 /* The brand's own store of pictures and video.
 
@@ -48,9 +49,19 @@ export default function LibraryPage() {
   const [busy, setBusy] = useState(false);
   const [at, setAt] = useState<number | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  /* Folders. "" is every folder, "-" is the files in none, anything else is a folder's path. */
+  const [folder, setFolder] = useState("");
+  const [made, setMade] = useState<string[]>([]);
+  const [name, setName] = useState("");
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [moveTo, setMoveTo] = useState("");
   const { push, view } = useToast();
 
-  const load = useCallback(() => api<FileRow[]>("/api/files").then(setFiles).catch((e: Error) => push(e.message, "bad")), [push]);
+  const load = useCallback(() => {
+    api<FileRow[]>("/api/files").then(setFiles).catch((e: Error) => push(e.message, "bad"));
+    api<{ folders: string[] }>("/api/files?folders=1").then((r) => setMade(r.folders || [])).catch(() => {});
+  }, [push]);
   useEffect(() => { load(); }, [load]);
 
   /* Uploading from here means "this is ours" — anywhere else in Traction a file arrives as a
@@ -62,6 +73,8 @@ export default function LibraryPage() {
     list.forEach((f) => fd.append("files", f));
     fd.append("kind", "upload");
     fd.append("brand", "1");
+    /* Added while a folder is open, a file goes into that folder. */
+    if (folder && folder !== "-") fd.append("folder", folder);
     setBusy(true);
     try {
       await api("/api/files", { method: "POST", body: fd });
@@ -82,6 +95,42 @@ export default function LibraryPage() {
     } catch (e) { push((e as Error).message, "bad"); }
   };
 
+  /* Everything to do with folders goes through one call, which says what happened. */
+  const folderDo = async (body: Record<string, unknown>, said: (r: Record<string, number | string>) => string) => {
+    setBusy(true);
+    try {
+      const r = await api<Record<string, number | string>>("/api/files", { method: "PATCH", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+      push(said(r), "ok");
+      load();
+      return r;
+    } catch (e) { push((e as Error).message, "bad"); return null; } finally { setBusy(false); }
+  };
+  const newFolder = async () => {
+    const to = tidyFolder(folder && folder !== "-" && !name.includes("/") ? `${folder}/${name}` : name);
+    if (!to) { push("Type a name for the folder first", "bad"); return; }
+    if (await folderDo({ action: "new-folder", folder: to }, () => `Folder "${to}" made. Pick files and move them in.`)) { setName(""); setFolder(to); }
+  };
+  const renameFolder = async () => {
+    const to = tidyFolder(name);
+    if (!to) { push("Type the new name first", "bad"); return; }
+    if (await folderDo({ action: "rename-folder", from: folder, to }, (r) => `Renamed to "${to}", ${r.moved} file${r.moved === 1 ? "" : "s"} with it`)) { setName(""); setFolder(to); }
+  };
+  const removeFolder = async () => {
+    if (!confirm(`Remove the folder "${folder}"? Its files are not deleted. They go back to "Not in a folder".`)) return;
+    if (await folderDo({ action: "remove-folder", from: folder }, (r) => `Folder removed. ${r.moved} file${r.moved === 1 ? "" : "s"} now in no folder.`)) setFolder("");
+  };
+  const movePicked = async () => {
+    const to = tidyFolder(moveTo === "+" ? name : moveTo);
+    if (moveTo === "+" && !to) { push("Type the new folder's name first", "bad"); return; }
+    if (await folderDo({ action: "move", ids: picked, folder: to }, (r) => to ? `${r.moved} file${r.moved === 1 ? "" : "s"} moved to "${to}"` : `${r.moved} file${r.moved === 1 ? "" : "s"} taken out of their folder`)) {
+      setPicked([]); setPicking(false); setMoveTo(""); if (moveTo === "+") setName("");
+    }
+  };
+  const sortAll = () => folderDo({ action: "sort" }, (r) => r.moved
+    ? `${r.moved} file${r.moved === 1 ? "" : "s"} sorted into ${r.folders} folder${r.folders === 1 ? "" : "s"}${r.left ? `. ${r.left} left for you to place.` : "."}`
+    : "Nothing to sort. The files left are plain uploads Traction knows nothing about.");
+  const togglePick = (id: string) => setPicked((x) => (x.includes(id) ? x.filter((i) => i !== id) : [...x, id]));
+
   const remove = async (f: FileRow) => {
     if (!confirm(`Delete ${f.title || f.name}?`)) return;
     const r = await fetch(`/api/files/${f.id}`, { method: "DELETE" });
@@ -96,11 +145,13 @@ export default function LibraryPage() {
         : kind === "brand" ? f.brand === 1
         : kind === "video" ? isVideo(f)
         : f.kind === kind;
+      const byFolder = folder === "" ? true : folder === "-" ? !f.folder : inFolder(f.folder, folder);
+      if (!byFolder) return false;
       if (!byKind) return false;
       if (!needle) return true;
       return `${f.title || ""} ${f.name} ${f.tags || ""} ${f.kind} ${f.rights || ""}`.toLowerCase().includes(needle);
     });
-  }, [files, kind, q]);
+  }, [files, kind, q, folder]);
 
   const pics = useMemo(() => shown.filter(isImage), [shown]);
   const viewItems = useMemo<ViewerItem[]>(() => pics.map((f) => ({
@@ -117,6 +168,9 @@ export default function LibraryPage() {
     : k === "video" ? files.filter(isVideo).length
     : files.filter((f) => f.kind === k).length;
 
+  const folders = useMemo(() => folderList(files, made), [files, made]);
+  const unfiled = files.filter((f) => !f.folder).length;
+  const inAFolder = folder !== "" && folder !== "-";
   const total = files.reduce((a, f) => a + f.size, 0);
   const videos = files.filter(isVideo).length;
 
@@ -139,6 +193,46 @@ export default function LibraryPage() {
 
       <Tabs tabs={KINDS.map((k) => ({ key: k.key, label: k.label, count: count(k.key) }))} active={kind} onPick={setKind} />
 
+      {/* Folders. A file sits in one; nothing is copied, so moving is instant and safe. */}
+      <div className="card lib-folders">
+        <div className="body stack" style={{ gap: 10 }}>
+          <div className="row tight wrap" style={{ justifyContent: "space-between" }}>
+            <strong>Folders</strong>
+            <span className="muted small">{folders.length ? `${folders.length} folder${folders.length === 1 ? "" : "s"} · ${unfiled} file${unfiled === 1 ? "" : "s"} not in a folder` : "No folders yet"}</span>
+          </div>
+          <div className="chips">
+            <button type="button" className={`chip ${folder === "" ? "on" : ""}`} aria-pressed={folder === ""} onClick={() => setFolder("")}>All files ({files.length})</button>
+            <button type="button" className={`chip ${folder === "-" ? "on" : ""}`} aria-pressed={folder === "-"} onClick={() => setFolder("-")}>Not in a folder ({unfiled})</button>
+            {folders.map((f) => (
+              <button key={f.path} type="button" className={`chip ${folder === f.path ? "on" : ""}`} aria-pressed={folder === f.path} title={f.path} onClick={() => setFolder(f.path)}>
+                {f.depth ? f.path.split("/").join(" › ") : f.name} ({f.count})
+              </button>
+            ))}
+          </div>
+          <div className="row tight wrap">
+            <input className="input" style={{ minHeight: 36, width: 240 }} value={name} onChange={(e) => setName(e.target.value)}
+              placeholder={inAFolder ? "Name, for a new folder or a rename" : "New folder name"} aria-label="Folder name" />
+            <button className="btn small" type="button" disabled={busy || !name.trim()} onClick={newFolder}>{inAFolder ? "New folder inside" : "New folder"}</button>
+            {inAFolder ? <button className="btn small ghost" type="button" disabled={busy || !name.trim()} onClick={renameFolder}>Rename this folder</button> : null}
+            {inAFolder ? <button className="btn small ghost" type="button" disabled={busy} onClick={removeFolder}>Remove this folder</button> : null}
+            {unfiled ? <button className="btn small ghost" type="button" disabled={busy} onClick={sortAll} title="Puts every file that is in no folder where it most likely belongs: by competitor, by year, by kind. Files already in a folder are left alone.">Sort automatically</button> : null}
+            <button className="btn small ghost" type="button" onClick={() => { setPicking(!picking); setPicked([]); }}>{picking ? "Stop picking" : "Pick files to move"}</button>
+          </div>
+          {picking ? (
+            <div className="row tight wrap">
+              <span className="small"><strong>{picked.length}</strong> picked</span>
+              <button className="btn small ghost" type="button" onClick={() => setPicked(shown.map((f) => f.id))}>Pick all {shown.length} shown</button>
+              <select className="select" style={{ minHeight: 36, width: 240 }} value={moveTo} onChange={(e) => setMoveTo(e.target.value)} aria-label="Move to">
+                <option value="">Out of any folder</option>
+                {folders.map((f) => <option key={f.path} value={f.path}>{f.path}</option>)}
+                <option value="+">A new folder, named in the box above</option>
+              </select>
+              <button className="btn small primary" type="button" disabled={busy || !picked.length} onClick={movePicked}>Move {picked.length || ""}</button>
+            </div>
+          ) : null}
+        </div>
+      </div>
+
       {shown.length ? (
         <div className="grid-cards">
           {shown.map((f) => (
@@ -155,6 +249,13 @@ export default function LibraryPage() {
               <div className="body">
                 <strong style={{ wordBreak: "break-word" }}>{f.title || f.name}</strong>
                 <p>{fmtSize(f.size)} · {fmtDay(f.created_at)}{isVideo(f) ? " · video" : ""}</p>
+                {f.folder ? <p className="muted small">In {f.folder.split("/").join(" › ")}</p> : null}
+                {picking ? (
+                  <label className="check" style={{ fontSize: 13 }}>
+                    <input type="checkbox" checked={picked.includes(f.id)} onChange={() => togglePick(f.id)} />
+                    <span>Pick this one</span>
+                  </label>
+                ) : null}
                 {f.tags ? <div className="asset-tagline">{f.tags.split(",").map((t) => <span className="tag-chip" key={t}>{t.trim()}</span>)}</div> : null}
                 {/* Six months on, a competitor's screenshot and our own photograph look the
                     same in a grid. This line is the only thing that tells them apart, so it
@@ -169,6 +270,7 @@ export default function LibraryPage() {
                   <div className="stack" style={{ gap: 7, marginTop: 8 }}>
                     <label className="field"><span>Title</span><Cell value={f.title || ""} onSave={(v) => patch(f.id, { title: v })} placeholder={f.name} /></label>
                     <label className="field"><span>Tags</span><Cell value={f.tags || ""} onSave={(v) => patch(f.id, { tags: v })} placeholder="bike, studio, festive" /></label>
+                    <label className="field"><span>Folder</span><Cell value={f.folder || ""} onSave={(v) => patch(f.id, { folder: v })} placeholder="Shoots/Diwali 2026" /></label>
                     <label className="field">
                       <span>Rights</span>
                       <Cell value={f.rights || ""} onSave={(v) => patch(f.id, { rights: v })} placeholder="Ours, free to publish" />
@@ -193,7 +295,7 @@ export default function LibraryPage() {
           ))}
         </div>
       ) : (
-        <Empty title={q ? `Nothing matching "${q}"` : "Nothing here yet"} hint={q ? "Try a shorter word, or clear the search." : "Files added anywhere in Traction show up here. Add the brand's own with the button above."} />
+        <Empty title={q ? `Nothing matching "${q}"` : "Nothing here yet"} hint={q ? "Try a shorter word, or clear the search." : folder ? "No files here. Pick files and move them in, or choose another folder." : "Files added anywhere in Traction show up here. Add the brand's own with the button above."} />
       )}
       {at !== null ? <ImageViewer items={viewItems} index={at} onIndex={setAt} onClose={() => setAt(null)} eyebrow="Library" /> : null}
     </div>

@@ -35,6 +35,19 @@ if (-not (Test-Path (Join-Path $root ".next\BUILD_ID"))) {
 
 $who = "$env:USERDOMAIN\$env:USERNAME"
 
+# Started through the hidden script, so there is no console window on the desktop to close by
+# mistake. That script starts Node from its usual place and listens on 3210; anywhere else,
+# or on another port, Node is started directly.
+$hidden = Join-Path $PSScriptRoot "circuit-hidden.vbs"
+$wscript = Join-Path $env:SystemRoot "System32\wscript.exe"
+if ($Port -eq 3210 -and $node -eq "C:\Program Files\nodejs\node.exe" -and (Test-Path $hidden)) {
+  $command = $wscript
+  $arguments = "`"$hidden`""
+} else {
+  $command = $node
+  $arguments = "`"$nextBin`" start -p $Port"
+}
+
 # Task Scheduler reads this as UTF-16; anything else and schtasks rejects it.
 $xml = @"
 <?xml version="1.0" encoding="UTF-16"?>
@@ -100,8 +113,8 @@ $xml = @"
   </Settings>
   <Actions Context="Author">
     <Exec>
-      <Command>$node</Command>
-      <Arguments>"$nextBin" start -p $Port</Arguments>
+      <Command>$command</Command>
+      <Arguments>$arguments</Arguments>
       <WorkingDirectory>$root</WorkingDirectory>
     </Exec>
   </Actions>
@@ -117,7 +130,7 @@ Remove-Item $tmp -Force
 
 Write-Host "Registered '$TaskName'"
 Write-Host "  runs as      $who, at log-on, hidden, restarted up to 3 times if it falls over"
-Write-Host "  command      $node `"$nextBin`" start -p $Port"
+Write-Host "  command      $command $arguments"
 Write-Host "  working dir  $root"
 Write-Host ""
 Write-Host "  start now    schtasks /run /tn $TaskName"

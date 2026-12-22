@@ -89,6 +89,37 @@ export function bestPeriod(posts: CPost[], now = Date.now()): string {
   return "all";
 }
 
+/* The last so many months, and the same stretch just before it. */
+export function stretch(posts: CPost[], months: number, now = Date.now()): { from: number; before: number; cur: CPost[]; prev: CPost[] } {
+  const back = (n: number) => { const d = new Date(now); const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() - n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return d.getTime(); };
+  const from = back(months), before = back(months * 2);
+  const t = (p: CPost) => Date.parse(p.posted_at);
+  return { from, before, cur: posts.filter((p) => t(p) >= from && t(p) <= now), prev: posts.filter((p) => t(p) >= before && t(p) < from) };
+}
+
+/* Whether a channel was read far enough back for the stretch before to be whole. Comparing with
+   a stretch that is only partly held shows growth that never happened. */
+export const comparable = (c: { since: string; complete: boolean }, before: number): boolean =>
+  c.complete || (Boolean(c.since) && Date.parse(c.since) <= before);
+
+/* Days since the latest post, or null when there is none. */
+export function quietDays(posts: CPost[], now = Date.now()): number | null {
+  const last = Math.max(...posts.map((p) => Date.parse(p.posted_at)).filter(Number.isFinite));
+  return Number.isFinite(last) ? Math.max(0, Math.floor((now - last) / 86400_000)) : null;
+}
+
+/* LinkedIn's post numbers cover the last twelve months only. A post made more than a year before
+   Traction first read the page had lost part of its count by then, so its reach is not whole. */
+const wholeSince = (posted_at: string, firstRead: string, days: number): boolean => {
+  const first = firstRead ? Date.parse(firstRead) : Date.now();
+  return Date.parse(posted_at) >= first - days * 86400_000;
+};
+export const linkedinWhole = (posted_at: string, firstRead: string) => wholeSince(posted_at, firstRead, 365);
+
+/* Instagram does the same at about two years: posts older than that came back with fewer people
+   reached than likes, which cannot be, and the gap closes only for posts inside the two years. */
+export const instagramWhole = (posted_at: string, firstRead: string) => wholeSince(posted_at, firstRead, 731);
+
 /* ---------------- over time ---------------- */
 export type Bucket = { key: string; label: string; posts: CPost[] };
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

@@ -1,9 +1,18 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getDb, getSetting, setSetting, now } from "@/lib/db";
-import { agentFor, JOBS_DIR, openAgentTask, agentTaskStatus } from "@/lib/agentteamengine";
+import { agentFor, JOBS_DIR, openAgentTask, agentTaskStatus, textEngine } from "@/lib/agentteamengine";
+import { claude, linkedinPage } from "@/lib/linkedin";
+import { linkedinPrompt, readPublishResult } from "@/lib/linkedinpost";
 
-/* Publishing through the Social Publisher.
+/* Publishing to LinkedIn.
+
+   Traction does it itself: a person presses Publish on a signed-off post, and this posts that
+   post's exact words once, through the Zapier connection on this computer's Claude sign-in. It
+   never tries twice. If it cannot tell whether the post went out, it says so and asks for a look
+   at LinkedIn, because a second copy of a public post is worse than a late one.
+
+   When the agent team is the chosen engine, its Social Publisher does the last step instead:
 
    Traction publishes to Instagram and the Facebook page itself. LinkedIn it cannot reach, and
    the Social Publisher agent can, through the Zapier connection on this computer. So a LinkedIn
@@ -29,6 +38,37 @@ function pending(): Pending[] {
   try { const v = JSON.parse(getSetting("publish_pending") || "[]") as unknown; return Array.isArray(v) ? (v as Pending[]) : []; } catch { return []; }
 }
 const save = (list: Pending[]) => setSetting("publish_pending", JSON.stringify(list));
+/* Posts Traction is putting out itself, as opposed to ones handed to an agent. */
+const OWN = "traction";
+const UNSURE = "LinkedIn did not confirm this one, so it may already be live. Look at the page before you press Publish again.";
+declare global {
+  // eslint-disable-next-line no-var
+  var __circuitPosting: Set<string> | undefined;
+}
+const posting = () => (global.__circuitPosting ??= new Set<string>());
+
+async function settle(p: Pending, error: string, url = "") {
+  if (error) setSetting(`publish_error_${p.post}`, error);
+  else getDb().prepare("UPDATE posts SET status = 'posted', posted_url = ?, updated_at = ? WHERE id = ? AND status != 'posted'").run(url, now(), p.post);
+  save(pending().filter((x) => x.post !== p.post));
+  if (!p.photo) return;
+  const { dropPlaced } = await import("@/lib/publish");
+  await dropPlaced(p.photo).catch(() => {}); // hidden and temporary: Facebook clears it by itself if this fails
+}
+
+/* Runs after the request that pressed Publish has gone back; the brand travels with it. */
+async function postItself(p: Pending, text: string, image: string) {
+  try {
+    const r = readPublishResult(await claude(linkedinPrompt({ text, image, target: linkedinTarget(), pageId: linkedinPage().id }), "mcp__claude_ai_Zapier", 8 * 60 * 1000));
+    await settle(p, r.state === "posted" ? "" : r.state === "failed" ? `LinkedIn: ${r.why}` : UNSURE, r.url);
+  } catch (e) {
+    const msg = (e as Error).message || "";
+    console.warn(`[publish] ${p.post}: ${msg}`);
+    await settle(p, /not installed/i.test(msg) ? msg : /^not logged in/i.test(msg) ? "Claude is not signed in on this computer, so nothing was posted. Sign in, then press Publish again." : UNSURE);
+  } finally {
+    posting().delete(p.post);
+  }
+}
 export const publishWaiting = (postId: string): Pending | undefined => pending().find((p) => p.post === postId);
 export const publishError = (postId: string): string => getSetting(`publish_error_${postId}`) || "";
 
@@ -50,11 +90,21 @@ export function publisherTask(postId: string, platform: string): string {
 
 /* A person pressed Publish on a signed-off post for a platform the agent posts to. */
 export async function handToPublisher(post: { id: string; platform: string; caption: string }, picture: { url: string; photo: string } | null = null): Promise<{ ok: boolean; error: string; ref: string; who: string }> {
-  const who = agentFor("publish");
+  const own = textEngine() !== "agentteam";
+  const who = own ? "Traction" : agentFor("publish");
   const waiting = publishWaiting(post.id);
-  if (waiting) return { ok: false, error: `${who} already has this one (${waiting.ref}). It will show as posted when it is live.`, ref: waiting.ref, who };
+  if (waiting) return { ok: false, error: waiting.issue === OWN ? "This one is already on its way. It will show as posted when it is live." : `${who} already has this one (${waiting.ref}). It will show as posted when it is live.`, ref: waiting.ref, who };
   const text = (post.caption || "").trim();
   if (!text) return { ok: false, error: "This post has no words to publish", ref: "", who };
+
+  if (own) {
+    const p: Pending = { post: post.id, issue: OWN, ref: "", at: now(), photo: picture?.photo || "" };
+    setSetting(`publish_error_${post.id}`, "");
+    save([...pending(), p]);
+    posting().add(post.id);
+    void postItself(p, text, picture?.url || "");
+    return { ok: true, error: "", ref: "", who };
+  }
 
   fs.mkdirSync(JOBS_DIR, { recursive: true });
   fs.rmSync(resultFile(post.id), { force: true });
@@ -75,15 +125,21 @@ export async function handToPublisher(post: { id: string; platform: string; capt
 export async function collectPublished(): Promise<{ posted: number; failed: string[] }> {
   const list = pending();
   if (!list.length) return { posted: 0, failed: [] };
-  const keep: Pending[] = [];
+  const settled: Pending[] = [];
   const failed: string[] = [];
   let posted = 0;
   const fail = (p: Pending, why: string) => {
     setSetting(`publish_error_${p.post}`, why);
     fs.rmSync(releaseFile(p.post), { force: true });
-    failed.push(`${p.ref}: ${why}`);
+    failed.push(p.ref ? `${p.ref}: ${why}` : why);
+    settled.push(p);
   };
   for (const p of list) {
+    if (p.issue === OWN) {
+      // still being posted, or Traction was restarted halfway and nobody can say how it ended
+      if (!posting().has(p.post)) fail(p, UNSURE);
+      continue;
+    }
     type Res = { ok?: boolean; url?: string; error?: string };
     const res: Res | null = (() => {
       try { return fs.existsSync(resultFile(p.post)) ? (JSON.parse(fs.readFileSync(resultFile(p.post), "utf8")) as Res) : null; } catch { return null; }
@@ -92,17 +148,18 @@ export async function collectPublished(): Promise<{ posted: number; failed: stri
       const url = /^https?:\/\//i.test(res.url || "") ? (res.url as string) : "";
       getDb().prepare("UPDATE posts SET status = 'posted', posted_url = ?, updated_at = ? WHERE id = ? AND status != 'posted'").run(url, now(), p.post);
       posted += 1;
+      settled.push(p);
       continue;
     }
     if (res && res.ok === false) { fail(p, res.error || "The publish failed"); continue; }
     const status = await agentTaskStatus(p.issue);
     if (status === "blocked" || status === "cancelled" || status === "done") { fail(p, `The task was closed as ${status} without a post going out`); continue; }
     if (Date.now() - Date.parse(p.at) > 24 * 3600 * 1000) { fail(p, "Nothing happened within a day, so the release was withdrawn"); continue; }
-    keep.push(p);
   }
-  save(keep);
-  for (const p of list) {
-    if (!p.photo || keep.includes(p)) continue;
+  // read again: a person may have pressed Publish on another post while this was asking
+  if (settled.length) save(pending().filter((x) => !settled.some((p) => p.post === x.post)));
+  for (const p of settled) {
+    if (!p.photo) continue;
     const { dropPlaced } = await import("@/lib/publish");
     await dropPlaced(p.photo).catch(() => {}); // hidden and temporary: Facebook clears it by itself if this fails
   }

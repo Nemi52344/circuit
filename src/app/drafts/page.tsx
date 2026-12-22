@@ -101,7 +101,7 @@ export default function DraftsPage() {
       <div className="page-head">
         <div>
           <h1>Drafts</h1>
-          <p className="lede">Write blogs, emails, WhatsApp messages and ad copy, then export them.</p>
+          <p className="lede">Write emails, WhatsApp messages and ad copy, then export them. To have a blog written for you, use the Blogs page.</p>
         </div>
         <div className="tabs">{TYPES.map((t) => <button key={t.key} type="button" className={type === t.key ? "active" : ""} onClick={() => setType(t.key)}>{t.label}</button>)}</div>
       </div>

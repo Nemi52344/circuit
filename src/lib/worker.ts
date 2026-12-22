@@ -9,9 +9,10 @@ import { autoRenewDue, renewStoredToken } from "@/lib/meta";
 import { dueWorkflows, runWorkflow, seedWorkflows, sweepStuckRuns } from "@/lib/workflows";
 import { INTERNAL_HEADER, BRAND_HEADER, internalSecret, selfOrigin } from "@/lib/http";
 import { pickJobs, type LaneRun } from "@/lib/lanes";
-import { textEngine, agentFor, runAgentTeamJson, runAgentTeamImage, TeamUnreachable } from "@/lib/agentteamengine";
+import { textEngine, agentFor, defaultAgentFor, runAgentTeamJson, runAgentTeamImage, TeamUnreachable } from "@/lib/agentteamengine";
 import { collectPublished } from "@/lib/agentpublish";
 import { advancePosts } from "@/lib/autopilot";
+import { playbook } from "@/lib/skills";
 
 /* The automatic worker: while Traction is running it picks up queued text jobs (brand, ideas,
    topics, research, captions), one at a time for each agent, gets the answer, and delivers it through
@@ -254,7 +255,7 @@ async function runOne(job: Job) {
     /* Ten minutes was where a copy job died in September and stayed dead. Every kind here
        searches before it writes, so they all get the longer ceiling; the runner retries once
        more on top of that if a run stalls. */
-    if (result === null) result = await runChatGptJson(prompt, { search: true, timeoutMs: (job.kind === "ideas" ? 20 : 15) * 60 * 1000 });
+    if (result === null) result = await runChatGptJson(playbook(job.kind) + prompt, { search: true, timeoutMs: (job.kind === "ideas" ? 20 : 15) * 60 * 1000 });
     if (!result || typeof result !== "object" || Array.isArray(result)) throw new Error(`${by}'s answer wasn't a JSON object`);
     await api("POST", deliver, { ...(result as Record<string, unknown>), job_id: job.id });
   } catch (e) {
@@ -294,7 +295,7 @@ async function renderOne(job: RenderJob) {
       try { file = (await runAgentTeamImage(job, job.prompt, images)).file; }
       catch (e) { if (!(e instanceof TeamUnreachable)) throw e; by = "ChatGPT"; label = "Creating a draft with ChatGPT (the agent team is not running)"; }
     }
-    if (!file) file = await runChatGptImage(job.prompt, images);
+    if (!file) file = await runChatGptImage(playbook("image") + job.prompt, images);
     const form = new FormData();
     form.append("job_id", job.id);
     form.append("model", "chatgpt_image");
@@ -366,7 +367,8 @@ async function startJobs(brand: string) {
     ...jobs.map((j) => ({ id: j.id, kind: j.kind, slot_id: String(j.slot_id || ""), brand })),
     ...renders.map((r) => ({ id: r.id, kind: "image", slot_id: "", brand })),
   ];
-  const laneOf = (kind: string) => (viaTeam ? agentFor(kind) : "ChatGPT");
+  /* Without the team the lanes stay: research, captions and pictures run side by side. */
+  const laneOf = (kind: string) => (viaTeam ? agentFor(kind) : defaultAgentFor(kind));
   const running = () => [...state.running.values()].map((r) => r.job);
   const start = [
     ...pickJobs(queued.filter((q) => q.kind === "image"), running(), laneOf),
@@ -591,8 +593,12 @@ async function brandPass(brandName: string) {
 const boardSynced = new Map<string, number>();
 const notesSwept = new Map<string, number>();
 
+/* CIRCUIT_WORKER=jobs is for trying the queue on a copy: the jobs a person asks for, and none of
+   the routines, emails or channel reading. */
+const jobsOnly = () => process.env.CIRCUIT_WORKER === "jobs";
 export function kickWorker() {
   if (process.env.CIRCUIT_WORKER === "0") return;
+  if (jobsOnly()) { setTimeout(() => { launch().catch(() => null); }, 500); return; }
   setTimeout(() => { launch().catch(() => null); advance().catch(() => null); tick().catch(() => null); }, 500);
 }
 
@@ -637,6 +643,7 @@ export function startWorker() {
   if (process.env.CIRCUIT_WORKER === "0") return;
   if (state.timer) return;
   requeueStranded();
+  if (jobsOnly()) { state.timer = setInterval(() => { launch().catch(() => null); }, 20000); return; }
   state.timer = setInterval(() => { launch().catch(() => null); advance().catch(() => null); tick().catch(() => null); }, 20000);
   kickWorker();
 }

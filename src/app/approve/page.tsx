@@ -243,7 +243,7 @@ function ApprovedRow({ post, d, load, push }: { post: Post; d: Data; load: () =>
       <div>
         <strong>{post.topic || post.caption.split("\n")[0].slice(0, 80)}</strong>
         <p className="small muted" style={{ margin: 0 }}>{post.platform} · {day(post.when, d.today)}{post.when.slice(0, 10) < d.today ? " (its day has passed)" : ""}</p>
-        {post.handed ? <p className="small muted" style={{ margin: 0 }}>The Social Publisher is posting it</p>
+        {post.handed ? <p className="small muted" style={{ margin: 0 }}>On its way to {post.platform}. It shows as posted when it is live</p>
           : how?.ready ? <div className="actions"><button type="button" className="btn small primary" disabled={busy} onClick={go}>{busy ? "Publishing…" : `Publish on ${post.platform}`}</button></div>
           : (
             <div className="stack" style={{ gap: 6 }}>

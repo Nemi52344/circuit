@@ -23,8 +23,9 @@ export function monthly(n = 12): MonthRow[] {
   const from = `${months[0]}-01`;
   const pnl = new Map(pnlRange(months).map((p) => [p.month, p]));
 
-  /* Everything scheduled, and everything that actually went out. */
-  const slots = db.prepare("SELECT substr(date,1,7) m, COUNT(*) n FROM slots WHERE date >= ? GROUP BY m").all(from) as { m: string; n: number }[];
+  /* Everything planned, and everything that actually went out. A day on the calendar with no
+     topic is an empty day, not a plan. */
+  const slots = db.prepare("SELECT substr(date,1,7) m, COUNT(*) n FROM slots WHERE date >= ? AND TRIM(topic) <> '' GROUP BY m").all(from) as { m: string; n: number }[];
   const posted = db.prepare("SELECT substr(scheduled_at,1,7) m, COUNT(*) n FROM posts WHERE status = 'posted' AND scheduled_at >= ? GROUP BY m").all(from) as { m: string; n: number }[];
 
   /* The numbers those posts came back with. One metrics row per post is the latest reading. */
@@ -95,7 +96,7 @@ export function dashboard(n = 12) {
      looks forwards, and a dashboard that shows nothing because all the work is next month reads
      as broken rather than as early. So what is booked ahead is counted separately, and named
      as such. */
-  const ahead = db.prepare("SELECT COUNT(*) n, MIN(date) first, MAX(date) last FROM slots WHERE date > ?").get(today) as { n: number; first: string | null; last: string | null };
+  const ahead = db.prepare("SELECT COUNT(*) n, MIN(date) first, MAX(date) last FROM slots WHERE date > ? AND TRIM(topic) <> ''").get(today) as { n: number; first: string | null; last: string | null };
   return {
     months: rows,
     headlines: headlines(rows),
@@ -182,7 +183,10 @@ export function socialReport(): SocialReport {
   const [ly, lm] = keys[keys.length - 1].split("-").map(Number);
   const months: SocialMonth[] = [];
   const cur = new Date(Date.UTC(fy, fm - 1, 1));
-  const end = new Date(Date.UTC(ly, lm - 1, 1));
+  /* Up to this month, not up to the last post: an account that stopped in January is not still
+     having January's results. */
+  const today = new Date();
+  const end = new Date(Math.max(Date.UTC(ly, lm - 1, 1), Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)));
 
   while (cur <= end) {
     const k = `${cur.getUTCFullYear()}-${String(cur.getUTCMonth() + 1).padStart(2, "0")}`;

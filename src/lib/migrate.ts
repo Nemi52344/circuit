@@ -613,6 +613,16 @@ export const MIGRATIONS: Migration[] = [
     name: "a task knows which tracker column it is in",
     up: (db) => { addColumn(db, "tasks", "stage", "TEXT NOT NULL DEFAULT ''"); },
   },
+  /* Folders in the Library (lib/foldermath.ts). A folder is a path written on the file's own
+     row, so nothing is copied or moved on disk. Empty means the file is in no folder. */
+  {
+    id: 35,
+    name: "a file knows which library folder it is in",
+    up: (db) => {
+      addColumn(db, "files", "folder", "TEXT NOT NULL DEFAULT ''");
+      db.exec("CREATE INDEX IF NOT EXISTS idx_files_folder ON files(folder) WHERE folder <> ''");
+    },
+  },
 ];
 
 export type Applied = { id: number; name: string; at: string };

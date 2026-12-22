@@ -37,7 +37,7 @@ const REACH: Record<string, string> = {
   ok: "link checked",
   blocked: "open it to see — the platform blocks scripts",
   gone: "this post is not there any more",
-  unchecked: "not checked",
+  unchecked: "found by search — open it to read",
 };
 const TONE: Record<string, string> = { LinkedIn: "li", X: "x", Instagram: "ig", Facebook: "fb" };
 
@@ -80,9 +80,13 @@ export default function EngagePage() {
         const passes = Number(r.passes || 1);
         const split = Object.entries((r.perPlatform as Record<string, number>) || {})
           .filter(([, n]) => n > 0).map(([k, n]) => `${n} on ${k}`).join(", ");
+        /* LinkedIn and X coming back empty is the usual result, not a fault, so it is said
+           plainly along with what to do instead. */
+        const blind = ((r.empty as string[]) || []).filter((x) => x !== "Reddit");
+        const tip = blind.length ? ` Nothing from ${blind.join(" or ")}: search cannot see most posts there, so paste those links.` : "";
         push(added
-          ? `${added} worth commenting on${split ? ` — ${split}` : ""} · ${passes} search${passes === 1 ? "" : "es"}`
-          : `Nothing new across ${passes} search${passes === 1 ? "" : "es"}${rejected.length ? ` — ${rejected.length} of what came back was not a real post` : ""}`, added ? "ok" : "");
+          ? `${added} worth commenting on${split ? ` — ${split}` : ""}.${tip}`
+          : `Nothing new in ${passes} search${passes === 1 ? "" : "es"}${rejected.length ? `, and ${rejected.length} of what came back was not a real post` : ""}.${tip}`, added ? "ok" : "");
       }
       if (body.action === "add") {
         const c = r as unknown as Conversation;
@@ -117,7 +121,7 @@ export default function EngagePage() {
         <div>
           <h1>Engager</h1>
           <p className="lede">
-            Be seen where your buyers already talk. Posts on LinkedIn, X, Instagram and Facebook where a comment from us
+            Be seen where your buyers already talk. Posts on Reddit, LinkedIn, X, Instagram and Facebook where a comment from us
             would belong, each with five ways to answer — you pick one and post it yourself.
           </p>
         </div>
@@ -144,7 +148,7 @@ export default function EngagePage() {
           search will surface. On Instagram and Facebook it is the only way in. */}
       <form className="pastebar" onSubmit={(e) => { e.preventDefault(); if (link.trim()) act({ action: "add", url: link }, "add"); }}>
         <input className="input" value={link} onChange={(e) => setLink(e.target.value)} disabled={busy === "add"}
-          placeholder="Paste a LinkedIn, X, Instagram or Facebook post link you want to comment on" aria-label="Link to a post" />
+          placeholder="Paste a LinkedIn, X, Instagram, Facebook or Reddit post link you want to comment on" aria-label="Link to a post" />
         <button className="btn" type="submit" disabled={!link.trim() || Boolean(busy)}>{busy === "add" ? "Reading…" : "Add it"}</button>
       </form>
 
@@ -267,7 +271,7 @@ export default function EngagePage() {
             </div>
           ) : (
             <Empty title={d.conversations.length ? "Nothing in this view" : "No posts yet"}
-              hint={d.conversations.length ? "Try another tab or platform." : "Paste a post link above, or press “Find posts” and Traction searches LinkedIn and X for recent posts about electric two-wheelers, running cost, charging and fleets."} />
+              hint={d.conversations.length ? "Try another tab or platform." : "Paste a post link above, or press “Find posts” and Traction looks on Reddit, LinkedIn and X for recent posts about electric two-wheelers, running cost, charging and fleets."} />
           )}
         </div>
 
@@ -319,7 +323,7 @@ export default function EngagePage() {
       </div>
 
       {look ? (
-        <Modal title="Find posts worth commenting on" eyebrow="LinkedIn and X" onClose={() => setLook(null)}>
+        <Modal title="Find posts worth commenting on" eyebrow="Reddit, LinkedIn and X" onClose={() => setLook(null)}>
           <form className="stack" onSubmit={(e) => { e.preventDefault(); act({ action: "find", ...look, limit: 10 }, "find"); setLook(null); }}>
             <label className="field"><span>What to look for <em className="muted">leave blank for the usual subjects</em></span>
               <input className="input" value={look.topics} autoFocus placeholder="range anxiety, fleet electrification, charging at home"
@@ -338,9 +342,10 @@ export default function EngagePage() {
               </div>
             </div>
             <div className="note small">
-              Leave it blank and Traction searches one platform at a time across six kinds of conversation — people choosing a
-              bike, fleets electrifying, range and charging, running cost and policy, competitor launches, and ownership after a
-              year. Four to eight minutes, and every link is checked before it is kept. Instagram and Facebook posts come in by pasting a link.
+              Leave it blank and Traction looks for people choosing a bike, fleets going electric, range and charging,
+              running cost, and ownership after a year. It takes about four minutes. Most of what it finds is on Reddit, where
+              riders ask these questions. Search sees very few LinkedIn and X posts, so for those, and for Instagram and
+              Facebook, paste the post’s link.
             </div>
             <div className="actions">
               <button className="btn primary" type="submit" disabled={!look.platforms.length || Boolean(busy)}>Look now</button>

@@ -133,7 +133,7 @@
 
 .rc-bars-wrap { display: grid; gap: 6px; }
 .rc-bars { display: flex; align-items: stretch; gap: 2px; border-bottom: 1px solid var(--line-strong); }
-.rc-bar.rc-bar, .rc-bars .rc-bar { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0; background: none; border: 0; cursor: pointer; }
+.rc-bars .rc-bar { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0; background: none; border: 0; cursor: pointer; }
 .rc-bars .rc-bar i { display: block; width: 100%; max-width: 34px; background: var(--emerald); opacity: .78; border-radius: 4px 4px 0 0; }
 .rc-bars .rc-bar.on i, .rc-bars .rc-bar:focus-visible i { opacity: 1; background: var(--ink); }
 .rc-bars .rc-bar:focus-visible { outline: none; }
@@ -199,3 +199,22 @@ tr.rs-on td.strong { box-shadow: inset 3px 0 0 var(--accent); }
 
 /* The tables in a report sheet keep their full height; the sheet scrolls, not each table. */
 .rp-sheet { grid-auto-rows: max-content; }
+
+/* ---------------- the dashboard at the top of Reports ---------------- */
+.rd-block { gap: 12px; }
+.rd-steps { list-style: none; margin: 0; padding: 0; display: grid; }
+.rd-steps > li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 14px 0; border-top: 1px solid var(--line); break-inside: avoid; }
+.rd-steps > li:first-child { border-top: 0; padding-top: 4px; }
+.rd-num { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+.rd-step { display: grid; gap: 5px; min-width: 0; }
+.rd-step-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rd-step-top strong { font-size: 15px; font-weight: 600; color: var(--ink); }
+.rd-step p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-dim); overflow-wrap: anywhere; }
+.rd-how { margin: 2px 0 0; padding-left: 18px; display: grid; gap: 2px; font-size: 13px; line-height: 1.5; color: var(--text-dim); }
+.rd-more { justify-self: start; }
+@media (max-width: 640px) {
+  .rd-steps > li { grid-template-columns: 28px minmax(0, 1fr); }
+  .rd-steps > li > .btn { grid-column: 2; justify-self: start; }
+}
+.rd-block .rc-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 640px) { .rd-block .rc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

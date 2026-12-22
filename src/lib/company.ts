@@ -9,11 +9,13 @@ import { agentFor, defaultAgentFor, textEngine, WORK_KINDS } from "@/lib/agentte
    The work is listed in the order a post travels - planned, researched, written, drawn, signed
    off, published. Each step says honestly how it gets done today, because "an agent does it"
    means three different things here:
-     agent   - Traction hands the job to that agent by itself and waits for the answer.
-     circuit - Traction does it with its own tools; no agent is involved.
+     agent   - it happens by itself, done by that role.
+     circuit - Traction does it with its own tools; no AI is involved.
      people  - a person does it in Traction.
-     ask     - the agent exists and can do it, but only when given a task in the team's app.
-   Only the first kind can be re-pointed from this page; the rest are facts about the wiring. */
+     ask     - done when somebody asks for it, in the box on Home.
+   The roles are Traction's own, each working by its skills. When the agent team in the separate
+   app is the chosen engine they are that team's agents instead, and the first kind can then be
+   re-pointed from this page. */
 
 const BASE = (process.env.AGENT_TEAM_URL || "http://127.0.0.1:3100").replace(/\/+$/, "");
 
@@ -34,7 +36,7 @@ const STEPS: Omit<WorkStep, "who" | "default_who" | "done_30d">[] = [
   { key: "image", stage: "Design", label: "Posters and pictures", what: "Draws each draft you ask for in Studio, from the reference and the product photo", mode: "agent" },
   { key: "signoff", stage: "Approve", label: "Sign-off", what: "A person reads the post and approves it", mode: "people" },
   { key: "publish-meta", stage: "Publish", label: "Instagram and Facebook", what: "Traction posts through its own Meta connection, after approval", mode: "circuit" },
-  { key: "publish", stage: "Publish", label: "LinkedIn", what: "Posts the words after sign-off, when you press Publish. No picture yet", mode: "agent" },
+  { key: "publish", stage: "Publish", label: "LinkedIn", what: "Posts it after sign-off, when you press Publish", mode: "agent" },
   { key: "seo", stage: "Grow", label: "Blogs and search", what: "Keyword work and blog articles", mode: "ask" },
   { key: "email", stage: "Grow", label: "Emails", what: "Newsletters and follow-up sequences", mode: "ask" },
   { key: "ads", stage: "Grow", label: "Paid ads", what: "Ad copy and campaign plans", mode: "ask" },
@@ -90,14 +92,26 @@ function doneByKind(): Record<string, number> {
 
 export function workSteps(): WorkStep[] {
   const done = doneByKind();
+  const who = textEngine() === "agentteam" ? agentFor : defaultAgentFor;
   return STEPS.map((s) => ({
     ...s,
-    who: s.mode === "agent" ? agentFor(s.key) : FIXED[s.key] || "",
+    who: s.mode === "agent" ? who(s.key) : FIXED[s.key] || "",
     default_who: s.mode === "agent" ? defaultAgentFor(s.key) : FIXED[s.key] || "",
     done_30d: done[s.key] || 0,
   }));
 }
 export const isRoutable = (kind: string) => WORK_KINDS.includes(kind);
+
+/* Traction's own roles, drawn from the work itself: whoever a step names is on the chart. */
+function ownRoles(steps: WorkStep[]): OrgAgent[] {
+  const by = new Map<string, WorkStep[]>();
+  for (const s of steps) if (s.mode === "agent" || s.mode === "ask") by.set(s.who, [...(by.get(s.who) || []), s]);
+  return [...by].map(([name, mine]) => ({
+    id: name, name, title: name, runs_on: mine.some((s) => s.key === "publish" || s.mode === "ask") ? "Claude" : "ChatGPT",
+    status: "", last_active: "", reports_to: "", branch: branchOf(name), does: mine.map((s) => s.label),
+    open: 0, waiting: 0, done: mine.reduce((n, s) => n + s.done_30d, 0), link: "/skills",
+  })).sort((x, y) => x.name.localeCompare(y.name));
+}
 
 export async function companyPicture(): Promise<CompanyPicture> {
   const steps = workSteps();
@@ -106,6 +120,7 @@ export async function companyPicture(): Promise<CompanyPicture> {
     id: u.id, name: u.name, role: roleWord.get(u.role)?.label || u.role, what: roleWord.get(u.role)?.what || "",
   }));
   const base = { engine: textEngine(), people, steps };
+  if (base.engine !== "agentteam") return { ...base, online: true, reason: "", company: "", url: "", head: null, agents: ownRoles(steps), names: [] };
   try {
     const companies = list<{ id: string; name: string; issuePrefix?: string; status?: string }>(await get<unknown>("/companies"));
     const company = companies.find((c) => c.status !== "archived") ?? companies[0];

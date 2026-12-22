@@ -103,7 +103,7 @@ export default function SocialBreakdown({ line, setLine }: { line: Line; setLine
         <>
           <div className="stat-row">
             <div className="stat"><b>{mine.length}</b><span>posts published</span></div>
-            <div className="stat"><b>{show(total(mine, "views"))}</b><span>people reached</span></div>
+            <div className="stat"><b>{show(total(mine, "views"))}</b><span>reach, post by post</span></div>
             <div className="stat"><b>{show(total(mine, "interactions"))}</b><span>likes, comments, shares and saves</span></div>
             <div className="stat"><b>{busiest?.posts.length || "—"}</b><span>most in one month{busiest ? ` · ${busiest.label}` : ""}</span></div>
           </div>

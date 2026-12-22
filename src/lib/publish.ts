@@ -59,7 +59,7 @@ export function publishable(): CanPublish[] {
         : fb.length ? `The token was granted without ${fb.join(" and ")}. Reconnect Meta in Settings with that ticked.`
         : "Traction can publish to the page itself.",
     },
-    { platform: "LinkedIn", ready: true, missing: [], note: canPlace() ? "The Social Publisher agent posts it, with its picture, after you press Publish." : "The Social Publisher agent posts it after you press Publish. Words only until Facebook is connected." },
+    { platform: "LinkedIn", ready: true, missing: [], note: canPlace() ? "Traction posts it, with its picture, after you press Publish." : "Traction posts it after you press Publish. Words only until Facebook is connected." },
     { platform: "X", ready: false, missing: ["postiz"], note: "Publishing to X needs a paid API tier, or Postiz." },
   ];
 }
@@ -259,8 +259,8 @@ async function publishNow(postId: string): Promise<Published> {
   const gate = publishAllowed(postId);
   if (!gate.ok) return { ok: false, url: "", error: gate.reason, platform: post.platform };
 
-  /* Not Traction's own connection: the Social Publisher posts it. Pressing Publish releases
-     this one post to the agent; it shows as posted when the agent reports it live. */
+  /* LinkedIn goes through Zapier rather than a connection of Traction's own, and takes a minute
+     or two. It shows as posted when LinkedIn has confirmed it. */
   if (AGENT_PUBLISH_PLATFORMS.includes(post.platform)) {
     /* With its picture. If the picture cannot be set down the post does not go: a post that was
        approved with a picture must not turn up without one. */
@@ -272,7 +272,7 @@ async function publishNow(postId: string): Promise<Published> {
     const h = await handToPublisher(post, picture);
     if (!h.ok && picture) await dropPlaced(picture.photo).catch(() => {});
     return h.ok
-      ? { ok: true, url: "", error: "", platform: post.platform, pending: true, note: `Handed to the ${h.who} (${h.ref}). It will show as posted when it is live.` }
+      ? { ok: true, url: "", error: "", platform: post.platform, pending: true, note: h.ref ? `Handed to the ${h.who} (${h.ref}). It will show as posted when it is live.` : "Going to LinkedIn now. It will show as posted when it is live." }
       : { ok: false, url: "", error: h.error, platform: post.platform };
   }
 

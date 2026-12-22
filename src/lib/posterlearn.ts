@@ -32,7 +32,7 @@ function rows(): Row[] {
   /* A post somebody has set aside is left out of the learning entirely. Its numbers are still
      true — it really did get those likes — but it is not a lesson, and leaving it in means the
      advice keeps pointing at a festival that will not come round again this quarter. */
-  const posts = getDb().prepare("SELECT id, ig_id, permalink, file_id, likes, comments, reach, saved, shares FROM own_posts WHERE COALESCE(verdict, '') != 'aside'").all() as
+  const posts = getDb().prepare("SELECT id, ig_id, permalink, file_id, likes, comments, reach, saved, shares FROM own_posts WHERE COALESCE(verdict, '') != 'aside' AND posted_at >= date('now', '-2 years')").all() as
     { id: string; ig_id: string; permalink: string; file_id: string | null; likes: number; comments: number; reach: number | null; saved: number | null; shares: number | null }[];
   return posts.flatMap((p) => {
     const tags = byId.get(p.id);

@@ -515,7 +515,7 @@ function ChatGptPanel({ push }: { push: (t: string, tone?: string) => void }) {
     try { const r = await postJson<{ message: string }>("/api/chatgpt", { action: "login" }); push(r.message, "ok"); } catch (e) { push((e as Error).message, "bad"); } finally { setBusy(false); }
   };
   const toggle = async (enabled: boolean) => { setW(await postJson<WorkerInfo>("/api/worker", { enabled })); push(enabled ? "ChatGPT will work in the background" : "Background work paused", "ok"); };
-  const setEngine = async (engine: string) => { setW(await postJson<WorkerInfo>("/api/worker", { engine })); push(engine === "agentteam" ? "The agent team will do the writing and research" : "ChatGPT will do the writing and research", "ok"); };
+  const setEngine = async (engine: string) => { setW(await postJson<WorkerInfo>("/api/worker", { engine })); push(engine === "agentteam" ? "The separate agent app will do the work" : "Traction will do the work itself", "ok"); };
   const ready = Boolean(gpt?.installed && gpt.logged_in);
   return (
     <section className="panel stack">
@@ -537,12 +537,12 @@ function ChatGptPanel({ push }: { push: (t: string, tone?: string) => void }) {
       </div>
       {w ? (
         <label className="field" style={{ maxWidth: 440 }}>
-          <span className="small muted">Who does the writing and research</span>
+          <span className="small muted">Who does the work</span>
           <select value={w.engine || "chatgpt"} onChange={(e) => setEngine(e.target.value)}>
-            <option value="chatgpt">ChatGPT</option>
-            <option value="agentteam">The agent team</option>
+            <option value="chatgpt">Traction itself</option>
+            <option value="agentteam">The separate agent app</option>
           </select>
-          <span className="small muted">{w.engine === "agentteam" ? "Ideas, research, picture text, carousel plans and captions go to the agent whose job it is. If the team's app is closed, ChatGPT does the job instead." : "Switch to the agent team to have ideas, research and captions done by your agents, using their playbooks and what they have learned."}</span>
+          <span className="small muted">{w.engine === "agentteam" ? "Writing, research, pictures, Home questions and LinkedIn posting go to the agent app on this computer, which must be running. If it is closed, Traction does all but the LinkedIn posting." : "ChatGPT does the writing, research and pictures. Claude answers on Home and posts to LinkedIn. Both follow the playbooks on the Skills page."}</span>
         </label>
       ) : null}
       {(w?.running || []).map((r) => <div className="note" key={r.id}><div className="progress" style={{ marginBottom: 8 }}><span /></div><strong>{r.label}</strong>Started {new Date(r.started_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}. Usually one to five minutes.</div>)}

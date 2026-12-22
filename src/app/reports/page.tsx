@@ -11,6 +11,9 @@ import { SectionTabs, useTab } from "@/components/SectionTabs";
 import { Sheet } from "./parts";
 import ChannelsTab from "./ChannelsTab";
 import SocialBreakdown from "./SocialBreakdown";
+import Dashboard, { Sources, type ChannelData } from "./Dashboard";
+import type { Step } from "@/lib/reportsteps";
+import type { Pipeline } from "@/lib/reportfacts";
 import "./reports.css";
 
 /* Reports: every report as a box, the detail behind each one a click away.
@@ -26,7 +29,7 @@ type Data = {
   months: MonthRow[]; headlines: Headline[];
   ahead: { n: number; first: string | null; last: string | null };
   /* Absent for anyone who does not run the spend — the server leaves it out. */
-  admin: { unpaid: number; unpaid_value: number; overdue: number; items: number; stock_value: number; low: number } | null;
+  admin: { bills: number; unpaid: number; unpaid_value: number; overdue: number; items: number; stock_value: number; low: number } | null;
   /* Whether this account may see revenue, cost and net. When false the server has already
      zeroed them, and the money box is left off rather than shown as zeros. */
   can_see_money?: boolean;
@@ -35,6 +38,8 @@ type Data = {
   worked: WorkReport;
   team: TeamRow[];
   signoff: number;
+  pipeline: Pipeline;
+  steps: Step[];
   library: { photos: number; product: number; videos: number; brochures: number; inspiration: number; made: number };
 };
 
@@ -102,22 +107,6 @@ export default function ReportsPage() {
   );
 }
 
-/* The four channels at a glance, each one a way into its charts. */
-type Account = { platform: string; followers: number | null; posts: number; connected: boolean };
-function ChannelStrip({ c }: { c: Account[] }) {
-  if (!c.length) return null;
-  return (
-    <div className="rp-strip no-print">
-      {c.map((x) => (
-        <a key={x.platform} href={`/reports?tab=channels&channel=${x.platform}`}>
-          <span>{x.platform}</span>
-          {x.followers ? <><b>{x.followers.toLocaleString("en-IN")}</b><small>followers</small></> : <small>{x.connected ? `${x.posts} posts` : "not connected"}</small>}
-        </a>
-      ))}
-    </div>
-  );
-}
-
 function Overview() {
   const [d, setD] = useState<Data | null>(null);
   const [months, setMonths] = useState(12);
@@ -127,8 +116,9 @@ function Overview() {
   const [socialLine, setSocialLine] = useState<"posts" | "reach" | "engagement">("posts");
   const [moneyLine, setMoneyLine] = useState<"net" | "revenue" | "costs">("net");
   const { push, view } = useToast();
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  useEffect(() => { api<{ channels: Account[] }>("/api/reports/channels").then((r) => setAccounts(r.channels)).catch(() => undefined); }, []);
+  const [channels, setChannels] = useState<ChannelData | null>(null);
+  const [channelsError, setChannelsError] = useState("");
+  useEffect(() => { api<ChannelData>("/api/reports/channels").then(setChannels).catch((e: Error) => setChannelsError(e.message)); }, []);
 
   const load = useCallback(() => api<Data>(`/api/reports?months=${months}`).then(setD).catch((e: Error) => push(e.message, "bad")), [push, months]);
   useEffect(() => { load(); }, [load]);
@@ -155,10 +145,6 @@ function Overview() {
   const prev = d.months[d.months.length - 2];
   const on = prev ? monthLabel(prev.month) : "last month";
   const head = (k: string) => d.headlines.find((h) => h.key === k);
-  const sm = d.social?.months || [];
-  const sNow = sm[sm.length - 1];
-  const sPrev = sm[sm.length - 2];
-  const sOn = sPrev ? sPrev.label : "last month";
   const showMoney = d.can_see_money !== false;
   const peakReach = Math.max(1, ...d.months.map((m) => m.reach));
   const teamOpen = d.team.reduce((a, t) => a + t.open, 0);
@@ -170,44 +156,30 @@ function Overview() {
       <div className="page-head">
         <div>
           <p className="lede">
-            Every report in one place — the number that matters, how it moved, its shape over the months. Click a box for
-            the detail behind it. Nothing is typed here; it all comes from the calendar, Instagram, the board and{" "}
-            <Link href="/money" style={{ textDecoration: "underline" }}>Money</Link>.
+            How the accounts are doing, what to do next, and what is coming. Every number is counted, and what is missing is listed at the
+            bottom. Click a box lower down for the detail behind it.
           </p>
         </div>
         <span className="actions no-print">
           <button type="button" className="btn small" onClick={() => window.print()}>Print or save PDF</button>
           <select className="input" aria-label="How many months to report on" value={months} onChange={(e) => setMonths(Number(e.target.value))} style={{ minHeight: 38, width: "auto" }}>
-            <option value={6}>6 months</option><option value={12}>12 months</option><option value={24}>24 months</option>
+            <option value={3}>3 months</option><option value={6}>6 months</option><option value={12}>12 months</option><option value={24}>24 months</option>
           </select>
         </span>
       </div>
 
-      <ChannelStrip c={accounts} />
+      {channelsError ? <div className="note bad">Could not load the accounts: {channelsError}</div>
+        : channels ? <Dashboard c={channels} steps={d.steps} pipeline={d.pipeline} months={months} onMonths={() => setOpen("social")} />
+        : <p className="muted">Loading the accounts…</p>}
+
+      <h3 className="rc-title">The rest of the work</h3>
 
       <div className="rp-grid">
 
-        <Tile k="social" eyebrow="Social media" big={String(sNow?.posts ?? 0)} label={`posts in ${sNow?.label || "this month"}`} onOpen={setOpen}
-          spark={<Spark values={sm.slice(-months).map((m) => m.posts)} />}>
-          <span>{accounts.length ? accounts.map((c) => `${c.platform} ${c.posts}`).join(" · ") : `${d.social?.totals.posts || 0} posts since ${d.social?.from || "—"}`}</span>
-          <span className="rp-move">posts by account · Instagram this month above</span>
-        </Tile>
-
-        <Tile k="reach" eyebrow="Reach" big={num(sNow?.reach) === "—" ? "0" : num(sNow?.reach)} label="people reached" onOpen={setOpen}
-          spark={<Spark values={sm.slice(-months).map((m) => m.reach)} />}>
-          <span>{sNow?.avg_reach ? `${num(sNow.avg_reach)} a post on average` : "Instagram has not sent figures for this month yet"}</span>
-          <Move delta={sNow && sPrev ? pct(sNow.reach, sPrev.reach) : null} on={sOn} />
-        </Tile>
-
-        <Tile k="engagement" eyebrow="Engagement" big={`${sNow?.engagement ?? 0}%`} label="of reach interacted" onOpen={setOpen}
-          spark={<Spark values={sm.slice(-months).map((m) => m.engagement || 0)} />}>
-          <span>{num(sNow?.interactions)} likes, comments and saves</span>
-          <Move delta={sNow && sPrev && sNow.engagement !== null && sPrev.engagement !== null ? pct(sNow.engagement, sPrev.engagement) : null} on={sOn} />
-        </Tile>
-
-        <Tile k="content" eyebrow="Content pipeline" big={String(d.signoff)} label="waiting for sign-off" onOpen={setOpen} tone={d.signoff ? "is-warn" : ""}
+        <Tile k="content" eyebrow="Content pipeline" big={String(d.signoff)} label="waiting for approval" onOpen={setOpen} tone={d.signoff ? "is-warn" : ""}
           spark={<Spark values={d.months.map((m) => m.posted)} />}>
-          <span>{d.ahead?.n || 0} booked ahead · {cur?.posted || 0} out this month</span>
+          <span>{d.ahead?.n || 0} planned ahead · {d.pipeline.empty} of the next 14 days empty</span>
+          <span>{cur?.posted || 0} published from Traction this month</span>
           <Move delta={head("posted")?.delta ?? null} on={on} />
         </Tile>
 
@@ -230,7 +202,7 @@ function Overview() {
           </span>
         </Tile>
 
-        {d.admin ? (
+        {d.admin && (d.admin.bills || d.admin.items) ? (
           <Tile k="admin" eyebrow="Bills and stock" big={moneyShort(d.admin.unpaid_value)} label="in unpaid bills" onOpen={setOpen} tone={d.admin.overdue ? "is-warn" : ""}>
             <span>{d.admin.unpaid} outstanding{d.admin.overdue ? <> · <b className="bad-text">{d.admin.overdue} overdue</b></> : ""}</span>
             <span className="rp-move">Stock {moneyShort(d.admin.stock_value)} · {d.admin.items} items{d.admin.low ? `, ${d.admin.low} at reorder` : ""}</span>
@@ -251,11 +223,13 @@ function Overview() {
         {showMoney && cur ? (
           <Tile k="money" eyebrow="Money" big={moneyShort(cur.pnl.net)} label="net this month" onOpen={setOpen} tone={cur.pnl.net < 0 ? "is-neg" : ""}
             spark={<Spark values={d.months.map((m) => m.pnl.net)} />}>
-            <span>Revenue {moneyShort(cur.pnl.revenue)} · cost {moneyShort(cur.pnl.costs)}</span>
+            <span>{cur.pnl.revenue ? `Revenue ${moneyShort(cur.pnl.revenue)} · cost ${moneyShort(cur.pnl.costs)}` : "Cost only. No revenue is entered for this month."}</span>
             <Move delta={head("costs")?.delta ?? null} on={on} good="down" />
           </Tile>
         ) : null}
       </div>
+
+      {channels ? <Sources c={channels} /> : null}
 
       {/* ---------------- the details ---------------- */}
 
@@ -309,9 +283,9 @@ function Overview() {
       {open === "content" ? (
         <Sheet title="Content pipeline" sub="What was planned in Traction and what came of it — a different question from the account's own history." onClose={close}>
           <div className="stat-row">
-            <div className="stat"><b>{d.signoff}</b><span>posters waiting for sign-off</span></div>
-            <div className="stat"><b>{d.ahead?.n || 0}</b><span>booked ahead{d.ahead?.last ? `, out to ${monthLabel(d.ahead.last.slice(0, 7))}` : ""}</span></div>
-            <div className="stat"><b>{cur?.posted || 0}</b><span>out this month</span></div>
+            <div className="stat"><b>{d.signoff}</b><span>waiting for approval</span></div>
+            <div className="stat"><b>{d.ahead?.n || 0}</b><span>planned ahead{d.ahead?.last ? `, out to ${monthLabel(d.ahead.last.slice(0, 7))}` : ""}</span></div>
+            <div className="stat"><b>{cur?.posted || 0}</b><span>published from Traction this month</span></div>
             <div className="stat"><b>{cur?.posts || 0}</b><span>planned this month</span></div>
           </div>
           <div className="row" style={{ gap: 8 }}>

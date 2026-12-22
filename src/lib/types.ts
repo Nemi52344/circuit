@@ -37,6 +37,8 @@ export type FileRow = {
   tags?: string; title?: string; brand?: number; poster_id?: string | null;
   /* What this picture may be used for, and the hash that tells us we already have it. */
   rights?: string; sha256?: string;
+  /* The Library folder it sits in, as a path. Empty means none. */
+  folder?: string;
 };
 /* Mirrors Brand in lib/brand.ts, which the server uses; this is the copy the client sees.
    `colors` is prose for the copywriter, `accent` is the single hex the interface is built

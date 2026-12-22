@@ -4,6 +4,7 @@ import { fetchUrl } from "@/lib/sources";
 import { getMetaToken, callMeta } from "@/lib/meta";
 import { claude, resultLine, linkedinPage } from "@/lib/linkedin";
 import { syncOwnInstagram } from "@/lib/insights";
+import { instagramWhole, linkedinWhole } from "@/lib/channelmath";
 
 /* The channels behind Reports: Instagram, Facebook, LinkedIn and X.
 
@@ -34,6 +35,9 @@ export type PageDay = { platform: string; day: string; followers: number | null;
 export type Channel = {
   platform: ChannelName; connected: boolean; can_read: boolean; posts: number; followers: number | null;
   last_read: string; error: string; note: string; name: string;
+  /* The oldest post held, and whether that is the account's very first. Nothing is compared with
+     a stretch of time that was never read. */
+  since: string; complete: boolean;
 };
 export type SyncResult = { platform: string; read: number; added: number; errors: string[] };
 
@@ -82,7 +86,13 @@ function notePage(platform: string, p: Partial<PageDay>) {
 /* One post, new or seen before. A number that comes back empty never wipes one already held. */
 function keep(p: Omit<SocialPost, "id" | "fetched_at" | "file_id"> & { file_id?: string | null }): boolean {
   const db = table();
-  const had = db.prepare("SELECT id, file_id FROM social_posts WHERE platform = ? AND external_id = ?").get(p.platform, p.external_id) as { id: string; file_id: string | null } | undefined;
+  const had = db.prepare("SELECT id, file_id, impressions, reach, clicks, shares FROM social_posts WHERE platform = ? AND external_id = ?").get(p.platform, p.external_id) as { id: string; file_id: string | null; impressions: number | null; reach: number | null; clicks: number | null; shares: number | null } | undefined;
+  /* LinkedIn counts over the last twelve months only, so an older post's numbers shrink as its
+     first weeks fall out of the window. The highest reading is the true one. */
+  if (had && p.platform === "LinkedIn") {
+    const most = (a: number | null, b: number | null) => (a === null ? b : b === null ? a : Math.max(a, b));
+    p = { ...p, impressions: most(p.impressions, had.impressions), reach: most(p.reach, had.reach), clicks: most(p.clicks, had.clicks), shares: most(p.shares, had.shares) };
+  }
   if (had) {
     db.prepare(`UPDATE social_posts SET permalink = ?, type = ?, caption = ?, posted_at = ?, impressions = COALESCE(?, impressions), reach = COALESCE(?, reach),
       likes = COALESCE(?, likes), comments = COALESCE(?, comments), shares = COALESCE(?, shares), clicks = COALESCE(?, clicks), saved = COALESCE(?, saved),
@@ -103,9 +113,15 @@ export function pageDays(): PageDay[] {
   return table().prepare("SELECT * FROM social_pages ORDER BY day").all() as PageDay[];
 }
 
+/* Whether a channel has been read back to its first post. */
+const noteHistory = (platform: string, complete: boolean) => setSetting(`social_history_${platform.toLowerCase()}`, complete ? "complete" : "partial");
+const wholeHistory = (platform: string) => getSetting(`social_history_${platform.toLowerCase()}`) === "complete";
+
 /* ---------------- Instagram ---------------- */
 async function readInstagram(): Promise<SyncResult> {
-  const r = await syncOwnInstagram(50);
+  const r = await syncOwnInstagram(50, { history: true });
+  if (r.complete !== undefined) noteHistory("Instagram", r.complete);
+  if (r.complete && !getSetting("social_first_instagram")) setSetting("social_first_instagram", new Date().toISOString());
   const out: SyncResult = { platform: "Instagram", read: r.read, added: r.stored, errors: r.errors };
   try {
     const me = (await callMeta(getSetting("ig_user_id") || "", { fields: "followers_count" }, getMetaToken() || "")) as { followers_count?: number };
@@ -135,14 +151,23 @@ async function readFacebook(): Promise<SyncResult> {
     setSetting("facebook_page", page.id);
     setSetting("facebook_page_name", page.name);
     notePage("Facebook", { followers: page.followers_count ?? page.fan_count });
-    const posts = ((await callMeta(`${page.id}/posts`, {
-      fields: "id,message,created_time,permalink_url,full_picture,shares,attachments{media_type},reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0)",
-      limit: "50",
-    }, page.access_token)) as { data?: FbPost[] }).data || [];
+    /* Page by page back to the first post. Only the latest fifty have their pictures kept. */
+    const posts: FbPost[] = [];
+    let after = "", more = true;
+    while (more && posts.length < 1000) {
+      const body = (await callMeta(`${page.id}/posts`, {
+        fields: "id,message,created_time,permalink_url,full_picture,shares,attachments{media_type},reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0)",
+        limit: "50", ...(after ? { after } : {}),
+      }, page.access_token)) as { data?: FbPost[]; paging?: { next?: string; cursors?: { after?: string } } };
+      posts.push(...(body.data || []));
+      after = body.paging?.cursors?.after || "";
+      more = Boolean(body.paging?.next && after && body.data?.length);
+    }
+    const complete = !more;
     out.read = posts.length;
     /* Reach is asked for once. If Meta refuses it for this token it will refuse it for every post. */
     let reachAllowed = true;
-    for (const p of posts) {
+    for (const [i, p] of posts.entries()) {
       let reach: number | null = null;
       if (reachAllowed) {
         try {
@@ -152,7 +177,7 @@ async function readFacebook(): Promise<SyncResult> {
       }
       const had = table().prepare("SELECT file_id FROM social_posts WHERE platform = 'Facebook' AND external_id = ?").get(p.id) as { file_id: string | null } | undefined;
       let file_id: string | null = had?.file_id || null;
-      if (!file_id && p.full_picture) {
+      if (!file_id && p.full_picture && i < 50) {
         try {
           const img = await fetchUrl(p.full_picture, { accept: "image/*,*/*", maxBytes: 12_000_000, timeoutMs: 20000 });
           const ct = img.contentType.split(";")[0].trim();
@@ -166,6 +191,7 @@ async function readFacebook(): Promise<SyncResult> {
       })) out.added += 1;
     }
     setSetting("facebook_reach", reachAllowed ? "yes" : "no");
+    noteHistory("Facebook", complete);
   } catch (e) {
     out.errors.push((e as Error).message);
   }
@@ -318,32 +344,34 @@ export function channels(): Channel[] {
   const meta = Boolean(getMetaToken());
   const ig = meta && Boolean(getSetting("ig_user_id"));
   const li = linkedinPage();
-  let igPosts = 0, igLast = "";
+  const oldest = (platform: string) => (db.prepare("SELECT MIN(posted_at) d FROM social_posts WHERE platform = ? AND posted_at <> ''").get(platform) as { d: string | null }).d || "";
+  let igPosts = 0, igLast = "", igSince = "";
   try {
     igPosts = (db.prepare("SELECT COUNT(*) n FROM own_posts").get() as { n: number }).n;
+    igSince = (db.prepare("SELECT MIN(posted_at) d FROM own_posts WHERE posted_at <> ''").get() as { d: string | null }).d || "";
     igLast = (JSON.parse(getSetting("own_insights_last") || "{}") as { at?: string }).at || "";
   } catch { /* no Instagram history in this brand yet */ }
   return [
     {
-      platform: "Instagram", connected: ig, can_read: ig, posts: igPosts, followers: followers("Instagram"), last_read: igLast, error: "",
+      platform: "Instagram", connected: ig, can_read: ig, posts: igPosts, followers: followers("Instagram"), last_read: igLast, error: "", since: igSince, complete: wholeHistory("Instagram"),
       name: getSetting("ig_username") ? `@${getSetting("ig_username")}` : "",
       note: ig ? "Read by itself a few times a day through the Meta connection." : "Connect Meta in Settings and pick the Instagram account.",
     },
     {
-      platform: "Facebook", connected: meta, can_read: meta, posts: count("Facebook"), followers: followers("Facebook"), last_read: state("Facebook").at || "", error: state("Facebook").error || "",
+      platform: "Facebook", connected: meta, can_read: meta, posts: count("Facebook"), followers: followers("Facebook"), last_read: state("Facebook").at || "", error: state("Facebook").error || "", since: oldest("Facebook"), complete: wholeHistory("Facebook"),
       name: getSetting("facebook_page_name") || "",
       note: !meta ? "Connect Meta in Settings. The same connection reads Instagram and the Facebook page."
         : getSetting("facebook_reach") === "no" ? "Likes, comments and shares come in by themselves. Reach needs one more Meta permission (read_insights): reconnect Meta in Settings and tick it."
         : "Read by itself twice a day through the Meta connection.",
     },
     {
-      platform: "LinkedIn", connected: Boolean(li.id), can_read: Boolean(li.id), posts: count("LinkedIn"), followers: followers("LinkedIn"), last_read: state("LinkedIn").at || "", error: state("LinkedIn").error || "",
+      platform: "LinkedIn", connected: Boolean(li.id), can_read: Boolean(li.id), posts: count("LinkedIn"), followers: followers("LinkedIn"), last_read: state("LinkedIn").at || "", error: state("LinkedIn").error || "", since: oldest("LinkedIn"), complete: false,
       name: li.name,
-      note: li.id ? "Read by itself twice a day through the Zapier connection on this computer. LinkedIn gives impressions and clicks for some posts and only likes and comments for others."
+      note: li.id ? "Read by itself twice a day through the Zapier connection on this computer. LinkedIn gives reach for some posts only, and counts it over the last twelve months, so reach is left out for posts older than that."
         : "Choose which LinkedIn page belongs to this brand. It is read through the Zapier connection on this computer.",
     },
     {
-      platform: "X", connected: count("X") > 0, can_read: false, posts: count("X"), followers: followers("X"), last_read: state("X").at || "", error: "",
+      platform: "X", connected: count("X") > 0, can_read: false, posts: count("X"), followers: followers("X"), last_read: state("X").at || "", error: "", since: oldest("X"), complete: false,
       name: "",
       note: "X gives its numbers to nobody without a paid plan. Add a post by its link and type the numbers from its analytics; add it again later to bring them up to date.",
     },
@@ -360,11 +388,16 @@ export function allPosts(): ChannelPost[] {
   try {
     ig = (db.prepare(`SELECT o.id, o.permalink, o.type, COALESCE(o.caption, '') caption, o.posted_at, o.reach, o.likes, o.comments, o.saved, o.shares, f.id AS file_id
       FROM own_posts o LEFT JOIN files f ON f.id = o.file_id WHERE o.posted_at <> ''`).all() as Omit<ChannelPost, "platform" | "impressions" | "clicks" | "format">[])
+      .map((r) => ({ ...r, reach: instagramWhole(r.posted_at, getSetting("social_first_instagram") || "") ? r.reach : null }))
       .map((r) => ({ ...r, platform: "Instagram", impressions: null, clicks: null, format: FORMAT[r.type] || r.type || "Post" }));
   } catch { /* no Instagram history in this brand yet */ }
+  const liFirst = (db.prepare("SELECT MIN(day) d FROM social_pages WHERE platform = 'LinkedIn'").get() as { d: string | null }).d || "";
   const rest = (db.prepare(`SELECT s.id, s.platform, s.permalink, s.type, s.caption, s.posted_at, s.impressions, s.reach, s.likes, s.comments, s.shares, s.clicks, s.saved, f.id AS file_id
     FROM social_posts s LEFT JOIN files f ON f.id = s.file_id WHERE s.posted_at <> ''`).all() as Omit<ChannelPost, "format">[])
-    .map((r) => ({ ...r, format: FORMAT[r.type] || "Post" }));
+    .map((r) => ({ ...r, format: FORMAT[r.type] || "Post" }))
+    /* LinkedIn's count for a post from before its window is a part of the real one. Left out
+       rather than added up as if it were whole. */
+    .map((r) => (r.platform === "LinkedIn" && !linkedinWhole(r.posted_at, liFirst) ? { ...r, impressions: null, reach: null, clicks: null } : r));
   return [...ig, ...rest]
     .map((p) => ({ ...p, caption: p.caption.trim().slice(0, 1200), posted_at: new Date(p.posted_at).toISOString() }))
     .sort((a, b) => b.posted_at.localeCompare(a.posted_at));

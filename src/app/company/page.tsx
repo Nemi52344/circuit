@@ -43,6 +43,7 @@ export default function CompanyPage() {
   };
 
   if (!d) return <div className="stack">{view}<Empty title="Drawing the company" hint="One moment." /></div>;
+  const team = d.engine === "agentteam"; // the separate agent app does the work, rather than Traction
 
   const statusOf = (name: string) => [d.head, ...d.agents].find((a) => a?.name === name)?.status || "";
   const dot = (status: string) => <span className={`co-dot ${status === "running" || status === "active" ? "busy" : status === "error" ? "bad" : status === "paused" ? "warn" : "ok"}`} aria-hidden="true" />;
@@ -56,29 +57,33 @@ export default function CompanyPage() {
       <p>{s.what}</p>
       <div className="co-who">
         <span className="co-av" aria-hidden="true">{initials(s.who)}</span>
-        {s.mode === "agent" && d.online ? (
+        {s.mode === "agent" && d.online && d.names.length ? (
           <select className="select co-pick" value={s.who} disabled={busy === s.key} aria-label={`Who does ${s.label}`} onChange={(e) => move(s.key, e.target.value)}>
             {d.names.map((n) => <option key={n} value={n}>{n}{n === s.default_who ? " (usual)" : ""}</option>)}
           </select>
         ) : <span className="co-name">{s.who}</span>}
-        {s.mode === "agent" || s.mode === "ask" ? dot(statusOf(s.who)) : null}
+        {team && (s.mode === "agent" || s.mode === "ask") ? dot(statusOf(s.who)) : null}
       </div>
       {s.mode === "agent" ? <div className="co-count">{s.done_30d ? `${s.done_30d} done in the last 30 days` : "None done in the last 30 days"}</div> : null}
     </div>
   );
 
   const agentCard = (a: Agent, big = false) => (
-    <a key={a.id} className={`co-node ${big ? "big" : ""}`} href={a.link} target="_blank" rel="noreferrer">
+    <a key={a.id} className={`co-node ${big ? "big" : ""}`} href={a.link} {...(team ? { target: "_blank", rel: "noreferrer" } : {})}>
       <div className="co-node-top">
         <span className="co-av">{initials(a.name)}</span>
         <div><strong>{a.name}</strong><small>{a.runs_on ? `AI agent on ${a.runs_on}` : "AI agent"}</small></div>
-        {dot(a.status)}
+        {team ? dot(a.status) : null}
       </div>
       {a.does.length ? <ul>{a.does.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="co-none">No regular work connected</p>}
-      <div className="co-node-foot">
-        <span>{a.open} in hand</span><span>{a.waiting} waiting on you</span><span>{a.done} done</span>
-      </div>
-      <div className="co-last">{a.last_active ? `Last worked ${fmtDate(a.last_active)}` : "Has not worked yet"}</div>
+      {team ? (
+        <>
+          <div className="co-node-foot">
+            <span>{a.open} in hand</span><span>{a.waiting} waiting on you</span><span>{a.done} done</span>
+          </div>
+          <div className="co-last">{a.last_active ? `Last worked ${fmtDate(a.last_active)}` : "Has not worked yet"}</div>
+        </>
+      ) : <div className="co-node-foot"><span>{a.done ? `${a.done} done in the last 30 days` : "None done in the last 30 days"}</span></div>}
     </a>
   );
 
@@ -89,11 +94,10 @@ export default function CompanyPage() {
       {view}
       <SectionTabs title="Company" tabs={TABS} active={tab} onPick={setTab} />
       {!d.online ? <div className="co-notice bad">{d.reason}</div> : null}
-      {d.engine !== "agentteam" ? <div className="co-notice">Writing and research are set to ChatGPT right now, so the agents named below are not being used. Change it in Settings.</div> : null}
 
       {tab === "map" ? (
         <>
-          <p className="co-lede">A post travels left to right. Each step shows who does it today. Where it says <b>Automatic</b>, Traction hands the job to that agent by itself and you can pick a different agent.</p>
+          <p className="co-lede">A post travels left to right. Each step shows who does it today. Where it says <b>Automatic</b>, {team ? "Traction hands the job to that agent by itself and you can pick a different agent." : <>it happens by itself, following that role&apos;s <a href="/skills">skills</a>.</>}</p>
           <div className="co-flow">
             {STAGES.map((st, i) => (
               <section key={st} className="co-stage">
@@ -103,7 +107,7 @@ export default function CompanyPage() {
             ))}
           </div>
           <h3 className="co-sub">Alongside the posts</h3>
-          <p className="co-lede">These agents are on the team but Traction does not send them work by itself. They work when given a task in the team&apos;s app.</p>
+          <p className="co-lede">{team ? "These agents are on the team but Traction does not send them work by itself. They work when given a task in the team's app." : "Nothing here runs by itself. Ask for it in the box on Home and it is written there."}</p>
           <div className="co-side">{grow.map(stepCard)}</div>
         </>
       ) : (
@@ -129,7 +133,7 @@ export default function CompanyPage() {
                   ) : null;
                 })}
               </div>
-              <p className="co-lede">Every agent reports to {d.head?.name || "the director"}. The three groups are how this chart is drawn, by job title. Click an agent to open it in the team&apos;s app.</p>
+              <p className="co-lede">{team ? `Every agent reports to ${d.head?.name || "the director"}. The three groups are how this chart is drawn, by job title. Click an agent to open it in the team's app.` : "Every role answers to your team. Click one to read or change the skills it works by."}</p>
             </>
           ) : null}
         </div>

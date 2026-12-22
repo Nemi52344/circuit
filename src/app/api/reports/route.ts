@@ -4,8 +4,9 @@ import { dashboard } from "@/lib/reports";
 import { getDb } from "@/lib/db";
 import { listTasks } from "@/lib/books";
 import { people } from "@/lib/inbox";
-import { waitingForSignoff } from "@/lib/signoff";
 import { thisMonth } from "@/lib/money";
+import { pipeline, stepFacts } from "@/lib/reportfacts";
+import { nextSteps } from "@/lib/reportsteps";
 
 export const runtime = "nodejs";
 
@@ -17,8 +18,7 @@ function team() {
   const tasks = listTasks();
   const today = new Date().toISOString().slice(0, 10);
   const month = thisMonth();
-  const row = (id: string, name: string) => {
-    const mine = tasks.filter((t) => (t.assignee_id || "") === id);
+  const count = (id: string, name: string, mine: typeof tasks) => {
     return {
       id, name,
       open: mine.filter((t) => t.status !== "done").length,
@@ -27,9 +27,15 @@ function team() {
       done_all: mine.filter((t) => t.status === "done").length,
     };
   };
-  const rows = people().filter((p) => p.takes_work).map((p) => row(p.id, p.name));
+  const row = (id: string, name: string) => count(id, name, tasks.filter((t) => (t.assignee_id || "") === id));
+  const takers = people().filter((p) => p.takes_work);
+  const rows = takers.map((p) => row(p.id, p.name));
+  /* Work given to somebody who is off the list still counts, or the people would not add up to
+     the open total beside them. */
+  const known = new Set(["", ...takers.map((p) => p.id)]);
+  const others = count("others", "Others", tasks.filter((t) => !known.has(t.assignee_id || "")));
   const nobody = row("", "Nobody yet");
-  return nobody.open ? [...rows, nobody] : rows;
+  return [...rows, ...(others.open ? [others] : []), ...(nobody.open ? [nobody] : [])];
 }
 
 /* What the Library holds that is ours to use. */
@@ -58,6 +64,7 @@ export const GET = handleUser(async (req, user) => {
      stock value go with the one that runs the spend. */
   const money = can(user, "finance");
   const spend = can(user, "manage");
+  const pipe = pipeline();
   return ok({
     ...d,
     months: money ? d.months : d.months.map((m) => ({ ...m, pnl: { ...m.pnl, ...NO_MONEY } })),
@@ -65,7 +72,10 @@ export const GET = handleUser(async (req, user) => {
     admin: spend ? d.admin : null,
     can_see_money: money,
     team: team(),
-    signoff: waitingForSignoff().length,
+    /* The same count as the number beside Approvals in the menu. */
+    signoff: pipe.waiting,
+    pipeline: pipe,
+    steps: nextSteps(stepFacts(pipe, { approve: can(user, "approve"), manage: spend })),
     library: library(),
   });
 });

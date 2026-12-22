@@ -6,6 +6,7 @@ import { readyToApprove } from "@/lib/autopilot";
 import { approvalSummary } from "@/lib/approvals";
 import { publishWaiting } from "@/lib/agentpublish";
 import { teamPicture } from "@/lib/agentteam";
+import { textEngine } from "@/lib/agentteamengine";
 import { workSteps } from "@/lib/company";
 import type { RunStep, Step } from "@/lib/workflows";
 
@@ -150,7 +151,7 @@ function fromPosts(add: Add) {
       });
       continue;
     }
-    if (publishWaiting(p.id)) continue; // handed to the Social Publisher: waiting on the agent, not on a person
+    if (publishWaiting(p.id)) continue; // on its way to LinkedIn: waiting on that, not on a person
     if (p.scheduled_at.slice(0, 10) > today) continue; // its day has not come
     add({
       id: `publish:${p.id}`, kind: "publish", tone: "warn", title: `Ready to publish: ${name(p)}`,
@@ -289,7 +290,8 @@ function fromWork(add: Add) {
 async function fromTeam(add: Add, notes: string[]) {
   const team = await teamPicture();
   if (!team.online) {
-    notes.push("The agent team's app is not running on this computer, so anything its agents are waiting on is not shown here.");
+    // Traction does the work itself unless the team is chosen, so a closed app is only news then
+    if (textEngine() === "agentteam") notes.push("The agent team's app is not running on this computer, so anything its agents are waiting on is not shown here.");
     return;
   }
   for (const a of team.approvals) {

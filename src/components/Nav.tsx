@@ -20,6 +20,7 @@ const ICONS: Record<string, React.ReactNode> = {
   eye: <><path d="M1 8s2.6-4.5 7-4.5S15 8 15 8s-2.6 4.5-7 4.5S1 8 1 8z" /><circle cx="8" cy="8" r="2" /></>,
   spark: <><path d="M8 1.5l1.6 4.4L14 7.5l-4.4 1.6L8 13.5 6.4 9.1 2 7.5l4.4-1.6z" /></>,
   wall: <><rect x="1.5" y="1.5" width="5.5" height="8" /><rect x="9" y="1.5" width="5.5" height="5" /><rect x="9" y="8.5" width="5.5" height="6" /><rect x="1.5" y="11.5" width="5.5" height="3" /></>,
+  pen: <><path d="M2 14l.8-3.6L11 2.2l2.8 2.8-8.2 8.2z" /><path d="M9.3 3.9l2.8 2.8" /></>,
   doc: <><path d="M3.5 1.5h6l3 3v10h-9z" /><path d="M9.5 1.5v3h3M5.5 8h5M5.5 11h5" /></>,
   box: <><path d="M8 1.5l6 3v7l-6 3-6-3v-7z" /><path d="M2 4.5l6 3 6-3M8 7.5v7" /></>,
   flow: <><rect x="1.5" y="1.5" width="5" height="4" /><rect x="9.5" y="6" width="5" height="4" /><rect x="1.5" y="10.5" width="5" height="4" /><path d="M6.5 3.5h3v2.5M9.5 10v2.5h-3" /></>,

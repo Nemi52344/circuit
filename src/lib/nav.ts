@@ -25,6 +25,8 @@ export const NAV: NavItem[] = [
   { href: "/content", label: "Content status", group: "Marketing", icon: "kanban" },
   { href: "/studio", label: "Studio", group: "Marketing", icon: "frame" },
   { href: "/library", label: "Library", group: "Marketing", icon: "box" },
+  /* Articles for the website, written here from a topic. */
+  { href: "/blogs", label: "Blogs", group: "Marketing", icon: "pen" },
   /* Comments on other people's posts, as a daily habit. */
   { href: "/engage", label: "Engager", group: "Marketing", icon: "speech" },
 
@@ -32,10 +34,10 @@ export const NAV: NavItem[] = [
   { href: "/reports", label: "Reports", group: "Business", icon: "chart", main: "manage" },
   { href: "/learning", label: "Learning", group: "Business", icon: "cap" },
 
-  /* What runs by itself (health, routines, what is waiting on a person, alerts), the AI team —
-     which lives in its own app on this computer — and the settings. */
+  /* What runs by itself (health, routines, what is waiting on a person, alerts), the playbooks
+     the AI works by, and the settings. */
   { href: "/automation", label: "Automation", group: "Automation", icon: "flow", needs: "manage" },
-  { href: "/agent-team", label: "Agent team", group: "Automation", icon: "people", needs: "manage" },
+  { href: "/skills", label: "Skills", group: "Automation", icon: "spark", needs: "manage" },
   { href: "/settings", label: "Settings", group: "Automation", icon: "gear", needs: "manage" },
 
   /* The management records: money out and in, and sales. The address of Opex is still
@@ -52,6 +54,8 @@ export const NAV: NavItem[] = [
   { href: "/slots", label: "All posts", group: "Marketing", icon: "wall", more: true },
   { href: "/listening", label: "Listening", group: "Marketing", icon: "ear", more: true },
   { href: "/knowledge", label: "What we know", group: "Business", icon: "bulb", more: true },
+  /* The separate agent app, for when it is used as well. */
+  { href: "/agent-team", label: "Agent team", group: "Automation", icon: "people", needs: "manage", more: true },
   { href: "/build", label: "What to build", group: "Automation", icon: "hammer", needs: "manage", more: true },
 ];
 

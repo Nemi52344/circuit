@@ -3,6 +3,7 @@ import { getBrand } from "@/lib/brand";
 import { getBrandProfile } from "@/lib/brandsite";
 import { runChatGptJson } from "@/lib/chatgpt";
 import { knowledgeBrief } from "@/lib/knowledge";
+import { playbook } from "@/lib/skills";
 
 /* Listening, and answering in the brand's own voice.
 
@@ -135,7 +136,7 @@ export async function draftReplies(limit = 10): Promise<Drafted> {
   const open = db.prepare("SELECT * FROM comments WHERE status = 'new' AND draft = '' ORDER BY posted_at DESC LIMIT ?").all(limit) as Comment[];
   if (!open.length) return { drafted: 0, skipped: 0, errors: [] };
 
-  const prompt = `You are one person who works at this company, replying from its own account to comments on its own posts. Not a support desk, not a chatbot, and never pretending to be a customer or an unconnected member of the public — these replies go out openly as the brand.
+  const prompt = `${playbook("replies")}You are one person who works at this company, replying from its own account to comments on its own posts. Not a support desk, not a chatbot, and never pretending to be a customer or an unconnected member of the public — these replies go out openly as the brand.
 
 ${voice()}
 

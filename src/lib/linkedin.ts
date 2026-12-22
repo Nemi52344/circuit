@@ -30,19 +30,20 @@ export const linkedinState = () => ({ ...linkedinPage(), checked_at: getSetting(
 /* One run of the Claude CLI with the prompt on its standard input, which is the only way a
    prompt of many lines survives the Windows command line. Run from the home folder so that no
    project's own instructions are read into it. */
-export function claude(prompt: string, tool: string, timeoutMs: number): Promise<string> {
+export function claude(prompt: string, tool: string, timeoutMs: number, extra: string[] = []): Promise<string> {
   const bin = claudePath();
   if (!bin) return Promise.reject(new Error("The Claude Code CLI is not installed on this computer."));
-  const args = ["-p", "--model", MODEL, "--allowedTools", tool];
+  const args = ["-p", "--model", MODEL, "--allowedTools", tool, ...extra];
   const shim = process.platform === "win32" && /\.(cmd|bat)$/i.test(bin);
   return new Promise((resolve, reject) => {
     const child = spawn(shim ? process.env.ComSpec || "cmd.exe" : bin, shim ? ["/d", "/s", "/c", bin, ...args] : args, { cwd: os.homedir(), windowsHide: true, env: { ...process.env } });
     let out = "", err = "";
-    const timer = setTimeout(() => { child.kill(); reject(new Error("LinkedIn took too long to answer. Try again in a minute.")); }, timeoutMs);
+    const timer = setTimeout(() => { child.kill(); reject(new Error("Claude took too long to answer. Try again in a minute.")); }, timeoutMs);
     child.stdout.on("data", (d: Buffer) => { out += d.toString("utf8"); });
     child.stderr.on("data", (d: Buffer) => { err += d.toString("utf8"); });
     child.on("error", (e) => { clearTimeout(timer); reject(e); });
-    child.on("close", () => { clearTimeout(timer); if (out.trim()) resolve(out); else reject(new Error((err || "Claude gave no answer").trim().slice(-300))); });
+    /* A failed run can still print something, such as "Not logged in"; that is not an answer. */
+    child.on("close", (code) => { clearTimeout(timer); if (out.trim() && (code === 0 || out.includes("RESULT:"))) resolve(out); else reject(new Error((err || out || "Claude gave no answer").trim().slice(-300))); });
     child.stdin.end(prompt, "utf8");
   });
 }

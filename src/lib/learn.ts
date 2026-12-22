@@ -78,7 +78,7 @@ const IG_FORMAT: Record<string, string> = { IMAGE: "Static post", CAROUSEL_ALBUM
 type OwnRow = { permalink: string; type: string; caption: string; posted_at: string; likes: number; comments: number; reach: number | null; saved: number | null; shares: number | null; file_id: string | null; verdict: string | null };
 
 function ownRows(): OwnRow[] {
-  return getDb().prepare("SELECT permalink, type, caption, posted_at, likes, comments, reach, saved, shares, file_id, verdict FROM own_posts WHERE posted_at <> ''").all() as OwnRow[];
+  return getDb().prepare("SELECT permalink, type, caption, posted_at, likes, comments, reach, saved, shares, file_id, verdict FROM own_posts WHERE posted_at >= date('now', '-2 years')").all() as OwnRow[];
 }
 const ownEngagement = (r: OwnRow) => r.likes + r.comments + (r.saved || 0) + (r.shares || 0);
 

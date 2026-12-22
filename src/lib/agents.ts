@@ -5,6 +5,7 @@ import { runChatGptJson } from "@/lib/chatgpt";
 import { learned } from "@/lib/learn";
 import { posterLearned } from "@/lib/posterlearn";
 import { lastIgSync } from "@/lib/igsync";
+import { playbook } from "@/lib/skills";
 import { remember, knowledgeBrief, knowledgeCounts, type Incoming } from "@/lib/knowledge";
 
 /* An agent is one job you would otherwise do yourself, written down once.
@@ -101,6 +102,8 @@ export async function runAgent(agent: Agent, extra?: Record<string, unknown>): P
   const context = buildContext(keys);
   const shape = agent.shape.trim() || `{"summary":"what you found, in plain sentences","points":["the things worth knowing"],"next":["what should be done, or empty"]}`;
   const prompt = [
+    // an agent that files findings is keeping up with the market, whatever it is called
+    /"findings"/.test(shape) ? playbook("watch") : "",
     `You are "${agent.name}", an agent inside Traction, a marketing app for ${getBrand().name}.`,
     agent.purpose ? `What you are for: ${agent.purpose}` : "",
     agent.prompt,
