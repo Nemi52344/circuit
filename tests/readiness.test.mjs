@@ -87,6 +87,25 @@ test("the photo follows the machine named in the post", () => {
   const list = [{ id: "c", name: "Challenger 110", path: "front.jpg" }, { id: "e1", name: "Etrol 40", path: "swap-station.png" }, { id: "e2", name: "Etrol 40", color: "Black", path: "black-front.png" }];
   assert.equal(m.matchProduct("What Etrol already meets", list).id, "e2");
   assert.equal(m.matchProduct("Winter mornings", list), null);
+  assert.equal(m.matchProduct("A smaller petrol bill every month", list), null);
+  assert.equal(m.matchProduct("Petrol against the Challenger", list).id, "c");
+  assert.equal(m.matchProduct("Etrol: swap in two minutes", list).name, "Etrol 40");
+});
+
+test("a post that names no machine shows the one the company mainly sells, not the newest photo", () => {
+  const list = [
+    { id: "c1", name: "Challenger 110", color: "", tags: "folder riding" },
+    { id: "c2", name: "Challenger 110", color: "Black", tags: "folder black side" },
+    { id: "c3", name: "Challenger 110", color: "Red", tags: "folder red side" },
+    { id: "e1", name: "Etrol 40", color: "Black", tags: "folder black front" },
+  ];
+  const pick = m.defaultProduct(list, "Christmas gift for the family");
+  assert.ok(["c2", "c3"].includes(pick.id), pick.id);
+  assert.equal(m.defaultProduct(list, "Christmas gift for the family").id, pick.id);
+  const seen = new Set(["a", "b", "c", "d", "e", "f", "g", "h"].map((s) => m.defaultProduct(list, s).id));
+  assert.deepEqual([...seen].sort(), ["c2", "c3"]);
+  assert.equal(m.defaultProduct([], "x"), null);
+  assert.equal(m.defaultProduct([{ id: "only", name: "" }], "x").id, "only");
 });
 
 test("only pictures Instagram would refuse are reframed", () => {

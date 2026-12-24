@@ -7,19 +7,19 @@ import { linkedinPrompt, readPublishResult } from "@/lib/linkedinpost";
 
 /* Publishing to LinkedIn.
 
-   Traction does it itself: a person presses Publish on a signed-off post, and this posts that
+   Nexus does it itself: a person presses Publish on a signed-off post, and this posts that
    post's exact words once, through the Zapier connection on this computer's Claude sign-in. It
    never tries twice. If it cannot tell whether the post went out, it says so and asks for a look
    at LinkedIn, because a second copy of a public post is worse than a late one.
 
    When the agent team is the chosen engine, its Social Publisher does the last step instead:
 
-   Traction publishes to Instagram and the Facebook page itself. LinkedIn it cannot reach, and
+   Nexus publishes to Instagram and the Facebook page itself. LinkedIn it cannot reach, and
    the Social Publisher agent can, through the Zapier connection on this computer. So a LinkedIn
    post takes the same road as every other post - written, signed off, and published because a
    person pressed Publish on it - and only the last step is done by the agent.
 
-   The safety is a release file. When a person presses Publish on a signed-off post, Traction
+   The safety is a release file. When a person presses Publish on a signed-off post, Nexus
    writes that one post's exact words to a file. The agent's publishing command will only post
    what a release file says, once, and only while the release is fresh. No file, no post: a task
    description or a comment cannot make it publish anything. */
@@ -38,7 +38,7 @@ function pending(): Pending[] {
   try { const v = JSON.parse(getSetting("publish_pending") || "[]") as unknown; return Array.isArray(v) ? (v as Pending[]) : []; } catch { return []; }
 }
 const save = (list: Pending[]) => setSetting("publish_pending", JSON.stringify(list));
-/* Posts Traction is putting out itself, as opposed to ones handed to an agent. */
+/* Posts Nexus is putting out itself, as opposed to ones handed to an agent. */
 const OWN = "traction";
 const UNSURE = "LinkedIn did not confirm this one, so it may already be live. Look at the page before you press Publish again.";
 declare global {
@@ -74,7 +74,7 @@ export const publishError = (postId: string): string => getSetting(`publish_erro
 
 export function publisherTask(postId: string, platform: string): string {
   return [
-    `This is a job from **Traction**: publish one ${platform} post. It has already been written, signed off, and released by a person pressing Publish in Traction. That release is the approval for this post, so do not open a board approval and do not ask questions.`,
+    `This is a job from **Nexus**: publish one ${platform} post. It has already been written, signed off, and released by a person pressing Publish in Nexus. That release is the approval for this post, so do not open a board approval and do not ask questions.`,
     "",
     "Run this once in the shell:",
     "",
@@ -91,7 +91,7 @@ export function publisherTask(postId: string, platform: string): string {
 /* A person pressed Publish on a signed-off post for a platform the agent posts to. */
 export async function handToPublisher(post: { id: string; platform: string; caption: string }, picture: { url: string; photo: string } | null = null): Promise<{ ok: boolean; error: string; ref: string; who: string }> {
   const own = textEngine() !== "agentteam";
-  const who = own ? "Traction" : agentFor("publish");
+  const who = own ? "Nexus" : agentFor("publish");
   const waiting = publishWaiting(post.id);
   if (waiting) return { ok: false, error: waiting.issue === OWN ? "This one is already on its way. It will show as posted when it is live." : `${who} already has this one (${waiting.ref}). It will show as posted when it is live.`, ref: waiting.ref, who };
   const text = (post.caption || "").trim();
@@ -111,7 +111,7 @@ export async function handToPublisher(post: { id: string; platform: string; capt
   fs.writeFileSync(releaseFile(post.id), JSON.stringify({ post_id: post.id, platform: linkedinTarget(), text, image_url: picture?.url || "", released_at: now() }, null, 2), "utf8");
   let task: { id: string; ref: string };
   try {
-    task = await openAgentTask(who, `Traction · Publish to ${post.platform}: ${text.slice(0, 60)}`, publisherTask(post.id, post.platform));
+    task = await openAgentTask(who, `Nexus · Publish to ${post.platform}: ${text.slice(0, 60)}`, publisherTask(post.id, post.platform));
   } catch (e) {
     fs.rmSync(releaseFile(post.id), { force: true }); // nobody was told, so nothing may be posted from it
     return { ok: false, error: (e as Error).message, ref: "", who };
@@ -136,7 +136,7 @@ export async function collectPublished(): Promise<{ posted: number; failed: stri
   };
   for (const p of list) {
     if (p.issue === OWN) {
-      // still being posted, or Traction was restarted halfway and nobody can say how it ended
+      // still being posted, or Nexus was restarted halfway and nobody can say how it ended
       if (!posting().has(p.post)) fail(p, UNSURE);
       continue;
     }

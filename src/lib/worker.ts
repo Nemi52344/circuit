@@ -14,7 +14,7 @@ import { collectPublished } from "@/lib/agentpublish";
 import { advancePosts } from "@/lib/autopilot";
 import { playbook } from "@/lib/skills";
 
-/* The automatic worker: while Traction is running it picks up queued text jobs (brand, ideas,
+/* The automatic worker: while Nexus is running it picks up queued text jobs (brand, ideas,
    topics, research, captions), one at a time for each agent, gets the answer, and delivers it through
    the same endpoints a person or a Claude session would use. Image jobs are not touched. */
 
@@ -63,7 +63,7 @@ export function workerState() {
 async function api(method: string, p: string, body?: unknown) {
   const r = await fetch(`${base()}${p}`, {
     method,
-    /* Traction calling itself. Without this the gate sees a request with no cookie and turns it
+    /* Nexus calling itself. Without this the gate sees a request with no cookie and turns it
        away, which is what silently stopped the queues the day accounts were added. */
     headers: { "Content-Type": "application/json", [INTERNAL_HEADER]: internalSecret(), [BRAND_HEADER]: currentBrand().slug },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -81,7 +81,7 @@ const HOME_RULES = [
   "Plain text inside every field: no markdown, no links inside sentences (put URLs only in sources).",
   "\"conversation\" is always the real signal you found (a search people type, a thread title, a headline, a key date), never an instruction to the owner.",
   "Return ONLY one JSON object, no commentary and no code fence.",
-  "job.learned_so_far is what Traction has already found out about this market, each item with its source and date. Use it, prefer it over guessing, and say when something in it is out of date rather than repeating it blindly.",
+  "job.learned_so_far is what Nexus has already found out about this market, each item with its source and date. Use it, prefer it over guessing, and say when something in it is out of date rather than repeating it blindly.",
 ].join("\n");
 
 /* BNC's rules name its buyers; another brand's jobs are written for whoever that brand sells to. */
@@ -103,7 +103,7 @@ function promptFor(job: Job): { prompt: string; deliver: string; label: string }
       return {
         label: `Studying ${String((job.brand as { name?: string } | undefined)?.name || "the new brand")} for onboarding`,
         deliver: "/api/onboarding/deliver",
-        prompt: `You are the brand strategist setting up a NEW brand inside Traction, a marketing app. The owner will choose from what you suggest, so be precise and verifiable rather than long.
+        prompt: `You are the brand strategist setting up a NEW brand inside Nexus, a marketing app. The owner will choose from what you suggest, so be precise and verifiable rather than long.
 Do these in order:
 1. Read job.about (what the owner typed) and job.site (the brand's own website pages).
 2. Open every file in job.samples at the "path" given on this computer. They are the brand's own past designs and documents. Study them and note the real look: colours as hex values, the typefaces or type style, how layouts are built, the photography or illustration style, where the logo sits, the mood. If a file cannot be opened, say so in look.notes and carry on.
@@ -120,7 +120,7 @@ ${data}`,
       return {
         label: "Learning the brand from its website",
         deliver: "/api/brand/deliver",
-        prompt: `You are the brand strategist inside Traction, a marketing app.
+        prompt: `You are the brand strategist inside Nexus, a marketing app.
 Task: read the brand's website pages in the job data and search the web for what Indian buyers say about this brand, its category and its competitors (reviews, Reddit, YouTube, news).
 ${rules()}
 JSON shape:
@@ -132,7 +132,7 @@ ${data}`,
       return {
         label: `Writing topic ideas for ${String(job.month || "the month")}`,
         deliver: "/api/ideas/deliver",
-        prompt: `You are the content strategist inside Traction, a marketing app. Method: world → audience → conversation → idea → content.
+        prompt: `You are the content strategist inside Nexus, a marketing app. Method: world → audience → conversation → idea → content.
 Task: for EVERY slot in job.slots write exactly 3 topic ideas. Use job.profile (brand and audience), job.conversation (Google and YouTube searches people type, news, Reddit, Google Trends, competitor ads and Instagram posts), job.key_dates and each slot's key_dates_near. Search the web to cover Instagram reels and comments, LinkedIn conversations and "People also ask" for the niche.
 Rules for each idea:
 - topic under 60 characters and fits the slot's pillar; Friday (Rider stories) favours customer testimonials.
@@ -153,7 +153,7 @@ ${data}`,
       return {
         label: `Suggesting topics for ${String(job.date || "a post")}`,
         deliver: "/api/topics/deliver",
-        prompt: `You are the content strategist inside Traction, a marketing app.
+        prompt: `You are the content strategist inside Nexus, a marketing app.
 Task: write exactly 3 topic ideas for this one post. Use job.pillar, job.pillar_description, job.date, job.platforms, job.profile and job.brand. Search the web for anything timely in India around that date (festivals, monsoon, fuel prices, EV policy, competitor launches). Never repeat job.used_topics.
 Each idea: topic under 60 characters; format "image" | "carousel" | "video" | "text"; hook (first line); why (one sentence); conversation (the real signal); keywords (3-6 visual words).
 ${rules()}
@@ -165,7 +165,7 @@ ${data}`,
       return {
         label: `Researching "${String(job.topic || "a post")}"`,
         deliver: "/api/research/deliver",
-        prompt: `You are the market researcher inside Traction, a marketing app.
+        prompt: `You are the market researcher inside Nexus, a marketing app.
 Task: research THIS POST'S TOPIC ONLY, ${buyers()}.
 The topic is the whole brief. Everything you write must be about it. Use job.signals (news on the topic, what competitors said about this topic, Reddit threads, and the phrases people actually search about it) and search the web for more ON THIS TOPIC. Discard any signal that is not about the topic, however interesting it is — a general EV headline, a competitor launch, a festival, a country-wide trend all belong in the bin unless they are about this topic. If a section has nothing on-topic to say, say so in one plain line rather than filling it with something else.
 ${rules()}
@@ -179,7 +179,7 @@ ${data}`,
       return {
         label: `Planning the carousel for "${String(job.topic || "a post")}"`,
         deliver: "/api/slides/deliver",
-        prompt: `You are the content designer inside Traction, a marketing app.
+        prompt: `You are the content designer inside Nexus, a marketing app.
 Task: plan a swipeable carousel for this post from job.topic, job.angle and job.message, for job.platforms.
 - 5 to 7 slides. Slide 1 is the hook that stops the scroll; the middle slides carry one idea each; the last slide is a clear call to action.
 - headline: at most 8 words, the big words on the slide. body: at most 25 words in plain sentences, or empty when the headline says it all.
@@ -193,7 +193,7 @@ ${data}`,
       return {
         label: `Writing picture text for "${String(job.topic || "a post")}"`,
         deliver: "/api/postercopy/deliver",
-        prompt: `You are the art director inside Traction, a marketing app.
+        prompt: `You are the art director inside Nexus, a marketing app.
 Task: write the words that go ON the picture for this post — the line someone reads in half a second while scrolling. This is not the caption below the post.
 Give EXACTLY 8 options, genuinely different from each other, not one line reworded 8 times. Across the set include at least one of each: a plain statement of the benefit, a question the rider is already asking, a number or comparison (only from facts given, never invented), a festive or timely line if the post is near a key date, and a short two-word stamp.
 - line: at most 7 words. This is the big text.
@@ -210,7 +210,7 @@ ${data}`,
       return {
         label: `Writing captions for "${String(job.topic || "a post")}"`,
         deliver: "/api/copy/deliver",
-        prompt: `You are the copywriter inside Traction, a marketing app.
+        prompt: `You are the copywriter inside Nexus, a marketing app.
 Task: write THREE different options for EVERY platform in job.platforms, from job.topic, job.angle and job.message, in the tone in job.brand.tone. Repeat the platform name for each option.
 Make the three genuinely different, not reworded: one leads with the practical benefit, one opens with a question or a rider's voice, one is short and punchy. Give each a two or three word label saying what it is, for example "Practical", "Rider voice", "Short and punchy".
 If job.note is not empty, an earlier version was sent back with that note: follow it in all three.
@@ -344,7 +344,7 @@ export async function launch() {
   }
 }
 
-/* The next step for every post a person asked Traction to get ready by itself. Apart from launch(),
+/* The next step for every post a person asked Nexus to get ready by itself. Apart from launch(),
    because gathering research takes seconds and must not hold up work already queued. */
 async function advance() {
   if (state.advancing || !workerEnabled()) return;
@@ -522,7 +522,7 @@ async function brandPass(brandName: string) {
     if (insightsDue()) {
       const r = await syncOwnInstagram().catch((e: Error) => ({ stored: 0, matched: 0, errors: [e.message] }));
       if (r.stored || r.errors.length) {
-        state.history.unshift({ id: "", kind: "insights", label: r.stored ? `Read ${r.stored} of our own posts${r.matched ? `, ${r.matched} matched to Traction` : ""}` : "Checked our own Instagram numbers", ok: !r.errors.length, error: r.errors[0] || "", started_at: now(), finished_at: now(), seconds: 0 });
+        state.history.unshift({ id: "", kind: "insights", label: r.stored ? `Read ${r.stored} of our own posts${r.matched ? `, ${r.matched} matched to Nexus` : ""}` : "Checked our own Instagram numbers", ok: !r.errors.length, error: r.errors[0] || "", started_at: now(), finished_at: now(), seconds: 0 });
         state.history = state.history.slice(0, 30);
       }
     }
@@ -566,6 +566,26 @@ async function brandPass(brandName: string) {
       break; // one routine per pass, so a long one never blocks the rest of the queue
     }
 
+    // the two switches under Settings → Automatic: keep the fortnight planned, and put approved posts out at their time
+    {
+      const { autoPlanDue, autoPlanPass, autoPublishPass } = await import("@/lib/autorun");
+      if (autoPlanDue()) {
+        try {
+          const r = autoPlanPass();
+          if (r.topics || r.started || r.months) {
+            state.history.unshift({ id: "", kind: "autoplan", label: tag(`Planned by itself: ${r.topics} topic${r.topics === 1 ? "" : "s"} chosen, ${r.started} post${r.started === 1 ? "" : "s"} started`), ok: true, error: "", started_at: now(), finished_at: now(), seconds: 0 });
+            state.history = state.history.slice(0, 30);
+          }
+        } catch (e) { console.warn(`[autoplan] ${(e as Error).message}`); }
+      }
+      const pub = await autoPublishPass().catch((e: Error) => ({ posted: [] as string[], pending: [] as string[], failed: [e.message] }));
+      for (const [list, label, good] of [[pub.posted, "Published by itself", true], [pub.pending, "Sent to publish by itself", true], [pub.failed, "Could not publish by itself", false]] as [string[], string, boolean][]) {
+        if (!list.length) continue;
+        state.history.unshift({ id: "", kind: "publish", label: tag(`${label}: ${list[0].slice(0, 80)}`), ok: good, error: good ? "" : list.join(" · "), started_at: now(), finished_at: now(), seconds: 0 });
+        state.history = state.history.slice(0, 30);
+      }
+    }
+
     // posts handed to the Social Publisher: mark the ones that went out, name the ones that did not
     {
       const r = await collectPublished().catch(() => ({ posted: 0, failed: [] as string[] }));
@@ -598,19 +618,19 @@ const notesSwept = new Map<string, number>();
 const jobsOnly = () => process.env.CIRCUIT_WORKER === "jobs";
 export function kickWorker() {
   if (process.env.CIRCUIT_WORKER === "0") return;
-  if (jobsOnly()) { setTimeout(() => { launch().catch(() => null); }, 500); return; }
+  if (jobsOnly()) { setTimeout(() => { launch().catch(() => null); advance().catch(() => null); }, 500); return; }
   setTimeout(() => { launch().catch(() => null); advance().catch(() => null); tick().catch(() => null); }, 500);
 }
 
 /* A job marked "running" belongs to a process that is no longer here.
 
    The worker remembers what it is doing in memory, so anything still marked
-   running when Traction starts was stranded — the machine was restarted, or a new build went
+   running when Nexus starts was stranded — the machine was restarted, or a new build went
    out, while ChatGPT was mid-answer. Nothing ever picked those up again: the queue only looks
    for "queued", so a stranded job sat there for good and the post it belonged to quietly never
    got its research. Six went missing that way during one afternoon of deploys.
 
-   Safe because only one copy of Traction runs at a time — it binds a port, and the scheduled
+   Safe because only one copy of Nexus runs at a time — it binds a port, and the scheduled
    task is set to ignore a second start. If that ever changes, this needs a worker id. */
 function requeueStranded() {
   try {
@@ -637,13 +657,14 @@ function requeueStranded() {
 }
 
 export function startWorker() {
-  /* CIRCUIT_WORKER=0 keeps a copy of Traction from doing anything on its own — no routines, no
+  /* CIRCUIT_WORKER=0 keeps a copy of Nexus from doing anything on its own — no routines, no
      emails, no ChatGPT runs. A test copy started with it on the real database would otherwise
      send the real morning briefing to the real people. */
   if (process.env.CIRCUIT_WORKER === "0") return;
   if (state.timer) return;
   requeueStranded();
-  if (jobsOnly()) { state.timer = setInterval(() => { launch().catch(() => null); }, 20000); return; }
+  /* "Get it ready for me" is a job a person asked for too, so its next steps run here as well. */
+  if (jobsOnly()) { state.timer = setInterval(() => { launch().catch(() => null); advance().catch(() => null); }, 20000); return; }
   state.timer = setInterval(() => { launch().catch(() => null); advance().catch(() => null); tick().catch(() => null); }, 20000);
   kickWorker();
 }

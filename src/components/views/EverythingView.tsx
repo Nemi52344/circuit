@@ -9,7 +9,7 @@ import { folderList, inFolder, tidyFolder } from "@/lib/foldermath";
 
 /* The brand's own store of pictures and video.
 
-   Traction has always kept every file it touched, which is not the same as having a library:
+   Nexus has always kept every file it touched, which is not the same as having a library:
    a thousand drafts and scraped references with the brand's real shots lost among them. What
    turns it into a store is being able to say which ones are ours, give them a name somebody
    chose, and put enough words on them to find them again in six months. */
@@ -64,7 +64,7 @@ export default function LibraryPage() {
   }, [push]);
   useEffect(() => { load(); }, [load]);
 
-  /* Uploading from here means "this is ours" — anywhere else in Traction a file arrives as a
+  /* Uploading from here means "this is ours" — anywhere else in Nexus a file arrives as a
      by-product, but a file added to the library was added on purpose. */
   const upload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const list = Array.from(e.target.files || []);
@@ -128,7 +128,7 @@ export default function LibraryPage() {
   };
   const sortAll = () => folderDo({ action: "sort" }, (r) => r.moved
     ? `${r.moved} file${r.moved === 1 ? "" : "s"} sorted into ${r.folders} folder${r.folders === 1 ? "" : "s"}${r.left ? `. ${r.left} left for you to place.` : "."}`
-    : "Nothing to sort. The files left are plain uploads Traction knows nothing about.");
+    : "Nothing to sort. The files left are plain uploads Nexus knows nothing about.");
   const togglePick = (id: string) => setPicked((x) => (x.includes(id) ? x.filter((i) => i !== id) : [...x, id]));
 
   const remove = async (f: FileRow) => {
@@ -181,7 +181,7 @@ export default function LibraryPage() {
         <div>
           <h2>Library</h2>
           <p className="lede">
-            Every picture and video Traction holds — {files.length} files, {fmtSize(total)}{videos ? `, ${videos} of them video` : ""}.
+            Every picture and video Nexus holds — {files.length} files, {fmtSize(total)}{videos ? `, ${videos} of them video` : ""}.
             Name them and tag them and they stay findable; mark the brand&apos;s own and they sit under <strong>Ours</strong>.
           </p>
         </div>
@@ -295,7 +295,7 @@ export default function LibraryPage() {
           ))}
         </div>
       ) : (
-        <Empty title={q ? `Nothing matching "${q}"` : "Nothing here yet"} hint={q ? "Try a shorter word, or clear the search." : folder ? "No files here. Pick files and move them in, or choose another folder." : "Files added anywhere in Traction show up here. Add the brand's own with the button above."} />
+        <Empty title={q ? `Nothing matching "${q}"` : "Nothing here yet"} hint={q ? "Try a shorter word, or clear the search." : folder ? "No files here. Pick files and move them in, or choose another folder." : "Files added anywhere in Nexus show up here. Add the brand's own with the button above."} />
       )}
       {at !== null ? <ImageViewer items={viewItems} index={at} onIndex={setAt} onClose={() => setAt(null)} eyebrow="Library" /> : null}
     </div>

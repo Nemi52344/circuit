@@ -40,7 +40,7 @@ test("the folder list counts files in a folder and below it, and keeps empty fol
   assert.equal(list[2].name, "TVS");
 });
 
-test("the automatic sort uses what Traction already knows about a file", () => {
+test("the automatic sort uses what Nexus already knows about a file", () => {
   assert.equal(suggestFolder({ kind: "inspiration" }, { competitor: "TVS" }), "Competitors/TVS");
   assert.equal(suggestFolder({ kind: "inspiration" }, {}), "References");
   assert.equal(suggestFolder({ kind: "own_post", created_at: "2026-11-02T10:00:00Z" }, { posted_at: "2025-03-01" }), "Our posts/2025");

@@ -9,9 +9,9 @@ import { toFlow, BRANCH_TESTS, type BranchTest } from "@/lib/flow";
 /* A workflow is a routine written down: the steps, in order, and when it should run.
 
    Three kinds of step:
-   - action: something Traction already knows how to do (read competitors, pull our numbers,
+   - action: something Nexus already knows how to do (read competitors, pull our numbers,
      look at posters, ask for topic ideas)
-   - agent: one of your agents, run on what Traction knows
+   - agent: one of your agents, run on what Nexus knows
    - you: a step only a person can do. The run stops there and waits, rather than pretending.
 
    A run keeps every step's answer, so a workflow is also a record of what happened. */
@@ -46,7 +46,7 @@ export const ACTIONS: { key: ActionKey; label: string; note: string }[] = [
   { key: "read_comments", label: "Read comments on our posts", note: "Instagram, when the token allows it" },
   { key: "draft_replies", label: "Draft replies to new comments", note: "In our voice — they wait for you to send them" },
   { key: "take_briefing", label: "Take the briefing from the folder", note: "Picks up the PDF Claude made and files it" },
-  { key: "daily_intel", label: "Sweep the daily intel here instead", note: "Traction does the sweep itself — only if Claude hasn't" },
+  { key: "daily_intel", label: "Sweep the daily intel here instead", note: "Nexus does the sweep itself — only if Claude hasn't" },
   { key: "get_briefing", label: "Get this morning's briefing", note: "Takes Claude's PDF from the folder, or does the sweep itself when there is none" },
   { key: "email_intel", label: "Email this morning's intel", note: "Sends the latest briefing through your Zapier hook" },
 ];
@@ -110,7 +110,7 @@ export async function runAction(key: ActionKey): Promise<{ ok: boolean; output: 
         return { ok: !r.errors.length, output: { found: r.found, added: r.added }, error: r.errors[0] || "" };
       }
       case "draft_replies": {
-        /* Drafts only. Nothing in Traction posts a reply — a branch after this one can tell you
+        /* Drafts only. Nothing in Nexus posts a reply — a branch after this one can tell you
            there is something waiting, but a person still presses send. */
         const { draftReplies } = await import("@/lib/listen");
         const r = await draftReplies(12);
@@ -126,7 +126,7 @@ export async function runAction(key: ActionKey): Promise<{ ok: boolean; output: 
       }
       case "get_briefing": {
         /* The daily intel never waits on a person. If Claude has left a briefing in the folder
-           it is taken; if not, Traction sweeps the ten verticals itself. Waiting for somebody to
+           it is taken; if not, Nexus sweeps the ten verticals itself. Waiting for somebody to
            drop a PDF in is what held this routine from 8 October onward. */
         const { takeFromFolder } = await import("@/lib/intelinbox");
         const taken = await takeFromFolder();
@@ -135,7 +135,7 @@ export async function runAction(key: ActionKey): Promise<{ ok: boolean; output: 
         const r = await sweepBriefing();
         return {
           ok: true,
-          output: { from: "Traction's own sweep", items: r.run.items.length, theme: r.run.theme, pdf: r.pdf?.name || "", link: r.pdf_url || "" },
+          output: { from: "Nexus's own sweep", items: r.run.items.length, theme: r.run.theme, pdf: r.pdf?.name || "", link: r.pdf_url || "" },
           error: r.pdf_error,
         };
       }
@@ -252,7 +252,7 @@ export function deleteWorkflow(id: string) {
   db.prepare("DELETE FROM workflows WHERE id = ? AND builtin = 0").run(id);
 }
 
-/* Runs the steps in order. A "you" step stops the run and marks it waiting: Traction will not
+/* Runs the steps in order. A "you" step stops the run and marks it waiting: Nexus will not
    pretend to have done something a person has to do. */
 export async function runWorkflow(id: string, input?: Record<string, unknown>): Promise<Run> {
   const wf = getWorkflow(id);
@@ -284,7 +284,7 @@ export async function resumeWorkflow(runId: string, input?: Record<string, unkno
   if (stopped?.waiting_since) {
     stopped.waited_minutes = Math.max(0, Math.round((Date.now() - new Date(stopped.waiting_since).getTime()) / 60000));
   }
-  if (!stopped?.node) throw new Error("This run was recorded before Traction kept track of where it stopped, so it has to be run again from the start");
+  if (!stopped?.node) throw new Error("This run was recorded before Nexus kept track of where it stopped, so it has to be run again from the start");
 
   /* The step a person has now done is marked done, and the run goes on from its node. */
   const carried = already.map((x) => (x === stopped ? { ...x, status: "done" as const, output: "You did this and said so." } : x));
@@ -500,7 +500,28 @@ function upgradeIntelRoutine() {
   }
 }
 
-/* The routines Traction ships with, wired to the agents it ships with. */
+/* Replies drafted every day without being asked. The two steps existed and no routine used them,
+   so comments sat for weeks with nothing written under them. Added to a brand that already has
+   its routines; a new one gets it from the list below. Drafts only: a person presses Send. */
+const COMMENTS: { name: string; purpose: string; trigger: string; at_time: string; steps: Step[] } = {
+  name: "Comment replies",
+  purpose: "Reads new comments and drafts a reply for each one, ready for a person to send",
+  trigger: "daily", at_time: "10:00",
+  steps: [
+    { kind: "action", title: "Read comments on our posts", action: "read_comments" },
+    { kind: "action", title: "Draft replies to new comments", action: "draft_replies" },
+  ],
+};
+function addCommentsRoutine() {
+  const db = getDb();
+  if (!(db.prepare("SELECT COUNT(*) n FROM workflows WHERE builtin = 1").get() as { n: number }).n) return;
+  if (db.prepare("SELECT 1 FROM workflows WHERE name = ? AND builtin = 1").get(COMMENTS.name)) return;
+  db.prepare(`INSERT INTO workflows (id, name, purpose, steps, trigger, at_time, weekday, builtin, active, created_at, updated_at)
+              VALUES (?, ?, ?, ?, ?, ?, NULL, 1, 1, ?, ?)`)
+    .run(newId(), COMMENTS.name, COMMENTS.purpose, JSON.stringify(COMMENTS.steps), COMMENTS.trigger, COMMENTS.at_time, now(), now());
+}
+
+/* The routines Nexus ships with, wired to the agents it ships with. */
 export function seedWorkflows() {
   /* The routines below are BNC's: its market, its competitors, and a daily email to its group.
      Another brand must not inherit them, least of all the email. */
@@ -508,6 +529,7 @@ export function seedWorkflows() {
   seedAgents();
   const db = getDb();
   upgradeIntelRoutine();
+  addCommentsRoutine();
   if ((db.prepare("SELECT COUNT(*) n FROM workflows WHERE builtin = 1").get() as { n: number }).n) return 0;
   const agentId = (name: string) => (db.prepare("SELECT id FROM agents WHERE name = ?").get(name) as { id: string } | undefined)?.id || "";
 
@@ -564,6 +586,7 @@ export function seedWorkflows() {
         { kind: "action", title: "Back up", action: "back_up" },
       ],
     },
+    COMMENTS,
     {
       name: "Bill or invoice intake",
       purpose: "Reads a bill you paste in and files what it says",

@@ -8,10 +8,10 @@ export const runtime = "nodejs";
 const FORMAT: Record<string, string> = { IMAGE: "Still", CAROUSEL_ALBUM: "Carousel", REEL: "Reel", VIDEO: "Video" };
 
 /* Every post the account has published, with the numbers Instagram gave for it and the picture
-   Traction kept — the rows behind Reports → Media ↔ Metrics.
+   Nexus kept — the rows behind Reports → Media ↔ Metrics.
 
    Read from own_posts, the account's own history, which is the whole pool: a post planned and
-   published from Traction is in there too once Instagram has been read. Nothing is added up
+   published from Nexus is in there too once Instagram has been read. Nothing is added up
    here; the page ranks and averages, so what it shows can always be traced to one row.
 
    A number that was never collected goes out as null, never as zero. The picture is offered

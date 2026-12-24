@@ -83,7 +83,7 @@ export function IncomingStrip({ d, manager, onRetry, onChanged }: { d: Incoming;
 /* ---- who does what ---- */
 
 /* The team, in one drawer on the Work page: who does what kind of work — which is how new work
-   finds its owner — and, for the Admin, who can sign in to Traction and with which role. */
+   finds its owner — and, for the Admin, who can sign in to Nexus and with which role. */
 export function TeamPanel({ d, patch, onClose, logins = false, start = "work" }: {
   d: Incoming; patch: (b: Record<string, unknown>, done?: string) => void; onClose: () => void; logins?: boolean; start?: "work" | "logins";
 }) {
@@ -111,7 +111,7 @@ export function TeamEditor({ d, patch }: { d: Incoming; patch: (b: Record<string
   const label = (k: string) => (k === "*" ? "Everything else" : d.kinds.find((x) => x.key === k)?.label || k);
   return (
     <>
-        <p className="small muted" style={{ margin: 0 }}>New work goes to whoever does that kind. &ldquo;Everything else&rdquo; takes whatever nobody else has ticked. Traction also learns from what each person finishes and from every card you drag to someone else.</p>
+        <p className="small muted" style={{ margin: 0 }}>New work goes to whoever does that kind. &ldquo;Everything else&rdquo; takes whatever nobody else has ticked. Nexus also learns from what each person finishes and from every card you drag to someone else.</p>
         {d.people.map((p) => (
           <div key={p.user_id} className="wk-team-row">
             <div className="row" style={{ gap: 10, alignItems: "center" }}>
@@ -160,7 +160,7 @@ export function MailPanel({ d, patch, push, reload, onClose }: { d: Incoming; pa
       <div className="wk-scrim" onClick={onClose} />
       <aside className="wk-drawer" role="dialog" aria-label="Work by email">
         <div className="wk-drawer-head"><h3 style={{ margin: 0, flex: 1 }}>Work by email</h3><button type="button" className="tb-btn" aria-label="Close" onClick={onClose}>×</button></div>
-        <p className="small muted" style={{ margin: 0 }}>Traction reads one Outlook folder. Every new email in it becomes tasks, given to the right person — like a pasted message. It only reads: nothing in your mailbox is moved or deleted, and mail from before you connect is left alone.</p>
+        <p className="small muted" style={{ margin: 0 }}>Nexus reads one Outlook folder. Every new email in it becomes tasks, given to the right person — like a pasted message. It only reads: nothing in your mailbox is moved or deleted, and mail from before you connect is left alone.</p>
         {!m.creds ? (
           <div className="note bad small"><strong>Microsoft 365 isn&apos;t connected yet.</strong> Set it up under Settings → Sending mail (the same app sends the daily briefing). Then come back here.</div>
         ) : null}
@@ -170,7 +170,7 @@ export function MailPanel({ d, patch, push, reload, onClose }: { d: Incoming; pa
         </div>
         <div className="actions">
           <button type="button" className="btn" onClick={() => patch({ action: "mail", mailbox: box, folder }, "Saved")}>Save</button>
-          <button type="button" className={`btn ${m.on ? "" : "primary"}`} disabled={!m.creds} onClick={() => patch({ action: "mail", mailbox: box, folder, on: !m.on }, m.on ? "Mail reading stopped" : "Connected — Traction looks every five minutes")}>
+          <button type="button" className={`btn ${m.on ? "" : "primary"}`} disabled={!m.creds} onClick={() => patch({ action: "mail", mailbox: box, folder, on: !m.on }, m.on ? "Mail reading stopped" : "Connected — Nexus looks every five minutes")}>
             {m.on ? "Stop reading mail" : "Start reading mail"}
           </button>
           {m.on ? <button type="button" className="btn ghost" disabled={busy} onClick={check}>{busy ? "Looking…" : "Look now"}</button> : null}
@@ -183,11 +183,11 @@ export function MailPanel({ d, patch, push, reload, onClose }: { d: Incoming; pa
         <details className="wk-more" open={!m.on}>
           <summary>How to set it up (10 minutes, once)</summary>
           <ol className="small" style={{ paddingLeft: 18, margin: 0, display: "grid", gap: 6 }}>
-            <li>In Outlook, make a folder called <b>Traction</b> in the mailbox above.</li>
+            <li>In Outlook, make a folder called <b>Nexus</b> in the mailbox above.</li>
             <li>Add a rule that moves work requests there — for example, mail from the sales head, or anything sent to a work address. Or just drag an email in.</li>
-            <li>Ask your Microsoft 365 admin to give the Traction app the <b>Mail.Read</b> application permission and grant admin consent — in Azure, on the app already used for sending.</li>
+            <li>Ask your Microsoft 365 admin to give the Nexus app the <b>Mail.Read</b> application permission and grant admin consent — in Azure, on the app already used for sending.</li>
             <li>Ask them to limit it to this one mailbox (an Exchange <i>application access policy</i>) — without that, Mail.Read can read every mailbox in the company.</li>
-            <li>Press <b>Start reading mail</b>. Traction looks every five minutes.</li>
+            <li>Press <b>Start reading mail</b>. Nexus looks every five minutes.</li>
           </ol>
         </details>
       </aside>

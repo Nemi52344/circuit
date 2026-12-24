@@ -27,6 +27,8 @@ export function slotVerdict(s: SlotFacts): Verdict {
   if (s.status === "posted") return { column: "posted", flag: "", line: "Marked posted" };
   /* Words and picture are done: it waits on the approver, whatever step it was left at. */
   if (s.ready) return { column: "signoff", flag: "", line: "Ready to approve" };
+  /* Approved on the post itself and never given a day: the last step is the only one left. */
+  if (s.status === "approved") return { column: "making", flag: "", line: "Approved. Open it and schedule it" };
   if (s.stage <= 3) return { column: "idea", flag: "", line: ["Pick a pillar and topic", "Research", "Choose samples"][Math.max(0, s.stage - 1)] || "Planned" };
   if (s.stage === 6) return { column: "making", flag: "", line: "Choosing the final draft" };
   return { column: "making", flag: "", line: s.stage >= 7 ? "Writing the copy for each platform" : "Drafting" };

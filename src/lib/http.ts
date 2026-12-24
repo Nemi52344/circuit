@@ -6,7 +6,7 @@ import { runWithBrand } from "@/lib/db";
 export const ok = (data: unknown, status = 200) => NextResponse.json(data, { status });
 export const bad = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
-/* An error meant for the person using Traction.
+/* An error meant for the person using Nexus.
 
    Most of what goes wrong here is not a bug — a token without the right permission, a post
    already published, a page that is not on this account. Those messages are the whole point
@@ -39,7 +39,7 @@ const INTERNAL = [
 const looksInternal = (m: string) => INTERNAL.some((re) => re.test(m));
 
 /* Open to anyone who can reach the port. /api/review carries its own credential — the token in
-   the link — so the person holding one is an outside approver with no Traction account, and the
+   the link — so the person holding one is an outside approver with no Nexus account, and the
    route must be reachable before that token is ever looked at. */
 const OPEN = new Set(["/api/auth", "/api/mcp", "/api/health", "/api/review"]);
 function isOpen(path: string): boolean {
@@ -49,7 +49,7 @@ function isOpen(path: string): boolean {
 /* The background worker runs inside this very process and calls these routes over HTTP. It has
    no browser and no cookie, so it carries a secret minted once per process instead of signing
    in as somebody. It is never written to the database and never leaves this machine, so it
-   cannot be replayed later or lifted from a backup. It proves "this is Traction itself", not
+   cannot be replayed later or lifted from a backup. It proves "this is Nexus itself", not
    "this is a person" — admin routes still ask for a real admin and will refuse it. */
 declare global {
   // eslint-disable-next-line no-var
@@ -110,7 +110,7 @@ export function handle(fn: (req: Request, ctx: { params: Promise<Record<string, 
       if (guarded && who && CHANGES.test(req.method) && !MAY_CHANGE.some((c) => can(who, c))) {
         return bad("A Viewer can read everything here, but cannot change it", 403);
       }
-      /* Traction calling itself on behalf of one brand. Never honoured from a browser: without
+      /* Nexus calling itself on behalf of one brand. Never honoured from a browser: without
          the secret, a header asking for another brand's books is simply ignored. */
       const wantBrand = isInternal ? req.headers.get(BRAND_HEADER) : null;
       return wantBrand ? await runWithBrand(wantBrand, () => fn(req, ctx)) : await fn(req, ctx);

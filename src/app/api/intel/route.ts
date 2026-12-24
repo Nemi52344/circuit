@@ -39,7 +39,7 @@ export const POST = handle(async (req) => {
 <div style="font-family:'IBM Plex Mono',Menlo,monospace;font-size:12px;letter-spacing:.18em;color:#10A37E;margin-bottom:18px">NEMI LMM &middot; DAILY INTELLIGENCE &middot; ${new Date(`${row.date}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }).toUpperCase()}</div>
 <p>Team,</p><p>Today&rsquo;s Daily Intelligence Briefing is attached &mdash; ${row.items} items across all ten verticals.</p>
 <p><b>Top signal:</b> ${row.theme}</p>
-<p style="color:#585D5B;font-size:13px;margin-top:22px">Sent by Traction${entry ? "" : ""}. Items scoring 7 or more are filed into what Traction knows, so they reach the content plan as well.</p></div>`;
+<p style="color:#585D5B;font-size:13px;margin-top:22px">Sent by Nexus${entry ? "" : ""}. Items scoring 7 or more are filed into what Nexus knows, so they reach the content plan as well.</p></div>`;
     const sent = await sendGraphMail({ to: b.to, subject, html, kind: "intel", attachments: [{ name: row.name, mime: row.mime, bytes: Buffer.from(row.bytes) }] });
     return sent.status === "sent" ? ok(sent) : bad(sent.error, 502);
   }

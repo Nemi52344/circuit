@@ -6,7 +6,7 @@ import { NODE_W, NODE_H, type Flow, type FlowNode, connect, disconnect } from "@
 
    Written by hand rather than pulled from a graph library: what is actually needed here is drag,
    a line between two points, and a click to join them — perhaps two hundred lines — against a
-   dependency that brings a renderer, a store and a styling system of its own. The rest of Traction
+   dependency that brings a renderer, a store and a styling system of its own. The rest of Nexus
    has no runtime dependencies and this was not the place to start.
 
    Dragging moves a node. Clicking the dot under a node starts a line; clicking the dot on top of

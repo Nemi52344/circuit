@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 
    The best reference for a Children's Day post is usually last year's Children's Day post: it
    is on brand by construction, the engagement is known, and it shows what was said the last
-   time this date came round. Traction already keeps our own Instagram posts with their pictures
+   time this date came round. Nexus already keeps our own Instagram posts with their pictures
    and their likes - they were just never offered at the step where references are chosen.
 
    The window is a fortnight either side of the anniversary rather than the exact day, because

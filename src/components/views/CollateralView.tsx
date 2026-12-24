@@ -35,10 +35,10 @@ const MEDIA = /\.(jpe?g|png|webp|gif|heic|heif|tiff?|mp4|mov|m4v|pdf|zip)$/i;
 
 /* The raw collateral: our own photographs and video, straight from the shoot.
 
-   This is the one store in Traction that only a person fills. Everything else in the Library
+   This is the one store in Nexus that only a person fills. Everything else in the Library
    arrives as a by-product — scraped references, generated drafts, posters — and the real shots
    get lost among them. Here there is nothing but what somebody chose to add, so it can be
-   trusted as the source for every post, brochure and ad. Traction cannot add to it: it does not
+   trusted as the source for every post, brochure and ad. Nexus cannot add to it: it does not
    hold the camera. */
 
 /* The product photographs (the studio renders on Products) are ours too, so they are shown here
@@ -102,7 +102,7 @@ export default function ImagesPage() {
     importItems(entries.length ? await entriesToItems(entries) : Array.from(e.dataTransfer.files).map((f) => ({ file: f, path: f.name })));
   };
   const saveWatch = async () => {
-    try { setWatch(await postJson<Watch>("/api/collateral", { action: "watch", folder }, "PATCH")); push(folder ? "Traction will look in that folder every ten minutes" : "Stopped watching", "ok"); }
+    try { setWatch(await postJson<Watch>("/api/collateral", { action: "watch", folder }, "PATCH")); push(folder ? "Nexus will look in that folder every ten minutes" : "Stopped watching", "ok"); }
     catch (err) { push((err as Error).message, "bad"); }
   };
   const scanNow = async () => {
@@ -121,7 +121,7 @@ export default function ImagesPage() {
   };
 
   const remove = async (f: FileRow) => {
-    if (!confirm(`Delete ${f.title || f.name}? This removes the file from Traction.`)) return;
+    if (!confirm(`Delete ${f.title || f.name}? This removes the file from Nexus.`)) return;
     const r = await fetch(`/api/files/${f.id}`, { method: "DELETE" });
     if (!r.ok) { push("A post or poster is still using that file", "bad"); return; }
     load();
@@ -185,7 +185,7 @@ export default function ImagesPage() {
       {manager ? (
         <details className="col-watch" open={Boolean(watch?.folder)}>
           <summary>Bring in new shoots automatically {watch?.exists ? <span className="col-led on" /> : null}</summary>
-          <p className="small muted">Point Traction at a folder on this computer — the OneDrive folder, once the OneDrive app syncs <b>Gowtham / Master</b> here. On a Mac it appears under <code>~/Library/CloudStorage/OneDrive-…</code>; on Windows under <code>%USERPROFILE%OneDrive - …</code>. Every ten minutes anything new in it is added; nothing in the folder is changed.</p>
+          <p className="small muted">Point Nexus at a folder on this computer — the OneDrive folder, once the OneDrive app syncs <b>Gowtham / Master</b> here. On a Mac it appears under <code>~/Library/CloudStorage/OneDrive-…</code>; on Windows under <code>%USERPROFILE%OneDrive - …</code>. Every ten minutes anything new in it is added; nothing in the folder is changed.</p>
           <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
             <input className="input" value={folder} onChange={(e) => setFolder(e.target.value)} placeholder="The full path to the folder to watch" style={{ flex: 1, minWidth: 260, minHeight: 36 }} aria-label="Folder to watch" />
             <button type="button" className="btn small" onClick={saveWatch}>Save</button>

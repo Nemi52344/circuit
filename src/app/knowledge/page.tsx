@@ -4,7 +4,7 @@ import Link from "next/link";
 import { api, postJson, fmtDay } from "@/lib/api";
 import { Pill, Empty, useToast } from "@/components/ui";
 
-/* Everything Traction has found out, with where it came from. Agents file here every day; the
+/* Everything Nexus has found out, with where it came from. Agents file here every day; the
    topic ideas, the research and the captions all read from it. Anything wrong can be removed,
    and nothing is stored without a source. */
 
@@ -51,7 +51,7 @@ export default function KnowledgePage() {
       {view}
       <div className="page-head">
         <div>
-          <h1>What Traction knows</h1>
+          <h1>What Nexus knows</h1>
           <p className="lede">
             Everything the agents have found out about this market, each with its source. The topic ideas,
             the research and the captions all read from here, so the app gets better the longer it runs.

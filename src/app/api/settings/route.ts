@@ -44,7 +44,7 @@ export const POST = handleCan("manage", async (req) => {
     const t = (b.meta_token || "").trim();
     if (t) {
       setSetting("meta_token", t);
-      // ask Meta when this runs out and what it may do, so Traction can warn early
+      // ask Meta when this runs out and what it may do, so Nexus can warn early
       const info = await tokenInfo(t);
       if (info) {
         setSetting("meta_token_until", info.never ? "" : info.expires_at);
@@ -52,7 +52,7 @@ export const POST = handleCan("manage", async (req) => {
       } else {
         /* Meta would not say what this token carries. The previous token's permissions must not
            survive it: they describe a credential that is gone, and keeping them would have
-           Traction refuse a perfectly good token for a permission the old one lacked. Blank means
+           Nexus refuse a perfectly good token for a permission the old one lacked. Blank means
            "not known", which every reader is expected to handle. */
         setSetting("meta_token_until", "");
         setSetting("meta_token_scopes", "");

@@ -12,7 +12,7 @@ import type { RunStep, Step } from "@/lib/workflows";
 
 /* Everything that has stopped and is waiting for a person, in one list.
 
-   Traction does most of its work by itself, and each place it stops has its own screen: a post
+   Nexus does most of its work by itself, and each place it stops has its own screen: a post
    waits on Content status, a routine on Workflows, an agent's question in the team's app, a
    dead token in Settings. Nobody opens six pages to find out whether they are the hold-up. So
    this reads every one of those places and answers one question — what is waiting for a
@@ -41,7 +41,7 @@ export type HumanItem = {
   who: string;
   link: string;
   action: string;
-  /* The link leaves Traction (the agent team's own app). */
+  /* The link leaves Nexus (the agent team's own app). */
   external: boolean;
   tone: "bad" | "warn";
 };
@@ -105,7 +105,7 @@ function fromPosts(add: Add) {
   const stamps = new Map((db.prepare("SELECT id, slot_id, created_at, updated_at FROM posts WHERE status != 'posted'").all() as { id: string; slot_id: string | null; created_at: string; updated_at: string }[]).map((r) => [r.id, r]));
   const name = (p: { platform: string; caption: string }) => `${p.platform} post${p.caption ? ` — ${short(p.caption, 60)}` : ""}`;
   /* Sign-off only means something once somebody can give it; with nobody who can approve,
-     Traction lets posts through, so nothing is waiting on an approver who does not exist. */
+     Nexus lets posts through, so nothing is waiting on an approver who does not exist. */
   const anyApprover = listUsers().some((u) => u.active && can(u, "approve"));
   const approver = holders("approve", "An approver");
 
@@ -162,7 +162,7 @@ function fromPosts(add: Add) {
   }
 }
 
-/* Review links sent to named approvers outside Traction, for the version that is current now. */
+/* Review links sent to named approvers outside Nexus, for the version that is current now. */
 function fromReviews(add: Add) {
   const db = getDb();
   const slots = db.prepare("SELECT DISTINCT a.slot_id AS id, s.topic, s.date FROM approvals a JOIN slots s ON s.id = a.slot_id WHERE s.status != 'posted'").all() as { id: string; topic: string; date: string }[];
@@ -221,7 +221,7 @@ function fromRoutines(add: Add) {
   for (const r of db.prepare(`SELECT r.*, w.name FROM workflow_runs r JOIN workflows w ON w.id = r.workflow_id WHERE r.status = 'running' AND r.started_at < ?`).all(cut) as Row[]) {
     add({
       id: `routine_stuck:${r.id}`, kind: "routine_stuck", tone: "warn", title: `${r.name} has been running a long time`,
-      detail: "It may be stuck. After an hour Traction calls it failed by itself.", since: r.started_at, who: manager,
+      detail: "It may be stuck. After an hour Nexus calls it failed by itself.", since: r.started_at, who: manager,
       link: "/automation?tab=workflows", action: "Look at it",
     });
   }
@@ -290,7 +290,7 @@ function fromWork(add: Add) {
 async function fromTeam(add: Add, notes: string[]) {
   const team = await teamPicture();
   if (!team.online) {
-    // Traction does the work itself unless the team is chosen, so a closed app is only news then
+    // Nexus does the work itself unless the team is chosen, so a closed app is only news then
     if (textEngine() === "agentteam") notes.push("The agent team's app is not running on this computer, so anything its agents are waiting on is not shown here.");
     return;
   }
@@ -332,7 +332,7 @@ async function fromHealth(add: Add) {
 /* ---- what is a person's job by design ---- */
 
 const WHY: Record<string, string> = {
-  people: "Always a person. Traction will not do this by itself.",
+  people: "Always a person. Nexus will not do this by itself.",
   ask: "Only happens when somebody gives the agent the task.",
 };
 

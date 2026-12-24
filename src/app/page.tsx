@@ -126,7 +126,13 @@ export default function CalendarPage() {
 
   const byDay = useMemo(() => {
     const m = new Map<string, Slot[]>();
-    for (const s of all || []) m.set(s.date, [...(m.get(s.date) || []), s]);
+    /* A day that went by without ever getting a topic is not drawn: nothing was planned on it,
+       and a trail of "No topic" boxes behind today reads as work somebody owes. */
+    const now = dayKey(new Date());
+    for (const s of all || []) {
+      if (!s.topic.trim() && s.date < now) continue;
+      m.set(s.date, [...(m.get(s.date) || []), s]);
+    }
     return m;
   }, [all]);
   const datesByDay = useMemo(() => {
@@ -529,7 +535,7 @@ function AddSlot({ date, pillars, onClose, onDone, push }: { date: string; pilla
   const [time, setTime] = useState("10:00");
   const [busy, setBusy] = useState(false);
   /* The other way in: a finished poster and a caption, with none of the eight steps.
-     Some days the work is already done somewhere else and all Traction has to do is hold it. */
+     Some days the work is already done somewhere else and all Nexus has to do is hold it. */
   const [byHand, setByHand] = useState(false);
   const [picked, setPicked] = useState<{ id: string; name: string; mime: string } | null>(null);
   const [caption, setCaption] = useState("");
@@ -563,7 +569,7 @@ function AddSlot({ date, pillars, onClose, onDone, push }: { date: string; pilla
         const when = new Date(`${date}T${time}:00`).toISOString();
         await Promise.all((platforms.length ? platforms : ["Instagram"]).map((platform) =>
           postJson("/api/posts", { platform, scheduled_at: when, caption, file_id: picked.id, slot_id: r.ids[0], notes: "Added by hand" })));
-        /* by_hand is what tells the rest of Traction not to ask for research, drafts or captions
+        /* by_hand is what tells the rest of Nexus not to ask for research, drafts or captions
            on this one — they already exist, they just were not made here. */
         await postJson("/api/slots", { id: r.ids[0], status: "scheduled", stage: 8, research: { by_hand: true } }, "PATCH");
         push(`Ready to go out on ${platforms.length || 1} place${platforms.length === 1 ? "" : "s"}`, "ok");

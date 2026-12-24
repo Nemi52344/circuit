@@ -14,8 +14,8 @@ import { playbook } from "@/lib/skills";
    are real — see `reach()` below, which says plainly what is and is not connected rather than
    quietly returning nothing.
 
-   The second is answering, and this is where the care goes. Traction drafts a reply for every
-   comment, grounded in the brand's tone, the post it sits under, and what Traction knows about
+   The second is answering, and this is where the care goes. Nexus drafts a reply for every
+   comment, grounded in the brand's tone, the post it sits under, and what Nexus knows about
    the product. It then stops. A reply from the brand account is the brand speaking in public to
    a customer, often an annoyed one, and that is not a thing to hand to a machine running at
    09:30 with nobody watching. Every draft waits for a person to read it, change it, and send it.
@@ -32,7 +32,7 @@ export type Comment = {
 export const KINDS = ["question", "complaint", "praise", "buying", "spam", "other"] as const;
 export const STATUSES = ["new", "drafted", "sent", "ignored"] as const;
 
-/* What Traction can actually see, per platform. Written out rather than discovered at runtime
+/* What Nexus can actually see, per platform. Written out rather than discovered at runtime
    because a listening tool that silently reads nothing is worse than one that says it cannot. */
 export function reach() {
   const scopes = (getSetting("meta_token_scopes") || "").split(",").map((s) => s.trim());
@@ -60,7 +60,7 @@ export function reach() {
     {
       platform: "X",
       connected: false, canRead: false,
-      note: "X lets nobody read replies without a paid plan. Paste the link of a reply: Traction reads it, drafts the answer, and opens X with the answer ready to post.",
+      note: "X lets nobody read replies without a paid plan. Paste the link of a reply: Nexus reads it, drafts the answer, and opens X with the answer ready to post.",
     },
   ];
 }
@@ -99,7 +99,7 @@ export function saveComment(c: Partial<Comment> & { id: string }): Comment {
   const vals: unknown[] = [];
   for (const f of fields) if (c[f] !== undefined) { sets.push(`${f} = ?`); vals.push(c[f]); }
   /* Marking one sent is the only thing that writes a time, and it is a record of what a person
-     did — Traction never sets it by replying itself. */
+     did — Nexus never sets it by replying itself. */
   if (c.status === "sent") { sets.push("sent_at = ?"); vals.push(now()); }
   if (sets.length) db.prepare(`UPDATE comments SET ${sets.join(", ")}, updated_at = ? WHERE id = ?`).run(...vals, now(), c.id);
   return db.prepare("SELECT * FROM comments WHERE id = ?").get(c.id) as Comment;
@@ -109,7 +109,7 @@ export const removeComment = (id: string) => { getDb().prepare("DELETE FROM comm
 
 /* The voice the replies are written in. Everything here is the brand's own words — the tone
    line somebody wrote in Settings, what the website says it sells and who to, and the things
-   Traction has learned are true. A reply that invents a number is worse than no reply. */
+   Nexus has learned are true. A reply that invents a number is worse than no reply. */
 function voice(): string {
   const b = getBrand();
   const p = getBrandProfile();
@@ -123,7 +123,7 @@ function voice(): string {
     b.claims ? `Claims we are allowed to make: ${b.claims}` : "",
   ].filter(Boolean);
   const known = knowledgeBrief(6);
-  if (known) bits.push(`What Traction knows that may be relevant:\n${known}`);
+  if (known) bits.push(`What Nexus knows that may be relevant:\n${known}`);
   return bits.join("\n");
 }
 

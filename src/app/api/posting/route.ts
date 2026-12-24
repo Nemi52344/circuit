@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 
 /* Everything needed to actually put a post out, in one place.
 
-   Traction does not publish to LinkedIn or X — neither will hand an outsider that power without
+   Nexus does not publish to LinkedIn or X — neither will hand an outsider that power without
    a partner agreement or a paid tier. So this is the hand-over: the picture, the words, and
    somewhere to put the link once it is live. It is the same data whether a person posts it or a
    browser is driven through the form, which is why it lives behind an endpoint rather than only

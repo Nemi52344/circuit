@@ -4,7 +4,7 @@ import Link from "next/link";
 import { api, postJson, fileUrl, fmtDate } from "@/lib/api";
 import { useToast } from "@/components/ui";
 
-/* The Video tab of the Studio: pick footage, say how long, press go. Traction cuts the reel,
+/* The Video tab of the Studio: pick footage, say how long, press go. Nexus cuts the reel,
    captions it, puts the brand on it, writes the post and puts it on the calendar — each edit's
    progress shows below as it happens. */
 
@@ -108,7 +108,7 @@ export function VideoStudio() {
             </label>
           </div>
           <button type="button" className="btn primary" disabled={busy || !pick || !d.tools.ffmpeg} onClick={go}>{busy ? "Starting…" : `Edit into a ${length}-second reel`}</button>
-          <p className="small muted" style={{ margin: 0 }}>Traction picks the moments, captions it, brands it and writes the post. It lands on Content status for its day — videos need no sign-off, but nothing is published until someone presses Publish.</p>
+          <p className="small muted" style={{ margin: 0 }}>Nexus picks the moments, captions it, brands it and writes the post. It lands on Content status for its day — videos need no sign-off, but nothing is published until someone presses Publish.</p>
         </div>
       </section>
 

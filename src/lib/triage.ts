@@ -185,7 +185,7 @@ export async function runTriage(limit = 8): Promise<number> {
     const vals: unknown[] = [LOOKED_AT, kind, why, now()];
     /* Not the title of a task the content plan owns. Two other places match those rows by
        their wording: fillWork rebuilds the month from the calendar, and syncWork closes work
-       Traction raised once it is no longer suggested - and that one marks a task done. A title
+       Nexus raised once it is no longer suggested - and that one marks a task done. A title
        this rewrote could drift out of the first net and into the second, so the plan keeps its
        own wording and ChatGPT sets everything else. */
     if (a.title && !t.plan_key) { sets.push("title = ?"); vals.push(a.title); }

@@ -17,7 +17,7 @@ const run = promisify(execFile);
    no service, nothing new to install. */
 
 /* Chrome does the rendering, and where it sits depends on the machine. The list was written
-   when Traction only ever ran on one Mac; on Windows every entry misses, chromePath returns
+   when Nexus only ever ran on one Mac; on Windows every entry misses, chromePath returns
    null, and both the poster and the morning briefing fail with a message about a Mac that
    the person is not sitting at. Windows keeps a browser under Program Files or, when it was
    installed for one user only, under LOCALAPPDATA, so both are asked for. */
@@ -42,7 +42,7 @@ function winChrome(): string[] {
 }
 
 /* Linux, for a server. The same bug twice over: this list was written for one Mac, Windows was
-   added when Traction moved to one, and a Linux host would have fallen through to the Mac paths
+   added when Nexus moved to one, and a Linux host would have fallen through to the Mac paths
    and found nothing — chromePath returns null, and the poster, the briefing, every aspect
    export and the video end card all fail with a message about a Mac nobody is sitting at.
    Debian and Ubuntu name it chromium or chromium-browser depending on how it was installed. */
@@ -163,7 +163,7 @@ export function briefingHtml(date: string, theme: string, summary: string, items
         <div class="src">${esc(i.source_name)} — ${esc(i.source_url)}</div>
       </article>`).join("")}
   `).join("")}
-  <p class="foot" style="margin-top:14mm">Gathered by Traction · ${longDate(date)} · items scoring 7 or more are filed into what Traction knows and reach the content plan</p>
+  <p class="foot" style="margin-top:14mm">Gathered by Nexus · ${longDate(date)} · items scoring 7 or more are filed into what Nexus knows and reach the content plan</p>
 </section>
 
 </body></html>`;
@@ -224,7 +224,7 @@ export function briefingNote(date: string, theme: string, items: number) {
 <p>Team,</p>
 <p>Today&rsquo;s Daily Intelligence Briefing is attached &mdash; ${count}.</p>
 ${theme ? `<p><b>Top signal:</b> ${esc(theme)}</p>` : ""}
-<p style="color:#585D5B;font-size:13px;margin-top:22px">Sent by Traction.</p>
+<p style="color:#585D5B;font-size:13px;margin-top:22px">Sent by Nexus.</p>
 </div>`;
   const text = [head, "", "Team,", "", `Today's Daily Intelligence Briefing is attached — ${count}.`, "", theme ? `Top signal: ${theme}` : ""].join("\n");
   return { subject, html, text, head };
@@ -246,7 +246,7 @@ export function briefingEmail(date: string, theme: string, items: IntelItem[]) {
 <p>Today&rsquo;s Daily Intelligence Briefing is attached &mdash; ${items.length} items across all ten verticals.</p>
 ${top ? `<p><b>Top signal:</b> ${topLine}</p>` : ""}
 ${rest.length ? `<p><b>Also:</b> ${alsoLine}.</p>` : ""}
-<p style="color:#585D5B;font-size:13px;margin-top:22px">Sent by Traction. Items scoring 7 or more are filed into what Traction knows, so they reach the content plan as well.</p>
+<p style="color:#585D5B;font-size:13px;margin-top:22px">Sent by Nexus. Items scoring 7 or more are filed into what Nexus knows, so they reach the content plan as well.</p>
 </div>`;
 
   const text = [head, "", "Team,", "", `Today's Daily Intelligence Briefing is attached — ${items.length} items across all ten verticals.`, "",

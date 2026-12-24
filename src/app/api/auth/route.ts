@@ -1,21 +1,25 @@
 import { handle, ok, bad, readJson } from "@/lib/http";
 import {
   COOKIE, anyUsers, createUser, signIn, signOut, userForRequest, listUsers, sweepSessions,
-  requestRecovery, completeRecovery, type Role,
+  requestRecovery, completeRecovery, requestAccount, type Role,
 } from "@/lib/auth";
+import { requestProblem, mayAsk } from "@/lib/signupmath";
+import { notify } from "@/lib/notify";
 
 export const runtime = "nodejs";
 
 /* Signing in, signing out, and the very first account.
 
-   Traction has always run on one Mac for one person, so this is not a sign-up page — there is no
-   open registration and never will be. The first account is made once, by whoever is at the
-   machine, and after that only an owner adds people. */
+   There is no open registration: nobody gets in by filling in a form. The first account is made
+   once, by whoever is at the machine. After that the Admin adds people — or a visitor asks for an
+   account here, and it stays switched off until the Admin approves it and chooses its role. */
+
+const asks = new Map<string, number[]>();
 
 const THIRTY_DAYS = 60 * 60 * 24 * 30;
 
 /* HttpOnly keeps it away from page scripts; SameSite=Lax stops another site spending it on a
-   request to Traction. Secure when the person came in over https — through the tunnel, which
+   request to Nexus. Secure when the person came in over https — through the tunnel, which
    says so in X-Forwarded-Proto — and not on http://localhost, where a Secure cookie would
    simply never be set. */
 const viaHttps = (req: Request) =>
@@ -23,7 +27,7 @@ const viaHttps = (req: Request) =>
 const cookie = (req: Request, token: string, maxAge: number) =>
   `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${viaHttps(req) ? "; Secure" : ""}`;
 
-/* Guessing. Once Traction is reachable from the internet, anyone can try passwords, so ten
+/* Guessing. Once Nexus is reachable from the internet, anyone can try passwords, so ten
    misses for one email from one address, or fifty from one address, stops that address for
    fifteen minutes. The address is Cloudflare's report of the real visitor, which the visitor
    cannot set; on this computer there is no such header and everything counts as "local". */
@@ -74,7 +78,7 @@ export const POST = handle(async (req) => {
   const b = await readJson<{ action?: string; email?: string; password?: string; name?: string; code?: string; role?: Role }>(req);
 
   if (b.action === "setup") {
-    if (anyUsers()) return bad("Traction already has accounts — ask the owner to add you", 403);
+    if (anyUsers()) return bad("Nexus already has accounts — ask the owner to add you", 403);
     /* The first account is always the owner. Anything else leaves nobody who can sign off, and
        nobody who can hand out accounts. */
     const user = createUser({ name: b.name || "", email: b.email || "", role: "owner", password: b.password || "" });
@@ -83,6 +87,22 @@ export const POST = handle(async (req) => {
       status: 201,
       headers: { "Content-Type": "application/json", "Set-Cookie": cookie(req, token, THIRTY_DAYS) },
     });
+  }
+
+  /* Asking for an account. Nothing is signed in and no cookie is set: the request waits for the
+     Admin. The answer is the same whether or not the email already has an account. */
+  if (b.action === "request") {
+    if (!anyUsers()) return bad("Nexus has no accounts yet — set it up on its own computer first", 403);
+    const problem = requestProblem(b);
+    if (problem) return bad(problem);
+    if (!mayAsk(asks, req.headers.get("cf-connecting-ip") || "local", Date.now())) return bad("Too many requests from here — wait fifteen minutes and try again", 429);
+    const made = requestAccount({ name: b.name || "", email: b.email || "", password: b.password || "" });
+    if (made) {
+      try {
+        notify({ can: "people" }, { kind: "account", title: `${(b.name || "").trim().slice(0, 60)} asked for an account`, body: "Approve or refuse it under Work, Team, Logins and roles.", link: "/work?panel=logins", dedupe: `account:${(b.email || "").trim().toLowerCase()}` });
+      } catch { /* the request is stored either way; the Admin sees it in Logins and roles */ }
+    }
+    return ok({ asked: true });
   }
 
   /* Locked out. Asking for a code says nothing about whether the account exists — the answer is

@@ -3,9 +3,9 @@ import path from "node:path";
 import os from "node:os";
 import { getSetting } from "@/lib/db";
 
-/* What this computer can actually do, as opposed to what Traction does itself.
+/* What this computer can actually do, as opposed to what Nexus does itself.
 
-   The agents in Traction are one thing; the skills sitting in the Claude folder and the servers
+   The agents in Nexus are one thing; the skills sitting in the Claude folder and the servers
    wired into ChatGPT are another, and until now there was nowhere that said what any of them
    were. They are read off the disk every time rather than kept in the database: they change
    when a folder changes, and a stored copy would quietly describe a machine that no longer

@@ -6,19 +6,19 @@ import { claudeStatus, runHeadless, MCP_MODELS } from "@/lib/claudecli";
 
 export const runtime = "nodejs";
 
-/* The render queue is the bridge between Traction and an MCP-capable assistant.
-   Traction never calls Higgsfield itself: it queues an approved job, an agent with the
+/* The render queue is the bridge between Nexus and an MCP-capable assistant.
+   Nexus never calls Higgsfield itself: it queues an approved job, an agent with the
    Higgsfield MCP drains the queue, and the result comes back through /api/render/deliver.
    Nothing leaves this computer until a human queues a job. */
 
 const STATUSES = ["queued", "running", "done", "failed", "cancelled"];
 
-/* The whole brief for one headless run. Written by Traction so the agent has no room to improvise. */
+/* The whole brief for one headless run. Written by Nexus so the agent has no room to improvise. */
 function instructionsFor(jobId: string) {
   return [
-    `Render Traction render job ${jobId}. Work only on this job and do not ask questions.`,
+    `Render Nexus render job ${jobId}. Work only on this job and do not ask questions.`,
     `1. GET http://localhost:3210/api/render to find the job with id ${jobId}. Read its model, prompt, reference_file_id and product_file_id.`,
-    "2. The image files are in ./data/uploads named <file_id>.<ext> (Traction writes them out from its database when step 1 lists the job).",
+    "2. The image files are in ./data/uploads named <file_id>.<ext> (Nexus writes them out from its database when step 1 lists the job).",
     "3. Using the Higgsfield MCP: media_upload for both files, PUT the bytes to each presigned upload_url with the returned headers, then media_confirm with type image.",
     "4. Call generate_image with exactly the job's model id, the job's prompt, aspect_ratio 4:5, and both media ids in medias. Use role image_references, except for marketing_studio_image which uses role image. Do not substitute a different model: if the model is rejected, go to step 7.",
     "5. Poll with jobs_wait until the job is terminal, then download the result_url to a temporary file.",

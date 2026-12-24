@@ -3,9 +3,9 @@ import os from "node:os";
 import path from "node:path";
 import { getSetting, setSetting } from "@/lib/db";
 
-/* The agent team as a second engine for Traction's writing and research.
+/* The agent team as a second engine for Nexus's writing and research.
 
-   Traction's queue has always had one engine: ChatGPT, asked through Codex. This is the other
+   Nexus's queue has always had one engine: ChatGPT, asked through Codex. This is the other
    one. The job is the same job, with the same prompt and the same answer shape, and it is
    delivered through the same endpoint — the only thing that changes is who thinks about it.
    Each kind of job goes to the agent whose work it is (research to the Market Researcher,
@@ -14,13 +14,13 @@ import { getSetting, setSetting } from "@/lib/db";
 
    How a job travels: the prompt is far too long for a task description, so it is written to a
    file, a task is opened for the agent pointing at that file, and the agent writes its answer
-   to a second file. Traction waits for that file. A file, rather than reading the answer out of
+   to a second file. Nexus waits for that file. A file, rather than reading the answer out of
    a comment, because an agent's comment is prose for people and a JSON object dug out of prose
    is a guess.
 
-   Every choice stays in Traction. The task says so in as many words, because these agents are
+   Every choice stays in Nexus. The task says so in as many words, because these agents are
    otherwise taught to stop and ask a person at each gate — right when they run a post
-   themselves, wrong here, where Traction's own post page is the place a person picks. */
+   themselves, wrong here, where Nexus's own post page is the place a person picks. */
 
 const BASE = (process.env.AGENT_TEAM_URL || "http://127.0.0.1:3100").replace(/\/+$/, "");
 export const JOBS_DIR = process.env.AGENT_TEAM_JOBS || path.join(os.homedir(), "paper-content", "jobs");
@@ -38,7 +38,7 @@ export function setTextEngine(engine: TextEngine) {
 /* Whose work each kind of job is. */
 const WHO: Record<string, string> = {
   /* The prompt box on Home: answered by its own agent, hired for that and nothing else. */
-  ask: "Traction Assistant",
+  ask: "Nexus Assistant",
   onboard: "Content Strategist",
   brand: "Content Strategist",
   ideas: "Content Strategist",
@@ -111,9 +111,9 @@ const slash = (p: string) => p.replace(/\\/g, "/");
 
 export function taskText(label: string, jobFile: string, resultFile: string): string {
   return [
-    `This is a job from **Traction**, BNC Motors' marketing platform: ${label}. Traction is waiting for the answer and will show it to a person on the post's own page.`,
+    `This is a job from **Nexus**, BNC Motors' marketing platform: ${label}. Nexus is waiting for the answer and will show it to a person on the post's own page.`,
     "",
-    "Every choice is made in Traction, not here. So for this task only: do not ask questions, do not open a question card, do not create sub-tasks, and do not stop at a gate. Give your best complete answer in one go.",
+    "Every choice is made in Nexus, not here. So for this task only: do not ask questions, do not open a question card, do not create sub-tasks, and do not stop at a gate. Give your best complete answer in one go.",
     "",
     `1. Read the full brief in \`${slash(jobFile)}\`. It contains the instructions, the rules, the job data and the exact JSON shape wanted.`,
     "2. Do what it says. Search the web wherever it asks for real, current sources. Your house rules on facts still apply.",
@@ -148,7 +148,7 @@ export async function runAgentTeamJson(job: { id: string; kind: string }, prompt
   fs.rmSync(resultFile, { force: true }); // a retry must not be answered by the last attempt's file
 
   const issue = await call<Issue>("POST", `/companies/${company.id}/issues`, {
-    title: `Traction · ${label}`.slice(0, 190),
+    title: `Nexus · ${label}`.slice(0, 190),
     description: taskText(label, jobFile, resultFile),
     assigneeAgentId: agent.id, status: "todo", priority: "high",
     ...(project ? { projectId: project.id } : {}),
@@ -213,11 +213,11 @@ export async function agentTaskStatus(issueId: string): Promise<string> {
 export function imageTaskText(briefFile: string, outFile: string, refs: string[]): string {
   const refArgs = refs.map((r) => ` --ref "${slash(r)}"`).join("");
   return [
-    "This is a job from **Traction**: one picture for a post. Traction is waiting for the file and will show it to a person in Studio, where they choose and refine.",
+    "This is a job from **Nexus**: one picture for a post. Nexus is waiting for the file and will show it to a person in Studio, where they choose and refine.",
     "",
-    "Every choice is made in Traction, not here. So for this task only: do not ask questions, do not open an approval, do not create sub-tasks, and make exactly one picture.",
+    "Every choice is made in Nexus, not here. So for this task only: do not ask questions, do not open an approval, do not create sub-tasks, and make exactly one picture.",
     "",
-    `1. Read the picture description in \`${slash(briefFile)}\`. Traction wrote it for this post. Keep its meaning and every instruction in it; only swap any double quotes for single quotes so it can go on the command line.`,
+    `1. Read the picture description in \`${slash(briefFile)}\`. Nexus wrote it for this post. Keep its meaning and every instruction in it; only swap any double quotes for single quotes so it can go on the command line.`,
     "2. Run this once in the shell, with that description as the last argument:",
     "",
     `       node "C:/Users/Marketing/paper-images/make-image.mjs" "${slash(outFile)}"${refArgs} "<the description>"`,
@@ -238,7 +238,7 @@ export async function runAgentTeamImage(job: { id: string }, prompt: string, ref
   const outFile = path.join(JOBS_DIR, `${stem}.png`);
   fs.writeFileSync(briefFile, prompt, "utf8");
   fs.rmSync(outFile, { force: true });
-  const task = await openAgentTask(who, "Traction · A picture for a post", imageTaskText(briefFile, outFile, refs));
+  const task = await openAgentTask(who, "Nexus · A picture for a post", imageTaskText(briefFile, outFile, refs));
 
   const deadline = Date.now() + timeoutMs;
   const made = () => fs.existsSync(outFile) && fs.statSync(outFile).size > 1000;

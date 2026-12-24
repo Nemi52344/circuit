@@ -290,7 +290,7 @@ export function Sources({ c }: { c: ChannelData }) {
           </tbody>
         </table>
       </div>
-      <p className="small muted" style={{ margin: 0 }}>Reach is added up post by post, so one person who saw three posts counts three times. A dash is a number the platform did not give, never a zero. Work, bills and the calendar are counted live from Traction.</p>
+      <p className="small muted" style={{ margin: 0 }}>Reach is added up post by post, so one person who saw three posts counts three times. A dash is a number the platform did not give, never a zero. Work, bills and the calendar are counted live from Nexus.</p>
     </section>
   );
 }

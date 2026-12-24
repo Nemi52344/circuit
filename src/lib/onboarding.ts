@@ -224,7 +224,7 @@ function plantTasks(competitors: Competitor[]): number {
   const end = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
   const start = new Date().toISOString().slice(0, 10);
   const want: { key: string; title: string; notes: string; priority?: number }[] = [
-    { key: "onboard:meta", title: `Connect ${ob.about.name}'s Instagram and Facebook`, notes: "Settings → Connections. Until this is done Traction cannot read the competitors' Instagram posts or this brand's own results." },
+    { key: "onboard:meta", title: `Connect ${ob.about.name}'s Instagram and Facebook`, notes: "Settings → Connections. Until this is done Nexus cannot read the competitors' Instagram posts or this brand's own results." },
     { key: "onboard:logo", title: `Upload ${ob.about.name}'s logo files`, notes: "Library → upload the logo in white and in colour, PNG with a clear background, so it can be placed on posts." },
     { key: "onboard:topics", title: "Read the topics the agents put on the calendar", notes: "Calendar. Every day gets a topic and two alternatives; swap any that do not fit." },
     { key: "onboard:products", title: "Add product photos", notes: "Library → upload real photos of what the brand sells. Drafts are built on these, never invented." },

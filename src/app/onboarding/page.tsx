@@ -174,7 +174,7 @@ export default function OnboardingPage() {
           <header className="ob-hello">
             <h1>{step === "brand" ? "A new brand" : name}</h1>
             <p>
-              {step === "brand" && "Tell Traction who the brand is. It starts with an empty calendar and library of its own; nothing is shared with any other brand."}
+              {step === "brand" && "Tell Nexus who the brand is. It starts with an empty calendar and library of its own; nothing is shared with any other brand."}
               {step === "samples" && "Add what the brand has already made — past posts, brochures, the brand book, logos. The agents study these to learn its look."}
               {step === "studying" && "An agent is reading the website and the samples, and searching for the competitors. This usually takes five to fifteen minutes; you can leave this page."}
               {step === "choose" && "This is what the agent found. Keep what is right, switch off what is not, and add anything missing."}

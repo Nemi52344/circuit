@@ -80,7 +80,7 @@ export async function exportCreation(creationId: string, aspect: AspectKey): Pro
   const f = getFile(c.file_id);
   if (!f) throw new Error("Its picture is missing");
   const abs = tryFilePath(f);
-  if (!fs.existsSync(abs)) throw new Error("Its picture is not stored in Traction");
+  if (!fs.existsSync(abs)) throw new Error("Its picture is not stored in Nexus");
 
   const chrome = chromePath();
   if (!chrome) throw new Error("Chrome is needed to export a shape and was not found on this computer");
@@ -129,7 +129,7 @@ export async function exportCreation(creationId: string, aspect: AspectKey): Pro
    The hard rule is the one in the requirement: only approved claims appear. A model asked for
    a caption about a motorcycle will cheerfully invent a range figure, and a made-up number in
    a published post is the single most expensive mistake this app could help somebody make. So
-   the prompt is given the claims the brand has actually approved and the facts Traction has
+   the prompt is given the claims the brand has actually approved and the facts Nexus has
    recorded, and is told in as many words that anything else must be written as [check]. */
 export async function captionFor(creationId: string): Promise<{ draft_id: string; caption: string; hashtags: string[] }> {
   const { runChatGptJson } = await import("@/lib/chatgpt");

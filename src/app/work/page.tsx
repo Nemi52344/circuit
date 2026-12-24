@@ -128,7 +128,7 @@ export default function WorkPage() {
     patchLocal(t.id, { assignee_id: to, owner: who?.name || "" });
     try {
       await postJson("/api/inbox", { action: "assign", task_id: t.id, to }, "PATCH");
-      push(to ? `Given to ${who?.name} — Traction will remember who does this kind of work` : "Taken off — nobody has it now", "ok");
+      push(to ? `Given to ${who?.name} — Nexus will remember who does this kind of work` : "Taken off — nobody has it now", "ok");
     } catch (e) { push((e as Error).message, "bad"); }
     load();
   };
@@ -216,7 +216,7 @@ export default function WorkPage() {
             {t.plan_key?.startsWith("teams:") ? <span className="wk-flag teams" title="This card comes from the Teams board">Teams</span> : null}
             {t.status === "doing" ? <span className="wk-flag doing">Doing</span> : null}
             {t.status === "blocked" ? <span className="wk-flag stuck">Stuck</span> : null}
-            {door?.kind === "run" && t.status !== "done" ? <span className="wk-flag auto" title={door.what}>Traction can do this</span> : null}
+            {door?.kind === "run" && t.status !== "done" ? <span className="wk-flag auto" title={door.what}>Nexus can do this</span> : null}
           </div>
           {opts.bar ? <div className="wk-bar" title={`${t.progress}% done`}><i style={{ width: `${t.progress}%` }} /><span>{t.progress}%</span></div> : null}
         </div>
@@ -268,7 +268,7 @@ export default function WorkPage() {
 
       {incoming.d ? <IncomingStrip d={incoming.d} manager={manager} onRetry={(id) => incoming.patch({ action: "retry", id }, "Trying again")} onChanged={load} /> : null}
 
-      {d.teams ? <p className="wk-teams">Also showing the Teams board “{d.teams.plan}” — {d.teams.total} cards, read {new Date(d.teams.read_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}. Change those cards in Teams; Traction follows the board.</p> : null}
+      {d.teams ? <p className="wk-teams">Also showing the Teams board “{d.teams.plan}” — {d.teams.total} cards, read {new Date(d.teams.read_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}. Change those cards in Teams; Nexus follows the board.</p> : null}
 
       <div className="wk-stats">
         {([["today", "Due today", counts.today], ["late", "Late", counts.late], ["doing", "Doing now", counts.doing]] as const).map(([k, label, n]) => (
@@ -330,7 +330,7 @@ export default function WorkPage() {
               <section key={s.key} className={`wk-col ${over === `stage:${s.key}` ? "is-over" : ""}`} aria-label={s.label}
                 {...dropZone(`stage:${s.key}`, (t) => {
                   if (stageOf(t) === s.key) return;
-                  if (t.plan_key?.startsWith("teams:")) return push("That card lives on the Teams board — move it there and Traction follows", "bad");
+                  if (t.plan_key?.startsWith("teams:")) return push("That card lives on the Teams board — move it there and Nexus follows", "bad");
                   const status = t.status === "done" ? {} : s.key === "executing" ? { status: "doing" } : s.key === "backlog" || s.key === "planning" ? { status: "planned" } : {};
                   save(t.id, { stage: s.key, ...status }, `Moved to ${s.label}`);
                 })}>
@@ -441,7 +441,7 @@ function QuickAdd({ team, me, kindLabel, onAdded, onMessage, push }: { team: Mem
         <span className="wk-add-plus" aria-hidden="true">+</span>
         <textarea ref={box} rows={mode === "message" && text ? rowsFor : Math.min(Math.max(lines.length, 1), 6)} value={text} onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (mode === "tasks" && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); add(); } }}
-          placeholder={mode === "tasks" ? "Add work — type a task, or paste a list (one per line)" : "Paste a WhatsApp, an email or meeting notes as it is — Traction finds the tasks in it"}
+          placeholder={mode === "tasks" ? "Add work — type a task, or paste a list (one per line)" : "Paste a WhatsApp, an email or meeting notes as it is — Nexus finds the tasks in it"}
           aria-label="Add work" />
       </div>
       {text && mode === "message" ? (
@@ -467,7 +467,7 @@ function QuickAdd({ team, me, kindLabel, onAdded, onMessage, push }: { team: Mem
           <div className="wk-add-row">
             <label className="wk-add-field"><span>Give to</span>
               <select className="input" value={who} onChange={(e) => setWho(e.target.value)}>
-                <option value="auto">Traction decides</option>
+                <option value="auto">Nexus decides</option>
                 {team.map((m) => <option key={m.id} value={m.id}>{m.name}{m.id === me ? " (me)" : ""}</option>)}
               </select>
             </label>
@@ -542,7 +542,7 @@ function Drawer({ t, team, kinds, manager, door, running, today, onClose, onSave
 
         {door ? (
           <div className="note stack" style={{ gap: 8 }}>
-            <div><strong className="small">{door.kind === "run" ? "Traction can do this" : "Where this is done"}</strong><div className="small muted">{door.what}</div></div>
+            <div><strong className="small">{door.kind === "run" ? "Nexus can do this" : "Where this is done"}</strong><div className="small muted">{door.what}</div></div>
             <div className="small">{door.ready ? door.line : <span className="bad-text">{door.line}</span>}</div>
             <div className="actions">
               {door.kind === "run"
@@ -601,8 +601,8 @@ function MoreMenu({ size, onDone, push }: { size: number; onDone: () => void; pu
     <details className="wk-menu">
       <summary className="tb-btn" aria-label="More ways to fill the board">⋯</summary>
       <div className="wk-menu-pop">
-        <button type="button" disabled={busy} onClick={fill}><strong>Fill from what&apos;s happening</strong><span>The calendar&apos;s posts and what Traction has flagged</span></button>
-        <button type="button" disabled={busy} onClick={programme}><strong>Add the standard list</strong><span>The marketing work Traction can help with</span></button>
+        <button type="button" disabled={busy} onClick={fill}><strong>Fill from what&apos;s happening</strong><span>The calendar&apos;s posts and what Nexus has flagged</span></button>
+        <button type="button" disabled={busy} onClick={programme}><strong>Add the standard list</strong><span>The marketing work Nexus can help with</span></button>
       </div>
     </details>
   );

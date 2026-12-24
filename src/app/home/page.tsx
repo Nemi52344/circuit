@@ -9,7 +9,7 @@ import "./home.css";
 
 /* Home: ask anything, then what needs you today.
 
-   The page leads with the box (AskBox): type a question and Traction shows what it holds on it,
+   The page leads with the box (AskBox): type a question and Nexus shows what it holds on it,
    then a written answer. Under it, the first screen answers one question — what is waiting on me — with the work that is due or
    late, the posters waiting for sign-off, the next seven days of the calendar and the day's
    comments against the Engager's goal, each with the first rows showing and one click to the
@@ -49,7 +49,7 @@ const AREAS = [
   { href: "/", label: "Calendar", line: "The month, day by day — plan it, fill it, see what each post is waiting on.", k: "planned", unit: "posts planned" },
   { href: "/slots", label: "The queue", line: "Everything in hand, how far along it is, and what needs you next.", k: "ahead", unit: "booked ahead" },
   { href: "/intel", label: "Daily intel", line: "Ten verticals swept every morning, filed, and emailed out at 09:30.", k: "briefings", unit: "briefings kept" },
-  { href: "/knowledge", label: "What we know", line: "What Traction has learned from the market, our own numbers and our posters.", k: "known", unit: "things learned" },
+  { href: "/knowledge", label: "What we know", line: "What Nexus has learned from the market, our own numbers and our posters.", k: "known", unit: "things learned" },
   { href: "/library", label: "Library", line: "Every picture and video the brand owns, named and findable.", k: "assets", unit: "files held" },
   { href: "/inspiration", label: "Inspiration", line: "What competitors published, saved as it goes out.", k: "competitors", unit: "posts saved" },
 ];
@@ -66,7 +66,7 @@ export default function HomePage() {
 
   return (
     <div className={`stack home ${BAR_ONLY ? "home-bare" : ""}`}>
-      {/* ---- ask Traction anything ---- */}
+      {/* ---- ask Nexus anything ---- */}
       <AskBox />
       {BAR_ONLY ? null : (<>
 

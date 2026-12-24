@@ -36,7 +36,7 @@ export function publishable(): CanPublish[] {
   const token = Boolean(getSetting("meta_token"));
   /* A token whose permissions were never read is a different state from a token known to be
      short of one. Naming a specific missing permission here would be a claim about a credential
-     Traction never inspected — and the likeliest way to reach this state is a good token saved
+     Nexus never inspected — and the likeliest way to reach this state is a good token saved
      while Meta was unreachable, which is exactly when a confident wrong answer costs most. */
   const unread = token && !have.length;
   const need = (list: string[]) => (unread ? [] : list.filter((s) => !have.includes(s)));
@@ -50,16 +50,16 @@ export function publishable(): CanPublish[] {
       note: !token ? "Meta is not connected."
         : unread ? unreadNote
         : ig.length ? `The token was granted without ${ig.join(" and ")}. Reconnect Meta in Settings with that ticked.`
-        : "Traction can publish to Instagram itself.",
+        : "Nexus can publish to Instagram itself.",
     },
     {
       platform: "Facebook", ready: token && !unread && !fb.length, missing: unread ? ["unknown"] : fb,
       note: !token ? "Meta is not connected."
         : unread ? unreadNote
         : fb.length ? `The token was granted without ${fb.join(" and ")}. Reconnect Meta in Settings with that ticked.`
-        : "Traction can publish to the page itself.",
+        : "Nexus can publish to the page itself.",
     },
-    { platform: "LinkedIn", ready: true, missing: [], note: canPlace() ? "Traction posts it, with its picture, after you press Publish." : "Traction posts it after you press Publish. Words only until Facebook is connected." },
+    { platform: "LinkedIn", ready: true, missing: [], note: canPlace() ? "Nexus posts it, with its picture, after you press Publish." : "Nexus posts it after you press Publish. Words only until Facebook is connected." },
     { platform: "X", ready: false, missing: ["postiz"], note: "Publishing to X needs a paid API tier, or Postiz." },
   ];
 }
@@ -117,7 +117,7 @@ async function mediaOf(fileId: string, platform: string): Promise<Media> {
   const row = getFile(fileId);
   if (!row) throw new Error("That picture is not in the library any more");
   const full = tryFilePath(row);
-  if (!full || !fs.existsSync(full)) throw new Error("That picture is not stored in Traction any more");
+  if (!full || !fs.existsSync(full)) throw new Error("That picture is not stored in Nexus any more");
   const raw = fs.readFileSync(full);
   if (!row.mime.startsWith("image/")) return { bytes: raw, mime: row.mime, name: row.name };
   const sharp = (await import("sharp")).default;
@@ -200,7 +200,7 @@ async function page(): Promise<Page> {
     return { id: pinned.id, token: pinned.access_token, name: pinned.name };
   }
 
-  /* Nothing pinned: the page that owns the Instagram account Traction already posts to is the
+  /* Nothing pinned: the page that owns the Instagram account Nexus already posts to is the
      only defensible answer, because it is the same brand by definition. */
   const ig = getSetting("ig_user_id");
   if (ig) {
@@ -259,7 +259,7 @@ async function publishNow(postId: string): Promise<Published> {
   const gate = publishAllowed(postId);
   if (!gate.ok) return { ok: false, url: "", error: gate.reason, platform: post.platform };
 
-  /* LinkedIn goes through Zapier rather than a connection of Traction's own, and takes a minute
+  /* LinkedIn goes through Zapier rather than a connection of Nexus's own, and takes a minute
      or two. It shows as posted when LinkedIn has confirmed it. */
   if (AGENT_PUBLISH_PLATFORMS.includes(post.platform)) {
     /* With its picture. If the picture cannot be set down the post does not go: a post that was
@@ -277,7 +277,7 @@ async function publishNow(postId: string): Promise<Published> {
   }
 
   const can = publishable().find((c) => c.platform === post.platform);
-  if (!can?.ready) return { ok: false, url: "", error: can?.note || `Traction cannot publish to ${post.platform}`, platform: post.platform };
+  if (!can?.ready) return { ok: false, url: "", error: can?.note || `Nexus cannot publish to ${post.platform}`, platform: post.platform };
   if (!post.image) return { ok: false, url: "", error: "There is no picture on this post", platform: post.platform };
 
   const token = getSetting("meta_token") as string;

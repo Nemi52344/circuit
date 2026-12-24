@@ -72,7 +72,7 @@ export default function Topbar() {
   return (
     <header className="topbar">
       <div className="tb-crumb">
-        <b>{item ? item.label : "Traction"}</b>
+        <b>{item ? item.label : "Nexus"}</b>
       </div>
       <div className="tb-right">
         {/* Switching changes the brand for everyone on this computer, so it is a manager's call. */}

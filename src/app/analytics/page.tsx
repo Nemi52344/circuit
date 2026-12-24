@@ -153,17 +153,17 @@ function Analytics() {
               </table>
             </div>
             {/* Said plainly rather than left for somebody to discover by watching a column stay
-                empty: the tag is only half of this, and Traction cannot do the other half yet. */}
+                empty: the tag is only half of this, and Nexus cannot do the other half yet. */}
             <div className="note small" style={{ marginTop: 12 }}>
               <strong>Where the clicks come from</strong>
               The tag is what makes a visit traceable; reading how many there were needs the website&rsquo;s own
-              analytics, and nothing is connected to Traction. Until something is, put the number in by hand with
+              analytics, and nothing is connected to Nexus. Until something is, put the number in by hand with
               the rest of a post&rsquo;s metrics — it lands in the Clicks column above.
             </div>
           </>
         ) : (
           <Empty title="No post links to the website yet"
-            hint="Open a post in the Calendar and put the page it sends people to in “Link to the website”. Traction tags it so the visit can be traced back here." />
+            hint="Open a post in the Calendar and put the page it sends people to in “Link to the website”. Nexus tags it so the visit can be traced back here." />
         )}
       </section>
 

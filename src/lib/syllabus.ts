@@ -157,7 +157,7 @@ export const LEVELS: Level[] = [
           { h: "Plan a month, adjust weekly", t: "Fix the month's themes and key dates (launches, festivals, events); leave room for what happens." },
         ],
         example: "October: Mon — EV fact carousel; Wed — rider story reel; Fri — product proof post; plus Diwali greeting and the fleet-partner announcement on fixed dates.",
-        tryThis: "Open the Calendar in Traction. Count next month's posts per pillar. Is one pillar doing all the work?",
+        tryThis: "Open the Calendar in Nexus. Count next month's posts per pillar. Is one pillar doing all the work?",
         terms: [["Content pillar", "A recurring theme posts are built around"], ["Cadence", "How often you post"], ["Evergreen", "Content that stays useful for months"]],
         checks: [
           ["Why use content pillars?", ["To post more often", "So every post has a clear purpose and the mix stays balanced", "Instagram requires them", "To avoid writing captions"], 1, "Pillars keep the feed purposeful and varied."],
@@ -231,7 +231,7 @@ export const LEVELS: Level[] = [
           { h: "Reach high, engagement low", t: "People saw it but it gave them no reason to act. Fix the hook or the offer, not the posting time." },
         ],
         example: "Our carousels average twice the saves of single images, but reels reach three times as many people. So: reels to be found, carousels to be kept.",
-        tryThis: "Open Reports in Traction → Social media. Which format has the best average reach? Which month was the quietest, and why?",
+        tryThis: "Open Reports in Nexus → Social media. Which format has the best average reach? Which month was the quietest, and why?",
         terms: [["Saves", "People keeping a post to see again"], ["Benchmark", "A normal level to compare against"], ["Pattern", "A result that repeats across several posts"]],
         checks: [
           ["A single post did very well. The right move is…", ["Change the whole strategy", "Look for whether similar posts also did well", "Post it again every day", "Ignore all numbers"], 1, "One result can be luck; look for a pattern."],
@@ -246,7 +246,7 @@ export const LEVELS: Level[] = [
           { h: "What a brief holds", t: "Objective, audience, single message, proof, format and size, deadline, who signs off." },
           { h: "Why sign-off", t: "A post is public and permanent. One wrong number or claim costs more trust than ten good posts earn." },
           { h: "Check before you send", t: "Spelling, numbers against the source, brand colours, logo, link works, right platform size." },
-          { h: "In Traction", t: "Posters wait on Content status for the manager's sign-off; an edit after approval needs a fresh look." },
+          { h: "In Nexus", t: "Posters wait on Content status for the manager's sign-off; an edit after approval needs a fresh look." },
         ],
         example: "Brief: Objective — test-ride bookings in Chennai. Audience — delivery riders. Message — runs all day on one charge. Proof — certified range. Format — reel 9:16. Due — Thursday. Sign-off — Marketing Manager.",
         tryThis: "Write a six-line brief for next week's most important post before anyone designs it.",

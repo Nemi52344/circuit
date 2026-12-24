@@ -4,9 +4,9 @@ import { randomBytes, scryptSync, timingSafeEqual, createHash } from "node:crypt
 import { cookies } from "next/headers";
 import { getAccountsDb, newId, now, accountSetting, setAccountSetting, DATA_DIR } from "@/lib/db";
 
-/* Who is using Traction, and what they are allowed to do.
+/* Who is using Nexus, and what they are allowed to do.
 
-   Until now Traction had no idea who was at the keyboard. That was defensible while it only ever
+   Until now Nexus had no idea who was at the keyboard. That was defensible while it only ever
    answered on localhost — this computer's own login was the door. It stops being defensible the
    moment anything reaches it from outside, and it was already thin: the token in this database
    can publish to a page with 1,618 followers and an Instagram account with 4,841, and the only
@@ -34,8 +34,9 @@ import { getAccountsDb, newId, now, accountSetting, setAccountSetting, DATA_DIR 
    here because every caller already reaches for auth. */
 export { ROLES, isRole, asRole, can, grantsOf, type Role, type Can } from "@/lib/roles";
 import { isRole as isRoleValue, type Role } from "@/lib/roles";
+import { WAITING_MAX } from "@/lib/signupmath";
 
-export type User = { id: string; name: string; email: string; role: Role; active: number; created_at: string };
+export type User = { id: string; name: string; email: string; role: Role; active: number; created_at: string; pending?: number };
 export type Session = { user: User } | null;
 
 const DAY = 86400000;
@@ -69,7 +70,7 @@ export function passwordProblem(password: string): string | null {
 /* ---- the people ---- */
 
 export const listUsers = (): User[] =>
-  getAccountsDb().prepare("SELECT id, name, email, role, active, created_at FROM users ORDER BY role, name").all() as User[];
+  getAccountsDb().prepare("SELECT id, name, email, role, active, created_at, pending FROM users ORDER BY pending DESC, role, name").all() as User[];
 
 export const anyUsers = (): boolean =>
   ((getAccountsDb().prepare("SELECT count(*) AS n FROM users").get() as { n: number }).n) > 0;
@@ -105,8 +106,44 @@ export function setActive(id: string, active: boolean) {
   /* Locking out the last owner leaves nobody who can hand out accounts, and nobody who can
      undo it. The database would have to be edited by hand to recover. */
   if (!active && lastOwner(id)) throw new Error("This is the only owner left — make someone else an owner first");
+  /* A waiting request is let in by approving it, with a role chosen — never by this switch. */
+  if ((db.prepare("SELECT pending FROM users WHERE id = ?").get(id) as { pending: number } | undefined)?.pending) throw new Error("Approve or refuse this request first");
   db.prepare("UPDATE users SET active = ? WHERE id = ?").run(active ? 1 : 0, id);
   if (!active) db.prepare("DELETE FROM sessions WHERE user_id = ?").run(id);
+}
+
+/* ---- asking for an account ---- */
+
+/* Somebody at the sign-in page asks to be let in. The row is made switched off, as the weakest
+   role, and marked as waiting: it cannot sign in, and it holds nothing, until the Admin
+   approves it. Returns whether a new request was stored — the route answers the same either
+   way, so this cannot be used to find out whose email already has an account. */
+export function requestAccount(u: { name: string; email: string; password: string }): boolean {
+  const problem = passwordProblem(u.password);
+  if (problem) throw new Error(problem);
+  const email = u.email.trim().toLowerCase();
+  const db = getAccountsDb();
+  if (db.prepare("SELECT id FROM users WHERE email = ?").get(email)) return false;
+  const waiting = (db.prepare("SELECT count(*) AS n FROM users WHERE pending = 1").get() as { n: number }).n;
+  if (waiting >= WAITING_MAX) throw new Error("Too many requests are already waiting. Ask the Admin directly.");
+  const salt = randomBytes(16).toString("hex");
+  db.prepare(`INSERT INTO users (id, name, email, role, pass_salt, pass_hash, active, pending, created_at)
+              VALUES (?, ?, ?, 'viewer', ?, ?, 0, 1, ?)`)
+    .run(newId(), u.name.trim().slice(0, 80) || email, email, salt, hash(u.password, salt), now());
+  return true;
+}
+
+export function approveRequest(id: string, role: Role) {
+  if (!isRoleValue(role)) throw new Error("That is not a role Nexus has");
+  const done = getAccountsDb().prepare("UPDATE users SET role = ?, active = 1, pending = 0 WHERE id = ? AND pending = 1").run(role, id).changes;
+  if (!done) throw new Error("That request is not waiting any more");
+}
+
+/* A refused request is removed outright. Unlike a real account it never signed anything off,
+   so there is no record it belongs to. */
+export function refuseRequest(id: string) {
+  const done = getAccountsDb().prepare("DELETE FROM users WHERE id = ? AND pending = 1").run(id).changes;
+  if (!done) throw new Error("That request is not waiting any more");
 }
 
 /* Whether this person is the last one who can hand out accounts. Asked before anything that
@@ -119,14 +156,15 @@ function lastOwner(id: string): boolean {
 }
 
 export function setRole(id: string, role: Role) {
-  if (!isRoleValue(role)) throw new Error("That is not a role Traction has");
+  if (!isRoleValue(role)) throw new Error("That is not a role Nexus has");
   if (role !== "owner" && lastOwner(id)) throw new Error("This is the only owner left — make someone else an owner first");
+  if ((getAccountsDb().prepare("SELECT pending FROM users WHERE id = ?").get(id) as { pending: number } | undefined)?.pending) throw new Error("Approve or refuse this request first");
   getAccountsDb().prepare("UPDATE users SET role = ? WHERE id = ?").run(role, id);
 }
 
 /* ---- signing in ---- */
 
-type Row = User & { pass_salt: string; pass_hash: string };
+type Row = User & { pass_salt: string; pass_hash: string; pending: number };
 
 export function signIn(email: string, password: string): { token: string; user: User } {
   const db = getAccountsDb();
@@ -134,6 +172,9 @@ export function signIn(email: string, password: string): { token: string; user: 
   /* One message for "no such person" and "wrong password" alike. Telling them apart hands an
      outsider a way to find out who has an account here. */
   const wrong = new Error("That email and password do not match");
+  /* Said only to somebody who typed the right password for a request still waiting: they
+     already know the account exists, and "wrong password" would send them round in circles. */
+  if (row && !row.active && row.pending && verify(password, row.pass_salt, row.pass_hash)) throw new Error("Your account is waiting for the Admin to approve it");
   if (!row || !row.active) throw wrong;
   if (!verify(password, row.pass_salt, row.pass_hash)) throw wrong;
 
@@ -186,7 +227,7 @@ export function userForRequest(req: Request): User | null {
    no email to send a link to — that is the point of a local-first app — so the proof has to be
    something else.
 
-   The proof is the filesystem. Traction writes a one-time code into data/, and you read it off
+   The proof is the filesystem. Nexus writes a one-time code into data/, and you read it off
    this computer the app is running on. Anyone who can read that file can already read the database
    sitting beside it, so this hands out nothing they did not have; but somebody who merely
    reached the page over the office Wi-Fi cannot see it, and that is the whole distinction.
@@ -230,7 +271,7 @@ export function requestRecovery(email: string): boolean {
   fs.writeFileSync(
     recoveryFile(),
     [
-      "Traction — password recovery",
+      "Nexus — password recovery",
       "",
       `Account:  ${row.name} <${row.email}>`,
       `Code:     ${code}`,

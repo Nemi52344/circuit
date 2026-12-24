@@ -94,12 +94,35 @@ export function matchProduct(text: string, products: Product[]): Product | null 
   const t = text.toLowerCase();
   const named = products.filter((p) => {
     const first = p.name.trim().split(/\s+/)[0]?.toLowerCase() || "";
-    return first.length > 2 && t.includes(first);
+    /* As a whole word. "Etrol" sits inside "petrol", so every post about petrol bills was
+       taken to be about the Etrol battery and got a picture of it. */
+    return first.length > 2 && new RegExp(`(^|[^a-z0-9])${first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(t);
   });
   if (!named.length) return null;
   const colour = named.find((p) => p.color && new RegExp(`\\b${p.color.toLowerCase()}\\b`).test(t));
   // a clean picture of the whole machine makes a better poster than one in use
   return colour || named.find((p) => /side|front/i.test(p.path || "")) || named[0];
+}
+
+/* The machine to show when a post names none.
+
+   It used to be whichever photograph was added last, which here was the Etrol battery pack: a
+   Christmas post about a smaller petrol bill came back with a battery wearing a ribbon. A post
+   that names nothing is about what the company mainly sells, and that is the machine with the
+   most photographs. Among its clean side and front shots the choice follows the post's own
+   words, so the same colour does not turn up on every post and the same post always gets the
+   same one. */
+export function defaultProduct(products: (Product & { tags?: string })[], seed = ""): Product | null {
+  const named = products.filter((p) => p.name.trim());
+  if (!named.length) return products[0] || null;
+  const groups = new Map<string, (Product & { tags?: string })[]>();
+  for (const p of named) { const k = p.name.trim().toLowerCase(); groups.set(k, [...(groups.get(k) || []), p]); }
+  const main = [...groups.values()].sort((a, b) => b.length - a.length)[0];
+  const clean = main.filter((p) => /side|front/i.test(`${p.path || ""} ${p.tags || ""}`));
+  const pool = clean.length ? clean : main;
+  let h = 0;
+  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return pool[h % pool.length];
 }
 
 /* ---- what stands between a post and its approval ---- */
@@ -165,5 +188,5 @@ export function instagramBox(width: number, height: number): { w: number; h: num
   return null;
 }
 
-/* Traction can draw a picture; it cannot film. So a post made by itself is a picture or words. */
+/* Nexus can draw a picture; it cannot film. So a post made by itself is a picture or words. */
 export const makeable = (format: string | undefined): "image" | "text" => (format === "text" ? "text" : "image");

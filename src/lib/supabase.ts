@@ -2,12 +2,12 @@ import { getDb, getSetting, setSetting } from "@/lib/db";
 
 /* Supabase: the briefings kept somewhere other than this computer.
 
-   Two things it gives Traction that a local file cannot. The archive stops living only on one
+   Two things it gives Nexus that a local file cannot. The archive stops living only on one
    laptop, so a briefing can be opened from a phone or by somebody else. And a PDF put in
    Supabase Storage has a real address on the internet, which is the missing piece for
    attachments: Zapier's email step will only take a file it can fetch, and now it can.
 
-   Traction still keeps its own copy in SQLite. Supabase is a second home, not the only one, so
+   Nexus still keeps its own copy in SQLite. Supabase is a second home, not the only one, so
    nothing breaks when the internet does. Everything here uses plain fetch against Supabase's
    REST and Storage endpoints — no client library, no new dependency. */
 

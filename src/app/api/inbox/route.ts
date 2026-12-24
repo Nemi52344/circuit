@@ -5,7 +5,7 @@ import { mailWorkSettings, saveMailWork, checkWorkMail } from "@/lib/mailwork";
 import { can } from "@/lib/roles";
 import { listTasks } from "@/lib/books";
 
-/* The work inbox. Anyone signed in may hand Traction a message to turn into work — a request
+/* The work inbox. Anyone signed in may hand Nexus a message to turn into work — a request
    reaches whoever it reaches. Moving work between people, and saying who does what, is for
    managers and the Admin. */
 export const runtime = "nodejs";

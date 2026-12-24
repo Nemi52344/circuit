@@ -6,6 +6,7 @@ import { posterGuidance } from "@/lib/posterlearn";
 import { MCP_MODELS } from "@/lib/claudecli";
 import { handle, ok, bad, readJson } from "@/lib/http";
 import { syncProductFolder } from "@/lib/productfolder";
+import { matchProduct, defaultProduct, type Product } from "@/lib/readiness";
 
 export const runtime = "nodejs";
 startWorker();
@@ -26,9 +27,10 @@ export const POST = handle(async (req, { params }) => {
   if (recent.n) return bad("Already creating these drafts", 409);
 
   syncProductFolder();
-  // no photo chosen yet: prefer the newest one from the product root folder
-  const productId = b.product_id || slot.product_id ||
-    (db.prepare("SELECT id FROM products ORDER BY (source_path != '') DESC, created_at DESC LIMIT 1").get() as { id: string } | undefined)?.id;
+  /* No photo chosen yet: the machine the post names, and failing that the one the company
+     mainly sells. It used to be the newest photograph, whatever it happened to show. */
+  const all = db.prepare("SELECT id, name, color, tags, source_path AS path FROM products ORDER BY created_at").all() as (Product & { tags?: string })[];
+  const productId = b.product_id || slot.product_id || matchProduct(slot.topic || "", all)?.id || defaultProduct(all, slot.topic || "")?.id;
   const product = productId ? (db.prepare("SELECT * FROM products WHERE id = ?").get(productId) as { id: string; name: string; color: string } | undefined) : undefined;
   if (!product) return bad("Add a product photo first: drop it into the product root folder or upload it in the Library");
 
@@ -55,7 +57,7 @@ export const POST = handle(async (req, { params }) => {
     return byName.size ? [...byName.values()] : [product];
   })();
 
-  // two ways to make images: ChatGPT (your ChatGPT plan, runs inside Traction) or Higgsfield (credits)
+  // two ways to make images: ChatGPT (your ChatGPT plan, runs inside Nexus) or Higgsfield (credits)
   const provider = b.provider === "higgsfield" || b.provider === "chatgpt" ? b.provider
     : slot.model === "chatgpt_image" ? "chatgpt" : slot.model ? "higgsfield" : (getSetting("image_provider") || "chatgpt");
   if (b.provider) setSetting("image_provider", provider);

@@ -1,8 +1,8 @@
-/* The playbooks Traction works by, as they ship.
+/* The playbooks Nexus works by, as they ship.
 
    Each one is a skill: what good work of that kind looks like, written down once and read by
    the AI every time it does that kind of job. They began as the playbooks of the agent team in
-   the separate agent app; here they belong to Traction, so the work is done the same way
+   the separate agent app; here they belong to Nexus, so the work is done the same way
    whether that app is running or not.
 
    This file holds the originals and which work uses which. What an owner has changed lives in
@@ -193,8 +193,8 @@ Blogs
     key: "assistant", name: "Answering on Home", what: "How the question box on the home page answers.",
     group: "Talking to people", uses: ["ask"],
     body: `- Answer first, explanation after. Short for a short question.
-- Use what Traction holds whenever it bears on the question, with the real names, dates and numbers.
-- Say plainly when Traction does not hold something. Never fill the gap with a guess.
+- Use what Nexus holds whenever it bears on the question, with the real names, dates and numbers.
+- Say plainly when Nexus does not hold something. Never fill the gap with a guess.
 - When something needs a person's decision, say whose and what the choice is.
 - When asked for a piece of writing, give the finished piece, ready to copy.`,
   },

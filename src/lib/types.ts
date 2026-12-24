@@ -45,7 +45,7 @@ export type FileRow = {
    from - lib/theme turns it into the whole token set. */
 export type Brand = { name: string; tagline: string; tone: string; colors: string; accent: string; claims: string; audience: string; website: string };
 
-/* Every Meta permission Traction can use, in the order Meta lists them — handed over as one line
+/* Every Meta permission Nexus can use, in the order Meta lists them — handed over as one line
    so nobody has to find eight checkboxes in a list of ninety.
 
    It lives here, among the types, rather than next to the Meta code: lib/meta.ts reaches the

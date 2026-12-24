@@ -5,9 +5,9 @@ import { api, postJson } from "@/lib/api";
 import type { AskMatch, AskMessage } from "@/lib/ask";
 import { useMe } from "@/components/Gate";
 
-/* Ask Traction anything: the box that leads the front page.
+/* Ask Nexus anything: the box that leads the front page.
 
-   A question gets two answers, in this order. What Traction itself holds on it — tasks, the
+   A question gets two answers, in this order. What Nexus itself holds on it — tasks, the
    calendar, posts, what we know, documents, files — comes back at once, each with a link to
    the page it lives on. The written answer follows when the AI has finished, which can take a
    minute or more, so the page shows that it is being written and asks for it every few
@@ -205,7 +205,7 @@ export default function AskBox() {
           const r = await api<{ matches: AskMatch[] }>(`/api/home/ask?q=${encodeURIComponent(q)}`);
           setMessages((now) => [...now, {
             id: `local-${Date.now()}`, thread_id: thread, question: q, matches: r.matches, answer: "", status: "none",
-            note: "Your account can search Traction but cannot ask the AI. What Traction found is above.", by: "", created_at: new Date().toISOString(),
+            note: "Your account can search Nexus but cannot ask the AI. What Nexus found is above.", by: "", created_at: new Date().toISOString(),
           }]);
           setText("");
         } catch (e2) { setError((e2 as Error).message); }
@@ -232,7 +232,7 @@ export default function AskBox() {
   void tick;
 
   return (
-    <section className={`ask ${empty ? "ask-empty" : "ask-open"}`} aria-label="Ask Traction">
+    <section className={`ask ${empty ? "ask-empty" : "ask-open"}`} aria-label="Ask Nexus">
       {empty ? (
         <header className="ask-top">
           <span className="ask-date">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</span>
@@ -258,7 +258,7 @@ export default function AskBox() {
                 {/* Where the answer came from, folded away the way a chat keeps its sources. */}
                 {m.status !== "thinking" && m.matches.length ? (
                   <details className="ask-sources">
-                    <summary>Sources in Traction · {m.matches.length}</summary>
+                    <summary>Sources in Nexus · {m.matches.length}</summary>
                     {GROUPS.map((g) => {
                       const rows = m.matches.filter((x) => x.kind === g.kind);
                       if (!rows.length) return null;
@@ -295,7 +295,7 @@ export default function AskBox() {
           value={text}
           maxLength={4000}
           placeholder="Ask anything"
-          aria-label="Ask Traction anything"
+          aria-label="Ask Nexus anything"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(text); }

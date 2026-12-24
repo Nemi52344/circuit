@@ -4,7 +4,7 @@ import { getSetting } from "@/lib/db";
 /* Pictures you are allowed to use, searched by topic.
 
    Google's own image search cannot be queried by a program without a paid key, and scraping it
-   would break their terms and give pictures of unknown licence anyway. So Traction searches the
+   would break their terms and give pictures of unknown licence anyway. So Nexus searches the
    open libraries Google Images itself indexes — Openverse (Flickr, museums, Wikimedia and more,
    every result under a Creative Commons or public-domain licence) and Wikimedia Commons — and
    keeps the licence and the person to credit with every picture. The Inspiration screen also
@@ -26,7 +26,7 @@ function small(url: string, px = 500) {
   return `https://upload.wikimedia.org/wikipedia/${m[1]}/thumb/${m[2]}/${m[3]}/${m[4]}/${px}px-${m[4]}`;
 }
 
-const UA = "Traction/1.0 (local marketing workspace; contact: the owner of this install)";
+const UA = "Nexus/1.0 (local marketing workspace; contact: the owner of this install)";
 
 /* CC0 and public domain need nothing; BY and BY-SA need a credit line; anything with NC or ND
    is not safe for a brand post, so it is marked to check rather than quietly offered. */
@@ -49,7 +49,7 @@ async function openverse(query: string, limit: number): Promise<FreeImage[]> {
      bot. The challenge covers the token endpoint as well, so registering an application
      does not get past it — a server-side client cannot obtain a token at all. Upstream:
      WordPress/openverse issue 5625, still open. Say so plainly: a bare "HTTP 403" on every
-     search reads like a bug in Traction. */
+     search reads like a bug in Nexus. */
   if (r.status === 403) throw new Error("is challenging automated requests, so its pictures are unavailable here");
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const body = JSON.parse(r.buffer.toString("utf8")) as {
@@ -170,7 +170,7 @@ export async function checkPexelsKey(key: string): Promise<{ ok: boolean; messag
     if (r.status === 401 || r.status === 403) return { ok: false, message: "Pexels did not accept that key" };
     if (!r.ok) return { ok: false, message: `Pexels answered HTTP ${r.status}` };
     const body = JSON.parse(r.buffer.toString("utf8")) as { photos?: unknown[] };
-    if (!Array.isArray(body.photos)) return { ok: false, message: "Pexels answered in a shape Traction did not expect" };
+    if (!Array.isArray(body.photos)) return { ok: false, message: "Pexels answered in a shape Nexus did not expect" };
     return { ok: true, message: "Pexels is connected" };
   } catch (e) {
     return { ok: false, message: (e as Error).message };

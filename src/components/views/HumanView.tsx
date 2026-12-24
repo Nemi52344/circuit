@@ -62,7 +62,7 @@ export default function HumanView({ data, error, onReload }: { data: HumanQueue 
         <div>
           <h2>Needs a person</h2>
           <p className="lede">
-            Every place where Traction has stopped and is waiting for somebody — posts, routines, failed jobs, the agent
+            Every place where Nexus has stopped and is waiting for somebody — posts, routines, failed jobs, the agent
             team and connections — in one list, longest wait first.
           </p>
         </div>
@@ -105,7 +105,7 @@ export default function HumanView({ data, error, onReload }: { data: HumanQueue 
       <section className="panel stack">
         <div className="panel-head" style={{ marginBottom: 0 }}>
           <h3>Where a person is always needed</h3>
-          <span className="muted small">These steps are a person&apos;s by design. Traction will never do them by itself.</span>
+          <span className="muted small">These steps are a person&apos;s by design. Nexus will never do them by itself.</span>
         </div>
         <div className="hq-always">
           {data.always.map((s) => (
@@ -120,13 +120,13 @@ export default function HumanView({ data, error, onReload }: { data: HumanQueue 
             <strong>Pressing Publish</strong>
             <p>A signed-off post goes out only when somebody presses Publish on it.</p>
             <span className="hq-who">Your team</span>
-            <p>Always a person. Traction will not do this by itself.</p>
+            <p>Always a person. Nexus will not do this by itself.</p>
           </div>
           <div className="hq-step">
             <strong>Giving out work</strong>
-            <p>A task that Traction could not match to anybody waits until someone is chosen for it.</p>
+            <p>A task that Nexus could not match to anybody waits until someone is chosen for it.</p>
             <span className="hq-who">A manager</span>
-            <p>Always a person. Traction will not do this by itself.</p>
+            <p>Always a person. Nexus will not do this by itself.</p>
           </div>
         </div>
         {data.manual_steps.length ? (

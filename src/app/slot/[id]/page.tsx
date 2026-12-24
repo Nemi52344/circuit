@@ -179,7 +179,7 @@ function AutoStrip({ s, ready, load, push }: { s: Slot; ready?: boolean; load: (
   };
   if (ready) return <div className="note ok">The words and pictures are done. <Link href="/approve">Approve it</Link></div>;
   return auto?.on && !auto.error ? (
-    <div className="note ok">Traction is getting this post ready. <Link href="/approve">See it in Approvals</Link></div>
+    <div className="note ok">Nexus is getting this post ready. <Link href="/approve">See it in Approvals</Link></div>
   ) : (
     <div className="actions">
       <button className="btn primary" type="button" disabled={busy} onClick={start}>{busy ? "Starting…" : "Get it ready for me"}</button>
@@ -710,7 +710,7 @@ function ProviderPicker({ value, onChange }: { value: "chatgpt" | "higgsfield"; 
   return (
     <div className="provider-pick">
       <button type="button" className={value === "chatgpt" ? "on" : ""} onClick={() => onChange("chatgpt")} aria-pressed={value === "chatgpt"}>
-        <strong>ChatGPT</strong><span>Your ChatGPT plan. Runs inside Traction.</span>
+        <strong>ChatGPT</strong><span>Your ChatGPT plan. Runs inside Nexus.</span>
       </button>
       <button type="button" className={value === "higgsfield" ? "on" : ""} onClick={() => onChange("higgsfield")} aria-pressed={value === "higgsfield"}>
         <strong>Higgsfield</strong><span>Credits. Choice of styles. Needs the Claude session.</span>
@@ -1521,7 +1521,7 @@ function toLocal(iso: string) {
 /* ---------- what we posted this time last year ---------- */
 
 /* The best reference for a Children's Day post is usually last year's Children's Day post: on
-   brand by construction, with the engagement already known. Traction has kept our own Instagram
+   brand by construction, with the engagement already known. Nexus has kept our own Instagram
    posts and their pictures all along; they were simply never offered at the step where
    references are picked, so the only things on offer were competitors and stock photographs.
 
@@ -1886,7 +1886,7 @@ function PosterCopy({ d, load, push }: { d: Detail; load: () => Promise<void>; p
 }
 
 /* A picture that keeps trying: the sized thumbnail, then the library's own thumbnail, then the
-   full file, and finally through Traction itself for libraries that refuse to be shown elsewhere.
+   full file, and finally through Nexus itself for libraries that refuse to be shown elsewhere.
    Openverse in particular answers 424 for some thumbnails, which used to leave gaps in the grid. */
 function ProxyImg({ src, fallbacks = [], alt }: { src: string; fallbacks?: string[]; alt: string }) {
   const chain = useMemo(() => {
@@ -1940,7 +1940,7 @@ function SendToChannels({ d, push }: { d: Detail; push: Push }) {
 
       {!st.connected ? (
         <p className="small muted" style={{ margin: 0 }}>
-          Connect Postiz in <Link href="/settings" style={{ textDecoration: "underline" }}>Settings</Link> and Traction can hand the approved picture and each caption straight to Instagram, Facebook and LinkedIn. Until then, post by hand and paste the link above.
+          Connect Postiz in <Link href="/settings" style={{ textDecoration: "underline" }}>Settings</Link> and Nexus can hand the approved picture and each caption straight to Instagram, Facebook and LinkedIn. Until then, post by hand and paste the link above.
         </p>
       ) : (
         <>

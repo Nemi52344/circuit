@@ -32,7 +32,7 @@ export default function InstagramTab() {
   if (error) return <div className="note bad">Could not load the Instagram report — {error}</div>;
   if (!d) return <p className="muted">Loading…</p>;
   if (!d.posts) {
-    return <Empty title="No Instagram history yet" hint="Connect Instagram in Settings and Traction reads what the account has already published. Nothing is shown here until there are real numbers." />;
+    return <Empty title="No Instagram history yet" hint="Connect Instagram in Settings and Nexus reads what the account has already published. Nothing is shown here until there are real numbers." />;
   }
 
   const best = d.best;

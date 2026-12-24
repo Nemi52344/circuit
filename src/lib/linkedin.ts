@@ -6,7 +6,7 @@ import { addComment, saveComment, type Comment } from "@/lib/listen";
 
 /* Comments on the company's own LinkedIn page: reading them, and sending our reply.
 
-   LinkedIn gives comment access to approved apps only, and Traction is not one. Zapier is, and
+   LinkedIn gives comment access to approved apps only, and Nexus is not one. Zapier is, and
    this computer's Claude login already holds the Zapier connection the Social Publisher posts
    through. So both jobs are one short headless Claude run each, and each run is allowed
    exactly one tool:
@@ -140,7 +140,7 @@ export async function replyLinkedIn(id: string): Promise<Comment> {
   const page = linkedinPage();
   const text = (c.draft || "").trim();
   const urn = c.external_id.match(/^urn:li:comment:\((.+),(\d+)\)$/);
-  if (c.platform !== "LinkedIn" || !urn) throw new Error("This comment was pasted in, so Traction cannot reply to it directly. Copy the reply and post it on LinkedIn.");
+  if (c.platform !== "LinkedIn" || !urn) throw new Error("This comment was pasted in, so Nexus cannot reply to it directly. Copy the reply and post it on LinkedIn.");
   if (!page.id) throw new Error("No LinkedIn page is chosen for this brand yet.");
   if (c.status === "sent") throw new Error("This one has already been replied to.");
   if (!text) throw new Error("There is no reply written yet.");

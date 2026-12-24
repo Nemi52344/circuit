@@ -10,7 +10,7 @@ import type { HumanQueue } from "@/lib/humanqueue";
 
 /* Automation: is everything plugged in and running, and the routines themselves. Health first —
    it is the question somebody opens this with — then the drawn workflows, then the two that are
-   about people: what has stopped and is waiting for somebody, and what Traction tells them. */
+   about people: what has stopped and is waiting for somebody, and what Nexus tells them. */
 const KEYS = [{ key: "health", label: "Health" }, { key: "workflows", label: "Workflows" }, { key: "human", label: "Needs a person" }, { key: "alerts", label: "Alerts" }];
 
 export default function AutomationPage() {

@@ -4,7 +4,7 @@ import { getMetaToken, callMeta } from "@/lib/meta";
 
 /* Our own numbers, fetched instead of typed. Reads BNC's Instagram posts and their insights
    through the same connection that reads competitors, stores them in own_posts, and writes a
-   metrics row against the Traction post whenever the pasted link matches. Everything here is
+   metrics row against the Nexus post whenever the pasted link matches. Everything here is
    read-only: nothing is published, edited or deleted on Instagram. */
 
 export type OwnPost = {
@@ -30,7 +30,7 @@ export function insightsDue(hours = 6) {
 
 /* Insight names differ by post type and Meta retires them regularly, so each is asked for
    on its own and a refusal just leaves that number empty. */
-/* Instagram's picture addresses expire, so a copy is kept here. That copy is what lets Traction
+/* Instagram's picture addresses expire, so a copy is kept here. That copy is what lets Nexus
    look at the poster itself later and learn what the winning ones have in common. */
 async function keepPicture(url: string, igId: string): Promise<string | null> {
   try {

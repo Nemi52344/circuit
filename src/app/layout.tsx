@@ -17,7 +17,7 @@ import { brandCss } from "@/lib/theme";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Traction",
+  title: "Nexus",
   description: "Local-first marketing workspace: inspiration to creation to calendar to evidence.",
 };
 
@@ -48,7 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <main className="workspace">
               <div className="workspace-inner"><Allowed>{children}</Allowed></div>
               <footer className="foot">
-                <span>{brand.name === "BNC Motors" ? "Traction · BNC Motors, a division of Nemi" : `Traction · ${brand.name}`}</span>
+                <span>{brand.name === "BNC Motors" ? "Nexus · BNC Motors, a division of Nemi" : `Nexus · ${brand.name}`}</span>
                 <span>Saved on this computer</span>
               </footer>
             </main>

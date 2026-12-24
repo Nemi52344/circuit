@@ -49,7 +49,7 @@ type Result = { score: number; total: number; percent: number; passed: boolean; 
 
 const pct = (s: number, t: number) => (t ? Math.round((s / t) * 100) : 0);
 const day = (iso: string) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "");
-const AUTO = { full: "Runs by itself", partial: "Traction does it when asked", manual: "Kept by a person" } as const;
+const AUTO = { full: "Runs by itself", partial: "Nexus does it when asked", manual: "Kept by a person" } as const;
 
 /* Questions, answered one click each, then marked with the reason. Shared by the lesson check
    and the bigger tests. */
@@ -430,7 +430,7 @@ export default function LearningPage() {
             </div>
           </div>
           <details>
-            <summary className="small"><strong>Read first: what Traction does, line by line</strong> <span className="muted">— the "Our platform" questions come from this</span></summary>
+            <summary className="small"><strong>Read first: what Nexus does, line by line</strong> <span className="muted">— the "Our platform" questions come from this</span></summary>
             <div className="list" style={{ marginTop: 14 }}>
               {d.modules.map((m) => (
                 <div key={m.n} className="list-item" style={{ gridTemplateColumns: "1fr auto" }}>

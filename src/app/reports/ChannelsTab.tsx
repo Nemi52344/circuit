@@ -337,7 +337,7 @@ export default function ChannelsTab({ start = "" }: { start?: string }) {
                   <div className="panel-head" style={{ marginBottom: 0 }}><h3>Followers</h3><span className="small muted">{show(followNow)} now</span></div>
                   {follow.length > 1
                     ? <LineChart unit="followers" points={follow.map((f): Point => ({ label: fmtDay(f.day), value: f.followers || 0 }))} />
-                    : <p className="small muted" style={{ margin: 0 }}>{followNow ? "Traction notes the count each day it reads the channel, starting today. The line appears from the second day." : platform === "X" ? "Type the follower count when you add a post and it is noted for that day." : "The count is noted each day the channel is read."}</p>}
+                    : <p className="small muted" style={{ margin: 0 }}>{followNow ? "Nexus notes the count each day it reads the channel, starting today. The line appears from the second day." : platform === "X" ? "Type the follower count when you add a post and it is noted for that day." : "The count is noted each day the channel is read."}</p>}
                 </section>
               ) : null}
 

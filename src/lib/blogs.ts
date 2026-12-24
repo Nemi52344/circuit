@@ -37,7 +37,7 @@ function toBlog(r: Row): Blog {
     description: m.description ?? m.meta ?? "", slug: m.slug || slugOf(r.title), keywords: m.keywords || "",
     topic: m.topic || r.title, keyword: m.keyword || "", length: m.length || "standard", notes: m.notes || "",
     sources: Array.isArray(m.sources) ? m.sources : [],
-    error: stopped ? "Traction was restarted while this was being written. Press Try again." : m.error || "",
+    error: stopped ? "Nexus was restarted while this was being written. Press Try again." : m.error || "",
     by: m.by || "", created_at: r.created_at, updated_at: r.updated_at,
   };
 }

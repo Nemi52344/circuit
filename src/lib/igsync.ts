@@ -56,7 +56,7 @@ export async function syncCompetitorInstagram(days = 7): Promise<IgSync> {
 
 /* Going back for the videos of reels already saved.
 
-   Every reel saved before Traction knew to ask for the MP4 kept only its cover frame, and the
+   Every reel saved before Nexus knew to ask for the MP4 kept only its cover frame, and the
    CDN link it came from is long dead. But the post itself is still on Instagram, and Business
    Discovery hands back a fresh, working media_url every time it is asked — so the video can be
    fetched now, matched to the row by permalink.

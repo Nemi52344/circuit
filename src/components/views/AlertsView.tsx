@@ -51,7 +51,7 @@ export default function AlertsView() {
         <div>
           <h2>Alerts</h2>
           <p className="lede">
-            The basic things Traction tells people about. They show up in the bell at the top of every page. Traction
+            The basic things Nexus tells people about. They show up in the bell at the top of every page. Nexus
             checks every half hour, and says each thing once a day at most.
           </p>
         </div>

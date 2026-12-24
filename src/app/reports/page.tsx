@@ -18,7 +18,7 @@ import "./reports.css";
 
 /* Reports: every report as a box, the detail behind each one a click away.
 
-   Nothing here is entered. Every figure already lives somewhere else in Traction — the calendar,
+   Nothing here is entered. Every figure already lives somewhere else in Nexus — the calendar,
    Instagram's numbers, the bills, the salary list, the board — and this page only lines them
    up. Each box carries the one number that matters, how it moved, and its shape over the
    months; the side sheet it opens holds the tables. If a number looks wrong, it is wrong at
@@ -179,7 +179,7 @@ function Overview() {
         <Tile k="content" eyebrow="Content pipeline" big={String(d.signoff)} label="waiting for approval" onOpen={setOpen} tone={d.signoff ? "is-warn" : ""}
           spark={<Spark values={d.months.map((m) => m.posted)} />}>
           <span>{d.ahead?.n || 0} planned ahead · {d.pipeline.empty} of the next 14 days empty</span>
-          <span>{cur?.posted || 0} published from Traction this month</span>
+          <span>{cur?.posted || 0} published from Nexus this month</span>
           <Move delta={head("posted")?.delta ?? null} on={on} />
         </Tile>
 
@@ -281,11 +281,11 @@ function Overview() {
       ) : null}
 
       {open === "content" ? (
-        <Sheet title="Content pipeline" sub="What was planned in Traction and what came of it — a different question from the account's own history." onClose={close}>
+        <Sheet title="Content pipeline" sub="What was planned in Nexus and what came of it — a different question from the account's own history." onClose={close}>
           <div className="stat-row">
             <div className="stat"><b>{d.signoff}</b><span>waiting for approval</span></div>
             <div className="stat"><b>{d.ahead?.n || 0}</b><span>planned ahead{d.ahead?.last ? `, out to ${monthLabel(d.ahead.last.slice(0, 7))}` : ""}</span></div>
-            <div className="stat"><b>{cur?.posted || 0}</b><span>published from Traction this month</span></div>
+            <div className="stat"><b>{cur?.posted || 0}</b><span>published from Nexus this month</span></div>
             <div className="stat"><b>{cur?.posts || 0}</b><span>planned this month</span></div>
           </div>
           <div className="row" style={{ gap: 8 }}>
@@ -332,8 +332,8 @@ function Overview() {
             <div className="stat"><b>{d.work.done_this_month}</b><span>finished this month</span></div>
           </div>
           <div className="stat-row">
-            <div className="stat"><b>{hrs(d.worked.judged_minutes)}</b><span>judged as a person&rsquo;s job or Traction&rsquo;s</span></div>
-            <div className="stat"><b>{hrs(d.worked.could_automate_minutes)}</b><span>of that, Traction could take over</span></div>
+            <div className="stat"><b>{hrs(d.worked.judged_minutes)}</b><span>judged as a person&rsquo;s job or Nexus&rsquo;s</span></div>
+            <div className="stat"><b>{hrs(d.worked.could_automate_minutes)}</b><span>of that, Nexus could take over</span></div>
           </div>
           <div className="table-wrap">
             <table className="data">
@@ -417,7 +417,7 @@ function Overview() {
       ) : null}
 
       {open === "intel" ? (
-        <Sheet title="Daily intel" sub="Morning briefings read into Traction, month by month." onClose={close}>
+        <Sheet title="Daily intel" sub="Morning briefings read into Nexus, month by month." onClose={close}>
           <div className="ig-chart">
             <span className="eyebrow">Briefings each month</span>
             <LineChart unit="briefings" points={d.months.map((m): Point => ({ label: monthLabel(m.month), value: m.briefings }))} />

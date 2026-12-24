@@ -140,7 +140,7 @@ export type BlogBrief = {
 export function blogPrompt(b: BlogBrief): string {
   const words = wordsFor(b.length);
   const redo = b.previous && b.change;
-  return `You are the blog writer inside Traction, a marketing app.
+  return `You are the blog writer inside Nexus, a marketing app.
 Task: ${redo ? "an earlier version of this article was sent back. Rewrite it, following job.change. Keep what was not complained about." : "write one complete blog article for the company's website, ready for a person to read and approve."}
 The topic is job.topic. ${b.keyword ? "The search phrase to be found for is job.keyword." : "Choose the one search phrase a customer would type for this topic and write for it."} If job.notes is not empty, follow it.
 How to write it:
@@ -161,7 +161,7 @@ ${JSON.stringify({ topic: b.topic, keyword: b.keyword, notes: b.notes, change: b
 }
 
 export function ideasPrompt(b: { brand: Record<string, unknown>; learned: unknown[]; written: string[] }): string {
-  return `You are the blog planner inside Traction, a marketing app.
+  return `You are the blog planner inside Nexus, a marketing app.
 Task: suggest SIX blog articles worth writing next for the company in job.brand.
 - Start from what its buyers actually type into a search box or ask a dealer. Search the web to see what people are asking now. Use job.learned, which is what the company already knows.
 - Mix them: some for people still learning, some for people comparing, at least one for people ready to buy.

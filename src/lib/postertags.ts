@@ -5,7 +5,7 @@ import { runChatGptJson } from "@/lib/chatgpt";
 
 /* Why a poster worked, not just that it did.
 
-   Traction already knows a post's reach and likes. What it never knew is what the picture
+   Nexus already knows a post's reach and likes. What it never knew is what the picture
    actually showed — a rider or an empty bike, a clean frame or a wall of text, daylight or
    night, a number on the image or none. ChatGPT looks at each saved poster and describes it
    in fixed fields; those fields are then cut against the numbers, so the app can say
@@ -53,7 +53,7 @@ export function taggedPosters(): TaggedPoster[] {
 }
 
 /* One run looks at a handful of posters at a time: each picture is attached and described.
-   Read-only, on the owner's own ChatGPT sign-in, same as every other job in Traction. */
+   Read-only, on the owner's own ChatGPT sign-in, same as every other job in Nexus. */
 export async function tagPosters(limit = 6): Promise<{ tagged: number; skipped: number; errors: string[] }> {
   const todo = untaggedPosters(limit);
   const out = { tagged: 0, skipped: 0, errors: [] as string[] };

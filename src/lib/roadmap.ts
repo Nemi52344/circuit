@@ -4,7 +4,7 @@ import { getDb, newId, now } from "@/lib/db";
 import { runChatGptJson } from "@/lib/chatgpt";
 import { healthReport } from "@/lib/health";
 
-/* What Traction thinks it should become next.
+/* What Nexus thinks it should become next.
 
    The app already holds its own specification: docs/PRD.html lists every requirement with an
    acceptance test, and most of the work left is sitting there unbuilt. It also knows what is
@@ -12,7 +12,7 @@ import { healthReport } from "@/lib/health";
    three pieces of work worth doing next — with a plan concrete enough to hand to whoever
    writes the code.
 
-   It stops at the plan on purpose. Traction proposes; a person decides; the code is written in
+   It stops at the plan on purpose. Nexus proposes; a person decides; the code is written in
    a session with a human watching. An app that edits itself unattended eventually ships
    something that compiles and quietly ruins a month of work. */
 
@@ -63,7 +63,7 @@ export async function selfPicture() {
 
 export async function proposeNext(count = 3): Promise<Item[]> {
   const me = await selfPicture();
-  const prompt = `You are the engineer who looks after Traction, a local Next.js 15 (App Router) + TypeScript + better-sqlite3 marketing app used by one person at an Indian electric two-wheeler company. Everything runs on their Mac: ChatGPT through the Codex CLI does the writing and the pictures, Meta's API reads Instagram, and there is no hosting and no team.
+  const prompt = `You are the engineer who looks after Nexus, a local Next.js 15 (App Router) + TypeScript + better-sqlite3 marketing app used by one person at an Indian electric two-wheeler company. Everything runs on their Mac: ChatGPT through the Codex CLI does the writing and the pictures, Meta's API reads Instagram, and there is no hosting and no team.
 
 Choose the ${count} pieces of work worth doing next.
 
@@ -109,7 +109,7 @@ export function handoff(id: string) {
   let files: string[] = [];
   try { files = JSON.parse(t.files || "[]"); } catch { files = []; }
   return [
-    `Build this in Traction (~/Desktop/MarkENGG).`,
+    `Build this in Nexus (~/Desktop/MarkENGG).`,
     ``,
     `${t.title}${t.requirement ? ` — ${t.requirement} in docs/PRD.html` : ""}`,
     t.why ? `Why: ${t.why}` : "",

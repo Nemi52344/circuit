@@ -7,6 +7,7 @@ import { Pill, Empty, Modal, ViewableImage, useToast, statusTone } from "@/compo
 import type { Post, Creation } from "@/lib/types";
 import { taggedLink, linkFault } from "@/lib/utm";
 import { DAYS } from "@/lib/dates";
+import { planChips, planLabel, ymd, type PlanSlot } from "@/lib/calmath";
 
 type Series = {
   id: string; name: string; platform: string; cadence: "weekly" | "monthly";
@@ -47,6 +48,9 @@ function Calendar() {
   const { push, view } = useToast();
   const [posts, setPosts] = useState<Post[]>([]);
   const [creations, setCreations] = useState<Creation[]>([]);
+  /* The content plan: pieces with a day but no post yet. Drawn beside the posts so the calendar
+     and Content status never disagree about what is coming. */
+  const [slots, setSlots] = useState<PlanSlot[]>([]);
   /* One date the whole screen hangs off, rather than a month and a week kept in step by hand.
      The month view reads its month; the week view reads its week. */
   const [anchor, setAnchor] = useState(() => new Date());
@@ -73,11 +77,13 @@ function Calendar() {
   const [picked, setPicked] = useState<{ id: string; name: string; mime: string } | null>(null);
 
   const load = async () => {
-    const [p, c, sr] = await Promise.all([
+    const [p, c, sr, sl] = await Promise.all([
       api<Post[]>("/api/posts"), api<Creation[]>("/api/creations"),
       api<{ series: Series[] }>("/api/series").catch(() => ({ series: [] as Series[] })),
+      api<PlanSlot[]>("/api/slots").catch(() => [] as PlanSlot[]),
     ]);
     setPosts(p);
+    setSlots(sl);
     setCreations(c);
     setSeries(sr.series);
     const want = params.get("post");
@@ -106,6 +112,14 @@ function Calendar() {
   const today = new Date();
   const monthPosts = posts.filter((p) => { const d = new Date(p.scheduled_at); return d.getMonth() === month.getMonth() && d.getFullYear() === month.getFullYear(); });
 
+  const plan = useMemo(
+    () => planChips(slots, posts.map((p) => (p as Post & { slot_id?: string | null }).slot_id || ""), ymd(new Date())),
+    [slots, posts],
+  );
+  const monthKey = ymd(month).slice(0, 7);
+  const monthPlan = plan.filter((s) => s.date.startsWith(monthKey)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const hourOf = (s: PlanSlot) => Number((s.time || "10:00").slice(0, 2)) || 10;
+
   const inWeek = (d: Date) => d >= weekStart && d < new Date(weekStart.getTime() + 7 * 86400000);
   const weekPosts = useMemo(() => posts.filter((p) => inWeek(new Date(p.scheduled_at))), [posts, weekStart]);
 
@@ -120,8 +134,10 @@ function Calendar() {
       lo = Math.min(lo, h);
       hi = Math.max(hi, h);
     }
+    const wk = new Set(weekDays.map(ymd));
+    for (const s of plan) if (wk.has(s.date)) { lo = Math.min(lo, hourOf(s)); hi = Math.max(hi, hourOf(s)); }
     return Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
-  }, [weekPosts]);
+  }, [weekPosts, plan, weekDays]);
 
   /* Dragging a post to a new slot.
 
@@ -286,7 +302,7 @@ function Calendar() {
       try {
         const all = await api<LibFile[]>("/api/files");
         /* Pictures and video only, and only the brand's own: the library also holds every
-           competitor reference Traction has ever scraped, and none of those are ours to post. */
+           competitor reference Nexus has ever scraped, and none of those are ours to post. */
         setLib(all.filter((f) => /^(image|video)\//.test(f.mime) && ["product", "upload", "generated"].includes(f.kind)));
       } catch { /* the picker is a convenience; the form still works without it */ }
     }
@@ -443,7 +459,7 @@ function Calendar() {
           </div>
         );
       })()}
-      <div className="note small">Statuses mean: draft (idea), approved (copy and image signed off), scheduled (queued in the platform's own scheduler), posted (live, URL recorded), failed. Traction never posts on your behalf. The URL is the evidence.</div>
+      <div className="note small">Statuses mean: draft (idea), approved (copy and image signed off), scheduled (queued in the platform's own scheduler), posted (live, URL recorded), failed. Nexus never posts on your behalf. The URL is the evidence.</div>
       <div className="actions">
         <button className="btn primary" type="submit" disabled={busy}>{busy ? "Saving…" : p ? "Save changes" : "Add post"}</button>
         {p ? <Link className="btn" href={`/analytics?post=${p.id}`}>Record metrics</Link> : null}
@@ -504,6 +520,12 @@ function Calendar() {
                       {new Date(p.scheduled_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })} {p.platform}
                     </div>
                   ))}
+                  {plan.filter((s) => s.date === ymd(d)).map((s) => (
+                    <Link key={s.id} className="evt plan" href={`/slot/${s.id}`}
+                      title={`Planned, no post yet: ${planLabel(s)} — open it to work on it`}>
+                      {planLabel(s)}
+                    </Link>
+                  ))}
                 </div>
               );
             })}
@@ -543,6 +565,12 @@ function Calendar() {
                           <span>{p.platform}</span>
                         </div>
                       ))}
+                      {plan.filter((s) => s.date === ymd(d) && hourOf(s) === h).map((s) => (
+                        <Link key={s.id} className="evt wk plan" href={`/slot/${s.id}`} title={`Planned, no post yet: ${planLabel(s)}`}>
+                          <small>planned</small>
+                          <span>{planLabel(s)}</span>
+                        </Link>
+                      ))}
                     </div>
                   );
                 })}
@@ -559,7 +587,7 @@ function Calendar() {
       </section>
 
       <section className="panel">
-        <div className="panel-head"><h3>This month</h3><Pill>{monthPosts.length} posts</Pill></div>
+        <div className="panel-head"><h3>This month</h3><Pill>{monthPosts.length} post{monthPosts.length === 1 ? "" : "s"}{monthPlan.length ? ` · ${monthPlan.length} planned` : ""}</Pill></div>
         {monthPosts.length ? (
           <div className="list">
             {monthPosts.sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at)).map((p) => (
@@ -570,9 +598,21 @@ function Calendar() {
               </div>
             ))}
           </div>
-        ) : (
+        ) : monthPlan.length ? null : (
           <Empty title="Nothing planned this month" hint="Approve a creation on the Wall and schedule it, or add a post here." />
         )}
+        {monthPlan.length ? (
+          <div className="list" style={monthPosts.length ? { marginTop: 10 } : undefined}>
+            {monthPlan.map((s) => (
+              <Link key={s.id} className="list-item" href={`/slot/${s.id}`}>
+                <div className="mini empty">plan</div>
+                <div><strong>{new Date(`${s.date}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })} · {s.time}</strong>
+                  <p>{(s.topic || "").trim() ? s.topic : "No topic yet — open it and pick one"}</p></div>
+                <Pill>{s.status === "approved" ? "approved, not scheduled" : s.status === "in_progress" ? "being made" : "planned"}</Pill>
+              </Link>
+            ))}
+          </div>
+        ) : null}
       </section>
 
       {/* ---- the posts that repeat ---- */}
@@ -627,7 +667,7 @@ function Calendar() {
           </div>
         ) : (
           <Empty title="Nothing repeats yet"
-            hint="A reel every Thursday, a dealer post on the first of the month — set it once here and Traction puts the drafts on the calendar." />
+            hint="A reel every Thursday, a dealer post on the first of the month — set it once here and Nexus puts the drafts on the calendar." />
         )}
       </section>
 

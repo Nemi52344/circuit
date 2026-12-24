@@ -1,6 +1,6 @@
 /* The words of the one step that puts a post on LinkedIn, and how its answer is read.
 
-   Traction cannot reach LinkedIn itself. The Claude sign-in on this computer can, through the
+   Nexus cannot reach LinkedIn itself. The Claude sign-in on this computer can, through the
    Zapier connection it holds, so it is asked to do exactly one thing with one post that a person
    has signed off and pressed Publish on. Nothing is imported here, so both halves can be tested. */
 

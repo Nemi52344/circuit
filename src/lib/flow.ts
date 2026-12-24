@@ -2,7 +2,7 @@ import type { Step, ActionKey } from "@/lib/workflows";
 
 /* A workflow as a graph.
 
-   Traction's routines started as a list: do this, then this, then that. That is all most of them
+   Nexus's routines started as a list: do this, then this, then that. That is all most of them
    need, but a list cannot say "only email it if the sweep actually found something", and that is
    the first thing anyone wants once they have more than three steps.
 

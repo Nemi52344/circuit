@@ -1,7 +1,7 @@
 /* What is on the shelf today, worked out rather than counted.
 
    A stock list is only right on the day it is counted. Given how many of each thing get used in
-   a month, Traction can say what is probably left now, when it runs out, and the day to reorder
+   a month, Nexus can say what is probably left now, when it runs out, and the day to reorder
    so it never does — without anybody counting again until the next real count resets it.
    No imports, so the Admin page and the tests read the same arithmetic. */
 

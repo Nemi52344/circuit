@@ -18,7 +18,7 @@ import { SUBJECTS, SUBJECT_LESSONS, MARKETING_SUBJECT, subjectKind, subjectLesso
 
 export type Kind = "circuit" | "platforms" | "marketing";
 export const KINDS: { kind: Kind; label: string; what: string }[] = [
-  { kind: "circuit", label: "Our platform", what: "What Traction does, who can do what, and why some steps stay with a person" },
+  { kind: "circuit", label: "Our platform", what: "What Nexus does, who can do what, and why some steps stay with a person" },
   { kind: "platforms", label: "Platform updates", what: "Recent changes on Instagram, LinkedIn, X and Meta" },
   { kind: "marketing", label: "Marketing", what: "The general craft — metrics, funnels, testing, tracking" },
 ];
@@ -40,25 +40,25 @@ type Row = Omit<Question, "options"> & { options: string };
 const fromRow = (r: Row): Question => ({ ...r, options: JSON.parse(r.options) as string[] });
 
 /* The seed bank. Stable ids, so adding one here adds it to every database on its next read and
-   editing one here does not create a second copy. Every Traction answer is true of the code. */
+   editing one here does not create a second copy. Every Nexus answer is true of the code. */
 type Seed = [id: string, kind: Kind, topic: string, question: string, options: string[], answer: number, why: string];
 const SEED: Seed[] = [
   ["c01", "circuit", "Sign-off", "Who can sign a post off for publishing?",
     ["Any signed-in account", "A Marketing Manager or the Admin", "Only the person who wrote it", "A Marketing Executive"], 1,
     "Signing off needs the approve grant, which the Manager and the Admin have and the Executive does not."],
   ["c02", "circuit", "Sign-off", "A post is signed off and then somebody changes one word of the caption. What happens?",
-    ["Nothing — it was already approved", "The sign-off is void and it has to be signed off again", "It publishes with the old caption", "Traction fixes the word back"], 1,
+    ["Nothing — it was already approved", "The sign-off is void and it has to be signed off again", "It publishes with the old caption", "Nexus fixes the word back"], 1,
     "An approval covers the exact words and picture. Change either and it no longer applies."],
   ["c03", "circuit", "Sign-off", "Why does every Instagram post need a person's sign-off before it goes out?",
     ["Instagram charges for each post", "A published post cannot be deleted through the API, so a mistake is permanent", "ChatGPT cannot write captions", "Meta requires two logins"], 1,
-    "Publishing is irreversible from Traction, so a second person decides it is ready."],
+    "Publishing is irreversible from Nexus, so a second person decides it is ready."],
   ["c04", "circuit", "Comments", "How does a comment get onto a LinkedIn or X post?",
-    ["Traction posts it automatically", "Traction finds the post and writes options; a person opens the post and leaves the comment", "A bot logs in as you", "It is emailed to LinkedIn"], 1,
+    ["Nexus posts it automatically", "Nexus finds the post and writes options; a person opens the post and leaves the comment", "A bot logs in as you", "It is emailed to LinkedIn"], 1,
     "Automating LinkedIn or X through the browser breaks their terms and risks the account."],
-  ["c05", "circuit", "Comments", "How many comment options does Traction write for each post?", ["One", "Three", "Five", "Ten"], 2,
+  ["c05", "circuit", "Comments", "How many comment options does Nexus write for each post?", ["One", "Three", "Five", "Ten"], 2,
     "Five angles: an answer, a number, a question, an experience and a respectful pushback."],
-  ["c06", "circuit", "Comments", "Traction cannot search X for posts. What do you do instead?",
-    ["Nothing — X is not supported", "Paste the post's link and Traction fetches it and writes the options", "Log Traction into X", "Copy the post into a document"], 1,
+  ["c06", "circuit", "Comments", "Nexus cannot search X for posts. What do you do instead?",
+    ["Nothing — X is not supported", "Paste the post's link and Nexus fetches it and writes the options", "Log Nexus into X", "Copy the post into a document"], 1,
     "X posts are not indexed by search engines, so a found post is pasted in by link."],
   ["c07", "circuit", "Roles", "Who can see salaries, opex and the P&L?", ["Everyone", "The Marketing Manager and the Admin", "Only the Admin", "Nobody — it is not stored"], 2,
     "Finance is the Admin's alone. Reports show the Manager and the Executive no money columns."],
@@ -70,19 +70,19 @@ const SEED: Seed[] = [
   ["c10", "circuit", "Routines", "A scheduled routine's last run is still waiting on a person. What happens to its next run?",
     ["It runs anyway", "It is held until the waiting run is cleared", "It is deleted", "It runs twice to catch up"], 1,
     "A waiting run blocks the next one, so two half-finished runs never pile up."],
-  ["c11", "circuit", "Writing", "Which claims can Traction put in a caption?",
+  ["c11", "circuit", "Writing", "Which claims can Nexus put in a caption?",
     ["Anything on the website", "Only claims somebody has signed off in What we know", "Whatever ChatGPT finds", "Claims from competitors' posts"], 1,
     "Captions draw only on approved claims, so nothing is said that nobody has checked."],
   ["c12", "circuit", "Performance", "Where do the reach and saves for each of our Instagram posts come from?",
-    ["Typed in every week", "Pulled from Meta's API by Traction", "Estimated by ChatGPT", "A screenshot"], 1,
-    "Traction reads them from our own account through the Meta Graph API."],
+    ["Typed in every week", "Pulled from Meta's API by Nexus", "Estimated by ChatGPT", "A screenshot"], 1,
+    "Nexus reads them from our own account through the Meta Graph API."],
   ["c13", "circuit", "Crons", "Where do you check whether the Meta connection is working?", ["Home", "Crons", "Library", "Calendar"], 1,
     "Crons lists every connection, bot and routine with whether it is working now."],
   ["c14", "circuit", "Work", "On the Work board, what does opening a piece of work's door do?",
-    ["Deletes it", "Starts the part of that work Traction can do", "Emails the team", "Marks it done"], 1,
-    "Every task has a purpose and a door; the door begins what Traction can do for it."],
+    ["Deletes it", "Starts the part of that work Nexus can do", "Emails the team", "Marks it done"], 1,
+    "Every task has a purpose and a door; the door begins what Nexus can do for it."],
   ["c16", "circuit", "Opex", "How does the monthly AI cost get into opex and the P&L?",
-    ["Someone types it every month", "Traction counts it from the AI tool bills automatically", "ChatGPT estimates it", "It is left out of the P&L"], 1,
+    ["Someone types it every month", "Nexus counts it from the AI tool bills automatically", "ChatGPT estimates it", "It is left out of the P&L"], 1,
     "A bill whose vendor is an AI tool, or whose category is ai, is counted as opex for its month — nobody retypes it."],
   ["c17", "circuit", "Image database", "Where do the raw photographs and video from a shoot go?",
     ["Inspiration", "The Image database — added by hand, ours and safe to use", "Poster studio", "They are not kept"], 1,
@@ -90,7 +90,7 @@ const SEED: Seed[] = [
   ["c18", "circuit", "Manpower", "A salary has been entered for someone who joined in August. What happens in October?",
     ["It has to be entered again", "It is carried into October's manpower cost automatically", "It is dropped after one month", "ChatGPT adjusts it"], 1,
     "A salary is entered once and counted every month until the person's end date."],
-  ["c15", "circuit", "Automation share", "In Traction's automation share, a workstream that is partly automated counts as…",
+  ["c15", "circuit", "Automation share", "In Nexus's automation share, a workstream that is partly automated counts as…",
     ["Fully automated", "Half", "Nothing", "Twice"], 1,
     "Full counts one, partial half, manual nothing. A rough measure, stated as one."],
 
@@ -406,7 +406,7 @@ const PLATFORM_FACTS = () => [
   ...MODULES.map((m) => `- ${m.name} (${m.page}, ${m.auto}): ${m.does} A person: ${m.person}`),
   ...ROLES.map((r) => `- Login "${r.label}": ${r.what}`),
   "- Sign-off: a post needs a Marketing Manager or the Admin to sign it off; any change to the words or picture voids it. Instagram posts cannot be deleted through the API.",
-  "- Engager (formerly Comments): Traction finds LinkedIn and X posts by search, takes LinkedIn, X, Instagram and Facebook posts by pasted link, and writes five options per post (answer, number, question, experience, pushback). A person leaves the comment; the day's goal is five.",
+  "- Engager (formerly Comments): Nexus finds LinkedIn and X posts by search, takes LinkedIn, X, Instagram and Facebook posts by pasted link, and writes five options per post (answer, number, question, experience, pushback). A person leaves the comment; the day's goal is five.",
   "- Captions use only claims approved in What we know.",
 ].join("\n");
 
@@ -417,7 +417,7 @@ export async function generateQuestions(kind: string, topic: string, count: numb
   const n = Math.max(1, Math.min(10, Math.round(count) || 5));
   const existing = listQuestions({ kind }).map((q) => `- ${q.question}`).slice(0, 60).join("\n");
   const brief =
-    kind === "circuit" ? `Write questions that test whether a marketing executive understands how our platform, Traction, works. Use ONLY these facts — do not invent features:\n${PLATFORM_FACTS()}` :
+    kind === "circuit" ? `Write questions that test whether a marketing executive understands how our platform, Nexus, works. Use ONLY these facts — do not invent features:\n${PLATFORM_FACTS()}` :
     kind === "platforms" ? `Search the web for changes made in the last six months by Instagram, Facebook/Meta, LinkedIn and X that matter to a brand's marketing team (algorithm, formats, limits, ads, analytics). Write questions only about changes you found in an official announcement or a reputable trade publication, and put that source's name and month in "source".` :
     `Write questions on general marketing craft for an executive at an Indian electric-motorcycle maker selling to fleets and riders: metrics, funnels, tracking, testing, content, paid media, B2B buying.`;
   const prompt = `${brief}

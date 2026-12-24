@@ -6,8 +6,8 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 
-/* Traction uses the owner's own ChatGPT sign-in through OpenAI's Codex CLI (bundled with the
-   ChatGPT desktop app). Traction never sees the credential: sign-in happens in Codex's own flow
+/* Nexus uses the owner's own ChatGPT sign-in through OpenAI's Codex CLI (bundled with the
+   ChatGPT desktop app). Nexus never sees the credential: sign-in happens in Codex's own flow
    in a Terminal window. Every run is read-only: web search and a JSON answer, no shell commands,
    no file writes, nothing saved as a session. */
 
@@ -173,7 +173,7 @@ export async function openChatGptLogin() {
   if (!bin) throw new Error(INSTALL_HINT);
   if (isWin) {
     /* A console window the owner can see and type into, same as the Terminal window on a Mac.
-       Traction never handles the credential either way. */
+       Nexus never handles the credential either way. */
     const child = spawn(process.env.ComSpec || "cmd.exe", ["/c", "start", `"Codex sign-in"`, "cmd", "/k", `"${bin}" login`], {
       detached: true, stdio: "ignore", windowsVerbatimArguments: true,
     });

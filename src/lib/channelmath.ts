@@ -109,7 +109,7 @@ export function quietDays(posts: CPost[], now = Date.now()): number | null {
 }
 
 /* LinkedIn's post numbers cover the last twelve months only. A post made more than a year before
-   Traction first read the page had lost part of its count by then, so its reach is not whole. */
+   Nexus first read the page had lost part of its count by then, so its reach is not whole. */
 const wholeSince = (posted_at: string, firstRead: string, days: number): boolean => {
   const first = firstRead ? Date.parse(firstRead) : Date.now();
   return Date.parse(posted_at) >= first - days * 86400_000;

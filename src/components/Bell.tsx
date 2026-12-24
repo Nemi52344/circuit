@@ -7,7 +7,7 @@ import { api, postJson, fmtDate } from "@/lib/api";
 
    Asks for anything new every fifteen seconds. Each new one appears as a pop-up in the corner
    for a few seconds, and — once the person has said yes — as a desktop or phone notification too,
-   so it reaches them when Traction is in a background tab. The bell keeps the list; opening an
+   so it reaches them when Nexus is in a background tab. The bell keeps the list; opening an
    item takes you to where it is about and marks it read. */
 
 type Note = { id: string; kind: string; title: string; body: string; link: string; created_at: string; read_at: string };

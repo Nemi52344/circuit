@@ -271,7 +271,7 @@ export default function EngagePage() {
             </div>
           ) : (
             <Empty title={d.conversations.length ? "Nothing in this view" : "No posts yet"}
-              hint={d.conversations.length ? "Try another tab or platform." : "Paste a post link above, or press “Find posts” and Traction looks on Reddit, LinkedIn and X for recent posts about electric two-wheelers, running cost, charging and fleets."} />
+              hint={d.conversations.length ? "Try another tab or platform." : "Paste a post link above, or press “Find posts” and Nexus looks on Reddit, LinkedIn and X for recent posts about electric two-wheelers, running cost, charging and fleets."} />
           )}
         </div>
 
@@ -311,12 +311,12 @@ export default function EngagePage() {
           <details className="eg-card small">
             <summary>What this can and cannot do</summary>
             <p className="muted">
-              Traction never posts or likes anything — every platform forbids automating that, and a comment is only worth
+              Nexus never posts or likes anything — every platform forbids automating that, and a comment is only worth
               leaving if a person chose it. It finds posts, reads them through each platform&rsquo;s own embed, and writes the options.
             </p>
             <p className="muted">
               Search reaches LinkedIn thinly and X barely; Instagram and Facebook not at all. Paste links for those — a post
-              you picked beats one a search guessed at. When a platform will not show its words to Traction, paste the text in.
+              you picked beats one a search guessed at. When a platform will not show its words to Nexus, paste the text in.
             </p>
           </details>
         </aside>
@@ -342,7 +342,7 @@ export default function EngagePage() {
               </div>
             </div>
             <div className="note small">
-              Leave it blank and Traction looks for people choosing a bike, fleets going electric, range and charging,
+              Leave it blank and Nexus looks for people choosing a bike, fleets going electric, range and charging,
               running cost, and ownership after a year. It takes about four minutes. Most of what it finds is on Reddit, where
               riders ask these questions. Search sees very few LinkedIn and X posts, so for those, and for Instagram and
               Facebook, paste the post’s link.

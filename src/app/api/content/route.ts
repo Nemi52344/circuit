@@ -76,8 +76,12 @@ export const GET = handleUser(async (_req, user) => {
     SELECT s.id, s.date, s.time, s.topic, s.format, s.stage, s.status, s.platforms, cr.file_id
     FROM slots s LEFT JOIN creations cr ON cr.id = s.final_creation_id
     WHERE NOT EXISTS (SELECT 1 FROM posts p WHERE p.slot_id = s.id)
-      AND s.date >= ? AND s.date <= ? ORDER BY s.date, s.time`)
-    .all(new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10), new Date(Date.now() + 62 * 86400000).toISOString().slice(0, 10)) as
+      AND ((s.date >= ? AND s.date <= ?) OR (s.stage >= 4 AND s.date >= ? AND s.date <= ?)) ORDER BY s.date, s.time`)
+    .all(new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10), new Date(Date.now() + 62 * 86400000).toISOString().slice(0, 10),
+      /* A post with drafts made is real work. It stays on the board after its day has passed,
+         for three months, until somebody approves it or drops it; a week was hiding a finished
+         post that Approvals was still asking about. */
+      new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10), new Date(Date.now() + 62 * 86400000).toISOString().slice(0, 10)) as
     { id: string; date: string; time: string; topic: string; format: string; stage: number; status: string; platforms: string; file_id: string | null }[];
   const ready = new Set(approveReady());
   for (const s of slots) {

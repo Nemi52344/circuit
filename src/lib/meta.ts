@@ -223,7 +223,7 @@ export async function discoverInstagramAccounts(token?: string): Promise<IgAccou
 }
 
 /* What Meta itself says about a token: when it runs out and what it is allowed to do.
-   Traction stores both, so it can warn before the token dies and show which permissions are
+   Nexus stores both, so it can warn before the token dies and show which permissions are
    missing for publishing, comments or ads instead of failing later with a cryptic error. */
 export type TokenInfo = { valid: boolean; expires_at: string; never: boolean; scopes: string[]; app: string };
 
@@ -248,9 +248,9 @@ export async function tokenInfo(token: string): Promise<TokenInfo | null> {
 }
 
 /* Keeping the connection alive without anyone remembering to. Meta will swap a valid token for
-   a fresh 60-day one, but only while the current one still works — so Traction does the swap
+   a fresh 60-day one, but only while the current one still works — so Nexus does the swap
    well before the end rather than after it. The app id and secret are pasted once by the owner
-   and stay on this computer beside the token; Traction never sends them anywhere except to Meta. */
+   and stay on this computer beside the token; Nexus never sends them anywhere except to Meta. */
 export function renewalCredentials() {
   const id = getSetting("meta_app_id") || "";
   const secret = getSetting("meta_app_secret") || "";

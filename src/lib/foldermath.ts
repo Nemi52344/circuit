@@ -40,7 +40,7 @@ export function folderList(files: { folder?: string }[], extra: string[] = []): 
     .map(([path, count]) => ({ path, name: path.split("/").pop() || path, depth: path.split("/").length - 1, count }));
 }
 
-/* Where a file that is in no folder most likely belongs, from what Traction already knows
+/* Where a file that is in no folder most likely belongs, from what Nexus already knows
    about it. Empty means "leave it where it is": a plain upload says nothing about itself. */
 export function suggestFolder(
   f: { kind: string; brand?: number; created_at?: string },

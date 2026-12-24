@@ -12,7 +12,7 @@ export type AskIntent = {
   range: AskRange | null;
   /* "late", "overdue", "behind". */
   late: boolean;
-  /* Platforms named, as Traction spells them. */
+  /* Platforms named, as Nexus spells them. */
   platforms: string[];
 };
 

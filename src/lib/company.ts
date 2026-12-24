@@ -10,10 +10,10 @@ import { agentFor, defaultAgentFor, textEngine, WORK_KINDS } from "@/lib/agentte
    off, published. Each step says honestly how it gets done today, because "an agent does it"
    means three different things here:
      agent   - it happens by itself, done by that role.
-     circuit - Traction does it with its own tools; no AI is involved.
-     people  - a person does it in Traction.
+     circuit - Nexus does it with its own tools; no AI is involved.
+     people  - a person does it in Nexus.
      ask     - done when somebody asks for it, in the box on Home.
-   The roles are Traction's own, each working by its skills. When the agent team in the separate
+   The roles are Nexus's own, each working by its skills. When the agent team in the separate
    app is the chosen engine they are that team's agents instead, and the first kind can then be
    re-pointed from this page. */
 
@@ -35,14 +35,14 @@ const STEPS: Omit<WorkStep, "who" | "default_who" | "done_30d">[] = [
   { key: "copy", stage: "Write", label: "Captions", what: "One caption per platform, in that platform's style", mode: "agent" },
   { key: "image", stage: "Design", label: "Posters and pictures", what: "Draws each draft you ask for in Studio, from the reference and the product photo", mode: "agent" },
   { key: "signoff", stage: "Approve", label: "Sign-off", what: "A person reads the post and approves it", mode: "people" },
-  { key: "publish-meta", stage: "Publish", label: "Instagram and Facebook", what: "Traction posts through its own Meta connection, after approval", mode: "circuit" },
+  { key: "publish-meta", stage: "Publish", label: "Instagram and Facebook", what: "Nexus posts through its own Meta connection, after approval", mode: "circuit" },
   { key: "publish", stage: "Publish", label: "LinkedIn", what: "Posts it after sign-off, when you press Publish", mode: "agent" },
   { key: "seo", stage: "Grow", label: "Blogs and search", what: "Keyword work and blog articles", mode: "ask" },
   { key: "email", stage: "Grow", label: "Emails", what: "Newsletters and follow-up sequences", mode: "ask" },
   { key: "ads", stage: "Grow", label: "Paid ads", what: "Ad copy and campaign plans", mode: "ask" },
 ];
 const FIXED: Record<string, string> = {
-  signoff: "Your team", "publish-meta": "Traction",
+  signoff: "Your team", "publish-meta": "Nexus",
   seo: "SEO Specialist", email: "Email Marketing Specialist", ads: "Paid Ads Specialist",
 };
 
@@ -102,7 +102,7 @@ export function workSteps(): WorkStep[] {
 }
 export const isRoutable = (kind: string) => WORK_KINDS.includes(kind);
 
-/* Traction's own roles, drawn from the work itself: whoever a step names is on the chart. */
+/* Nexus's own roles, drawn from the work itself: whoever a step names is on the chart. */
 function ownRoles(steps: WorkStep[]): OrgAgent[] {
   const by = new Map<string, WorkStep[]>();
   for (const s of steps) if (s.mode === "agent" || s.mode === "ask") by.set(s.who, [...(by.get(s.who) || []), s]);

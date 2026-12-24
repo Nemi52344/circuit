@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 /* Turning the hand-over on and off, and saying plainly what it exposes.
 
-   The key is shown in full exactly once, when it is made. Traction has to keep it to check the
+   The key is shown in full exactly once, when it is made. Nexus has to keep it to check the
    next request, so this is not a password store pretending otherwise — it is simply that a key
    left on screen is a key read over a shoulder. Making a new one invalidates the old. */
 
@@ -25,7 +25,7 @@ export const GET = handle(async () => {
       "A way to record the live URL once it has gone out",
     ],
     withholds: [
-      "Instagram and Facebook — Traction publishes those itself",
+      "Instagram and Facebook — Nexus publishes those itself",
       "Your Meta token, Higgsfield keys and every other secret",
       "Bills, card statements and what marketing costs",
       "Brand settings, knowledge, intel and the rest of the app",

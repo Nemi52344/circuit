@@ -80,7 +80,7 @@ export function PosterInsights({ push }: { push: (t: string, tone?: string) => v
       {d?.advice.length ? (
         <ul className="work-advice">{d.advice.map((a) => <li key={a}>{a}</li>)}</ul>
       ) : d && d.tagged < 6 ? (
-        <div className="note small"><strong>Not enough read yet</strong>Press the button above a few times. Traction needs at least three posters on each side of a comparison before it will call anything a pattern.</div>
+        <div className="note small"><strong>Not enough read yet</strong>Press the button above a few times. Nexus needs at least three posters on each side of a comparison before it will call anything a pattern.</div>
       ) : null}
 
       {d?.splits.length ? (

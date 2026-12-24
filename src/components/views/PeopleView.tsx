@@ -5,20 +5,22 @@ import { useToast, Empty } from "@/components/ui";
 import { useMe } from "@/components/Gate";
 import { ROLES, asRole, can, type Role } from "@/lib/roles";
 
-/* Who can use Traction, and what each of them may do.
+/* Who can use Nexus, and what each of them may do.
 
    Five roles. The one that matters is approver: somebody who can sign work off and cannot make
    any of it. Separating those two is the only thing that makes a sign-off mean anything —
    otherwise the person who wrote the post is also the person who decided it was ready, which
    is one person twice rather than two people. */
 
-type User = { id: string; name: string; email: string; role: Role; active: number; created_at: string };
+type User = { id: string; name: string; email: string; role: Role; active: number; created_at: string; pending?: number };
 
 export default function PeoplePage() {
   const { me } = useMe();
   const [users, setUsers] = useState<User[]>([]);
   const [add, setAdd] = useState({ name: "", email: "", role: "creator" as Role, password: "" });
   const [reset, setReset] = useState<Record<string, string>>({});
+  /* The role each waiting request will be approved as. */
+  const [asRoleFor, setAsRoleFor] = useState<Record<string, Role>>({});
   const [busy, setBusy] = useState(false);
   const { push, view } = useToast();
 
@@ -58,6 +60,12 @@ export default function PeoplePage() {
         </div>
       </div>
 
+      {admin && users.some((u) => u.pending) ? (
+        <p className="note" style={{ margin: 0 }}>
+          <strong>{users.filter((u) => u.pending).length} asking for an account.</strong> They cannot sign in until you approve them. Choose a role and approve, or refuse.
+        </p>
+      ) : null}
+
       <section className="panel stack">
         <div className="panel-head" style={{ marginBottom: 0 }}><h3>On the system</h3><span className="small muted">{users.length}</span></div>
         {users.length === 0 ? <Empty title="Nobody yet" /> : (
@@ -70,11 +78,30 @@ export default function PeoplePage() {
                     <td className="strong">{u.name}{u.id === me?.id ? <span className="small muted"> · you</span> : null}</td>
                     <td className="muted">{u.email}</td>
                     <td>
-                      <strong>{labelOf(u.role).label}</strong>
-                      <div className="small muted">{labelOf(u.role).what}</div>
+                      {u.pending ? <span className="muted">Not decided</span> : <>
+                        <strong>{labelOf(u.role).label}</strong>
+                        <div className="small muted">{labelOf(u.role).what}</div>
+                      </>}
                     </td>
-                    <td className={u.active ? "" : "muted"}>{u.active ? "Active" : "Switched off"}</td>
-                    {admin ? (
+                    <td className={u.active ? "" : "muted"}>{u.pending ? "Asked for an account" : u.active ? "Active" : "Switched off"}</td>
+                    {admin && u.pending ? (
+                      <td>
+                        <span className="actions">
+                          <select className="input small" aria-label={`Role for ${u.name}`} value={asRoleFor[u.id] || "creator"}
+                            onChange={(e) => setAsRoleFor((r) => ({ ...r, [u.id]: e.target.value as Role }))}>
+                            {ROLES.map((r) => <option key={r.role} value={r.role}>{r.label}</option>)}
+                          </select>
+                          <button className="btn small primary" type="button"
+                            onClick={() => patch({ id: u.id, approve: true, role: asRoleFor[u.id] || "creator" }, "Approved. They can sign in now")}>
+                            Approve
+                          </button>
+                          <button className="btn small ghost" type="button"
+                            onClick={() => patch({ id: u.id, refuse: true }, "Refused and removed")}>
+                            Refuse
+                          </button>
+                        </span>
+                      </td>
+                    ) : admin ? (
                       <td>
                         <span className="actions">
                           <select className="input small" aria-label={`Role for ${u.name}`} value={asRole(u.role)}

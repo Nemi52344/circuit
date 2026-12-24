@@ -6,22 +6,22 @@ import path from "path";
 
 /* The door Mark comes through.
 
-   Traction can publish to Instagram and the Facebook page itself, through Meta's own API. It
+   Nexus can publish to Instagram and the Facebook page itself, through Meta's own API. It
    cannot publish to LinkedIn or X: LinkedIn only lets approved partner apps post, and X now
    charges per post. Mark — the ChatGPT dot — has its own cloud browser already signed in to
-   both, so the work it can do is exactly the work Traction cannot.
+   both, so the work it can do is exactly the work Nexus cannot.
 
-   So this is a hand-over, not an integration. Traction stays the record: it decides what goes
+   So this is a hand-over, not an integration. Nexus stays the record: it decides what goes
    out, when, and with which picture, and it keeps the evidence afterwards. Mark is told about
    one post at a time and reports back where it landed.
 
    Three things live behind this door and nothing else. Mark cannot read the brand, the bills,
    the card statements, the settings or any token — not because it would misuse them, but
    because this endpoint is reachable from outside this computer and an endpoint should offer only
-   what its job needs. If LinkedIn and X publishing ever moves into Traction proper, this file
+   what its job needs. If LinkedIn and X publishing ever moves into Nexus proper, this file
    is the only thing to delete. */
 
-/* LinkedIn and X only. Instagram and Facebook are Traction's own work and are deliberately not
+/* LinkedIn and X only. Instagram and Facebook are Nexus's own work and are deliberately not
    offered here — handing them to a browser agent would swap a supported API for screen-driving,
    and lose the audit trail that comes with publishing as the app. */
 export const HANDOFF_PLATFORMS = ["LinkedIn", "X"] as const;
@@ -101,7 +101,7 @@ export async function postForHandoff(id: string): Promise<HandoffPost | null> {
   const post = dueForHandoff(3650).find((p) => p.id === id);
   if (!post) return null;
 
-  /* Mark goes through the same gate as Traction's own publishing. An agent on somebody else's
+  /* Mark goes through the same gate as Nexus's own publishing. An agent on somebody else's
      computer is the last caller that should get an exception from sign-off.
 
      A blocked post hands back the reason and nothing else — no caption, no picture. Returning
@@ -134,7 +134,7 @@ export async function postForHandoff(id: string): Promise<HandoffPost | null> {
   }
   const full = tryFilePath(f);
   if (!fs.existsSync(full)) {
-    post.image_note = "The picture is not stored in Traction. Post the words alone and say so.";
+    post.image_note = "The picture is not stored in Nexus. Post the words alone and say so.";
     return post;
   }
   const up = await uploadPublic("handoff", `${id}${path.extname(f.name) || ".jpg"}`, fs.readFileSync(full), f.mime || "image/jpeg");
@@ -154,7 +154,7 @@ export function recordPublished(id: string, url: string): { ok: boolean; error?:
   const post = db.prepare("SELECT platform, status FROM posts WHERE id = ?").get(id) as { platform: string; status: string } | undefined;
   if (!post) return { ok: false, error: "That post is not here any more" };
   if (!(HANDOFF_PLATFORMS as readonly string[]).includes(post.platform)) {
-    return { ok: false, error: `${post.platform} is published by Traction itself, not through the hand-over` };
+    return { ok: false, error: `${post.platform} is published by Nexus itself, not through the hand-over` };
   }
   if (post.status === "posted") return { ok: false, error: "That one is already marked as gone out" };
 

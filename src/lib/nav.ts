@@ -48,7 +48,7 @@ export const NAV: NavItem[] = [
   /* Press releases, investors, filings. */
   { href: "/ir", label: "PR & IR", group: "Investor relations", icon: "handshake", needs: "manage" },
 
-  /* Kept, working, and rarely the reason anybody opens Traction. */
+  /* Kept, working, and rarely the reason anybody opens Nexus. */
   /* Adding a brand: who it is, its samples, its competitors, then the agents fill its calendar. */
   { href: "/onboarding", label: "New brand", group: "Automation", icon: "bulb", needs: "manage", more: true },
   { href: "/slots", label: "All posts", group: "Marketing", icon: "wall", more: true },

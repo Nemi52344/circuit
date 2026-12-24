@@ -38,7 +38,7 @@ export type ImportItem = {
 };
 
 const BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
-const FEED_UA = "Traction/1.0 (local marketing workspace; contact: the owner of this install)";
+const FEED_UA = "Nexus/1.0 (local marketing workspace; contact: the owner of this install)";
 export const DEFAULT_RIGHTS = "Third-party. Reference only, do not publish.";
 const IMAGE_EXT = /\.(jpe?g|png|webp|gif|avif)$/i;
 
@@ -351,7 +351,7 @@ export function ensureDefaultRoot() {
   for (const d of ["Ola Electric", "Ather", "TVS", "Bajaj", "Revolt", "Ultraviolette", "BNC Motors (own)"]) fs.mkdirSync(path.join(DEFAULT_ROOT, d), { recursive: true });
   fs.writeFileSync(
     path.join(DEFAULT_ROOT, "README.txt"),
-    "Traction inspiration root folder.\n\nOne subfolder per company. Drop images (jpg, png, webp, gif) inside.\nThe Inspiration screen lists every folder here; Import stores the images in Traction's database and records the folder name as the competitor.\nYou can point Traction at a different root folder from the Inspiration screen.\n",
+    "Nexus inspiration root folder.\n\nOne subfolder per company. Drop images (jpg, png, webp, gif) inside.\nThe Inspiration screen lists every folder here; Import stores the images in Nexus's database and records the folder name as the competitor.\nYou can point Nexus at a different root folder from the Inspiration screen.\n",
   );
 }
 export type FolderImage = { name: string; path: string; size: number; mtime: string; imported: boolean };

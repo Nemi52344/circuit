@@ -10,9 +10,9 @@ import { remember, knowledgeBrief, knowledgeCounts, type Incoming } from "@/lib/
 
 /* An agent is one job you would otherwise do yourself, written down once.
 
-   It has a name, what it is for, the instruction, and which of Traction's own knowledge it
+   It has a name, what it is for, the instruction, and which of Nexus's own knowledge it
    should be handed before it starts — the brand, what has worked, this month's plan, the
-   brochures. Traction runs it on the owner's own ChatGPT sign-in, read-only, and keeps the
+   brochures. Nexus runs it on the owner's own ChatGPT sign-in, read-only, and keeps the
    answer. Agents are the pieces; workflows chain them together. */
 
 export type ContextKey = "brand" | "results" | "posters" | "plan" | "competitors" | "documents" | "knowledge";
@@ -28,7 +28,7 @@ export const CONTEXT_LABEL: Record<ContextKey, string> = {
   plan: "This month's posts",
   competitors: "Competitors and their last posts",
   documents: "Brochures and documents",
-  knowledge: "What Traction has learned so far",
+  knowledge: "What Nexus has learned so far",
 };
 
 export function listAgents(): Agent[] {
@@ -104,17 +104,17 @@ export async function runAgent(agent: Agent, extra?: Record<string, unknown>): P
   const prompt = [
     // an agent that files findings is keeping up with the market, whatever it is called
     /"findings"/.test(shape) ? playbook("watch") : "",
-    `You are "${agent.name}", an agent inside Traction, a marketing app for ${getBrand().name}.`,
+    `You are "${agent.name}", an agent inside Nexus, a marketing app for ${getBrand().name}.`,
     agent.purpose ? `What you are for: ${agent.purpose}` : "",
     agent.prompt,
     "Rules:",
     "- Only state facts you found in the data given or in sources you searched. Never invent product numbers; write [check spec sheet] instead.",
     "- If your answer has a \"findings\" list, every entry MUST carry a real source_url you actually read. An entry without one is thrown away, so do not pad the list.",
-    "- Do not repeat something already in what Traction knows unless it has genuinely changed; say what changed.",
+    "- Do not repeat something already in what Nexus knows unless it has genuinely changed; say what changed.",
     "- Plain text in every field. No markdown, no emoji.",
     "- Return ONLY one JSON object, no commentary and no code fence.",
     `JSON shape: ${shape}`,
-    Object.keys(context).length ? `What Traction knows:\n${JSON.stringify(context).slice(0, 60000)}` : "",
+    Object.keys(context).length ? `What Nexus knows:\n${JSON.stringify(context).slice(0, 60000)}` : "",
     extra && Object.keys(extra).length ? `For this run:\n${JSON.stringify(extra).slice(0, 20000)}` : "",
   ].filter(Boolean).join("\n");
 
@@ -152,7 +152,7 @@ function recordRun(id: string, ok: boolean, error: string, seconds: number) {
   } catch { /* an older database without these columns must not break the run itself */ }
 }
 
-/* The agents Traction ships with. They are ordinary agents: editable, and the owner can add
+/* The agents Nexus ships with. They are ordinary agents: editable, and the owner can add
    their own beside them. Seeded once. */
 const BUILTIN: { name: string; purpose: string; prompt: string; shape: string; context: ContextKey[]; search: number }[] = [
   {
@@ -179,7 +179,7 @@ const BUILTIN: { name: string; purpose: string; prompt: string; shape: string; c
   {
     name: "Market watch",
     purpose: "Goes looking for what changed in the Indian electric two-wheeler market",
-    prompt: "Search the web for what has changed in the last 14 days for electric two-wheelers in India: subsidy and policy changes (PM E-DRIVE, FAME, state schemes, road tax, GST), safety and homologation rules, charging infrastructure, battery supply and prices, and category sales numbers. Prefer primary sources — a ministry page, a company announcement, an industry body — over a blog repeating them. Skip anything already in what Traction knows unless it has moved.",
+    prompt: "Search the web for what has changed in the last 14 days for electric two-wheelers in India: subsidy and policy changes (PM E-DRIVE, FAME, state schemes, road tax, GST), safety and homologation rules, charging infrastructure, battery supply and prices, and category sales numbers. Prefer primary sources — a ministry page, a company announcement, an industry body — over a blog repeating them. Skip anything already in what Nexus knows unless it has moved.",
     shape: `{"summary":"3-5 sentences on the state of play","findings":[{"kind":"policy|competitor|market|audience|product|trend|risk","title":"the fact in one line","body":"2-3 sentences of detail","why":"why it matters to BNC, one line","source_name":"publication or site","source_url":"the page you read","dated":"YYYY-MM-DD if known","confidence":"high|medium|low","tags":["2-4 short tags"]}]}`,
     context: ["brand", "knowledge"], search: 1,
   },

@@ -61,7 +61,7 @@ export const POST = handle(async (req) => {
       const f = getFile(fid);
       if (!f) return fail("A source image is missing from the library");
       const abs = tryFilePath(f);
-      if (!fs.existsSync(abs)) return fail(`${f.name} is not stored in Traction`);
+      if (!fs.existsSync(abs)) return fail(`${f.name} is not stored in Nexus`);
       urls.push(await uploadImage(creds, fs.readFileSync(abs), f.mime));
     }
 

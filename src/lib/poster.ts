@@ -9,9 +9,9 @@ import { pathToFileURL } from "node:url";
 
 const run = promisify(execFile);
 
-/* Posters Traction makes itself.
+/* Posters Nexus makes itself.
 
-   Until now the only way to get a picture out of Traction was the render queue: a prompt goes
+   Until now the only way to get a picture out of Nexus was the render queue: a prompt goes
    to an image model and something plausible comes back, on Higgsfield credits. That is the
    right tool for a scene nobody has photographed. It is the wrong tool for a poster, where the
    job is to put a real number and a real product photograph in front of somebody — a generated
@@ -143,7 +143,7 @@ function nemiLogo(): string {
   return logoData;
 }
 
-/* `web` is the preview inside Traction: the page is served over http, where a file:// picture is
+/* `web` is the preview inside Nexus: the page is served over http, where a file:// picture is
    refused, so the photograph is asked for by URL instead. The printed poster keeps the path,
    because headless Chrome is not signed in. */
 export function posterHtml(spec: PosterSpec, opts: { web?: boolean } = {}): string {
@@ -414,7 +414,7 @@ export function posterHtml(spec: PosterSpec, opts: { web?: boolean } = {}): stri
 
 export type MadePoster = { file_id: string; creation_id: string | null; name: string; width: number; height: number };
 
-/* Render the template and put the result where the rest of Traction expects to find a picture:
+/* Render the template and put the result where the rest of Nexus expects to find a picture:
    the file store, and — when it belongs to a slot — a creation, which is what the calendar
    draws its thumbnail from. Doing only the first is what made the first attempt invisible. */
 export async function makePoster(spec: PosterSpec, opts: { slot_id?: string | null; title?: string } = {}): Promise<MadePoster> {

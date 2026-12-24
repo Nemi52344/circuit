@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, postJson, fmtDay } from "@/lib/api";
 import { Pill, Empty, Modal, useToast } from "@/components/ui";
 
-/* What Traction thinks it should become next.
+/* What Nexus thinks it should become next.
 
    It reads its own specification and its own health, then proposes the next few pieces of work
    with a plan concrete enough to hand to whoever writes the code. It stops at the plan: the app
@@ -17,7 +17,7 @@ type Item = {
 type Data = { items: Item[]; built: number; unbuilt: number; problems: string[]; size: Record<string, number> };
 
 const LANES: { key: Item["status"]; label: string; note: string }[] = [
-  { key: "proposed", label: "Suggested", note: "Traction thinks these are worth doing" },
+  { key: "proposed", label: "Suggested", note: "Nexus thinks these are worth doing" },
   { key: "next", label: "Agreed", note: "You said yes; not started" },
   { key: "doing", label: "Being built", note: "Someone is on it" },
   { key: "done", label: "Built", note: "" },
@@ -68,7 +68,7 @@ export default function BuildPage() {
         <div>
           <h1>What to build next</h1>
           <p className="lede">
-            Traction reads its own specification and its own health, then says what is worth building next
+            Nexus reads its own specification and its own health, then says what is worth building next
             and how. It writes the plan; it does not write itself — you decide, and the code is written with someone watching.
           </p>
         </div>
@@ -123,7 +123,7 @@ export default function BuildPage() {
         ) : null
       ))}
 
-      {!d.items.length ? <Empty title="Nothing on the board" hint="Press Ask what's next. Traction will read its own spec and health and suggest three things." /> : null}
+      {!d.items.length ? <Empty title="Nothing on the board" hint="Press Ask what's next. Nexus will read its own spec and health and suggest three things." /> : null}
 
       {open ? (
         <Modal title={open.title} eyebrow={`${open.kind}${open.requirement ? ` · ${open.requirement}` : ""}${open.effort ? ` · ${open.effort}` : ""}`} onClose={() => setOpen(null)}>

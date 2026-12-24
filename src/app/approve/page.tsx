@@ -247,7 +247,7 @@ function ApprovedRow({ post, d, load, push }: { post: Post; d: Data; load: () =>
           : how?.ready ? <div className="actions"><button type="button" className="btn small primary" disabled={busy} onClick={go}>{busy ? "Publishing…" : `Publish on ${post.platform}`}</button></div>
           : (
             <div className="stack" style={{ gap: 6 }}>
-              <p className="small muted" style={{ margin: 0 }}>{how?.note || `Traction can't post to ${post.platform}.`} {post.platform === "X" ? "Press Open X, add the picture and post it there. Then paste the link here." : "Post it yourself, then paste the link."}</p>
+              <p className="small muted" style={{ margin: 0 }}>{how?.note || `Nexus can't post to ${post.platform}.`} {post.platform === "X" ? "Press Open X, add the picture and post it there. Then paste the link here." : "Post it yourself, then paste the link."}</p>
               <div className="actions">
                 {post.platform === "X" ? <a className="btn small primary" href={`https://x.com/intent/post?text=${encodeURIComponent(post.caption)}`} target="_blank" rel="noreferrer">Open X with the words in</a> : null}
                 {post.file_id ? <a className="btn small" href={fileUrl(post.file_id)} download={`${(post.topic || "picture").replace(/[^a-z0-9]+/gi, "-").slice(0, 50)}.png`}>Save the picture</a> : null}

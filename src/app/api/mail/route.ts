@@ -25,8 +25,8 @@ export const POST = handleCan("manage", async (req) => {
     const pdf = latestPdf();
     const r = await sendGraphMail({
       to: b.to,
-      subject: pdf ? `Traction test — ${pdf.name}` : "Traction test message",
-      html: "<p>This is Traction checking it can send from your Microsoft 365 mailbox with a real attachment.</p><p>If the briefing PDF is attached to this message, the daily intel will arrive the same way at 9am.</p>",
+      subject: pdf ? `Nexus test — ${pdf.name}` : "Nexus test message",
+      html: "<p>This is Nexus checking it can send from your Microsoft 365 mailbox with a real attachment.</p><p>If the briefing PDF is attached to this message, the daily intel will arrive the same way at 9am.</p>",
       kind: "test",
       attachments: pdf ? [{ name: pdf.name, mime: pdf.mime, bytes: Buffer.from(pdf.bytes) }] : [],
     });
@@ -40,11 +40,11 @@ export const POST = handleCan("manage", async (req) => {
     const pdf = latestPdf();
     const r = await sendMail({
       to: b.to || "",
-      subject: "Traction test message",
-      body: `This is Traction checking it can reach your inbox through the Zapier hook.\n\nIf you are reading this, the daily intel and anything else Traction sends will arrive the same way.${pdf?.pdf_url ? `\n\nThe briefing PDF: ${pdf.pdf_url}` : ""}`,
+      subject: "Nexus test message",
+      body: `This is Nexus checking it can reach your inbox through the Zapier hook.\n\nIf you are reading this, the daily intel and anything else Nexus sends will arrive the same way.${pdf?.pdf_url ? `\n\nThe briefing PDF: ${pdf.pdf_url}` : ""}`,
       html: `<div style="font-family:-apple-system,Segoe UI,sans-serif;font-size:15px;line-height:1.6;color:#17191A;max-width:640px">`
         + `<div style="font-family:'IBM Plex Mono',Menlo,monospace;font-size:12px;letter-spacing:.18em;color:#10A37E;margin-bottom:18px">NEMI LMM &middot; CIRCUIT &middot; TEST</div>`
-        + `<p>Team,</p><p>This is Traction checking it can reach your inbox through the Zapier hook.</p>`
+        + `<p>Team,</p><p>This is Nexus checking it can reach your inbox through the Zapier hook.</p>`
         + `<p>If you are reading this${pdf?.pdf_url ? " with the briefing attached" : ""}, the daily intel will arrive the same way at 09:30.</p></div>`,
       kind: "test",
       attachment_url: pdf?.pdf_url || "",

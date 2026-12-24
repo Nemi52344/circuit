@@ -8,7 +8,7 @@ import "./intel.css";
 /* The morning briefing for the whole group, and everything it has ever said.
 
    Ten verticals, scored, with the day's theme on top. Anything scoring 7 or more also goes
-   into what Traction knows, so a policy change found here turns up in the content plan without
+   into what Nexus knows, so a policy change found here turns up in the content plan without
    anyone carrying it across. */
 
 type Item = {
@@ -33,7 +33,7 @@ export default function IntelPage() {
   const [run, setRun] = useState<Run | null>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<{ title: string; text: string } | null>(null);
-  /* The briefing being read, inside Traction rather than in another browser tab. */
+  /* The briefing being read, inside Nexus rather than in another browser tab. */
   const [reading, setReading] = useState<Pdf | null>(null);
   useEffect(() => {
     if (!reading) return;
@@ -51,7 +51,7 @@ export default function IntelPage() {
     try {
       const r = await postJson<Run>("/api/intel", { action: "run", email });
       setRun(r);
-      push(`${r.items.length} items in ${r.seconds}s${r.filed?.added ? `, ${r.filed.added} added to what Traction knows` : ""}${r.mailed ? (r.mailed.status === "sent" ? ", emailed" : `, but the email failed: ${r.mailed.error}`) : ""}`, r.mailed && r.mailed.status !== "sent" ? "bad" : "ok");
+      push(`${r.items.length} items in ${r.seconds}s${r.filed?.added ? `, ${r.filed.added} added to what Nexus knows` : ""}${r.mailed ? (r.mailed.status === "sent" ? ", emailed" : `, but the email failed: ${r.mailed.error}`) : ""}`, r.mailed && r.mailed.status !== "sent" ? "bad" : "ok");
       load();
     } catch (e) {
       push((e as Error).message, "bad");
@@ -128,8 +128,8 @@ export default function IntelPage() {
         <div>
           <h1>Daily intel</h1>
           <p className="lede">
-            Claude writes the briefing each morning. Traction takes it from the folder, keeps it, and sends it on.
-            Anything filed from it reaches <Link href="/knowledge" style={{ textDecoration: "underline" }}>what Traction knows</Link>, so it shows up in the content plan too.
+            Claude writes the briefing each morning. Nexus takes it from the folder, keeps it, and sends it on.
+            Anything filed from it reaches <Link href="/knowledge" style={{ textDecoration: "underline" }}>what Nexus knows</Link>, so it shows up in the content plan too.
           </p>
         </div>
         <span className="actions">
@@ -149,7 +149,7 @@ export default function IntelPage() {
           </span>
         </div>
         <p className="small muted" style={{ margin: 0 }}>
-          Drop this morning&apos;s PDF here and Traction takes it within the minute: the file goes into the database,
+          Drop this morning&apos;s PDF here and Nexus takes it within the minute: the file goes into the database,
           a copy goes up for a web address, it joins the archive, and at 09:30 it goes out by email.
           Put the date in the filename and it lands on the right day.
         </p>
@@ -160,7 +160,7 @@ export default function IntelPage() {
         <details className="more">
           <summary>No briefing from Claude this morning? ›</summary>
           <p className="small muted" style={{ marginTop: 8 }}>
-            Traction can do the sweep itself — {d.verticals.length} verticals, scored, and it prints its own PDF.
+            Nexus can do the sweep itself — {d.verticals.length} verticals, scored, and it prints its own PDF.
             Slower and plainer than Claude&apos;s, so it is the stand-in, not the plan.
           </p>
           <button className="btn small" type="button" disabled={busy} onClick={() => sweep(false)}>{busy ? "Sweeping…" : "Sweep it here instead"}</button>

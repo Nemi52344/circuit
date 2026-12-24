@@ -1030,7 +1030,7 @@ export default function ReceptionTracker({ view, push, go }: { view: "drafts" | 
       </section>
 
       <p className="rt-note">
-        Only items that are live are listed under Posted. Prices: Nasdaq&apos;s daily history for BHAV, to {k ? day(k.last_date) : "—"}, updated by Traction on its own a few times a day
+        Only items that are live are listed under Posted. Prices: Nasdaq&apos;s daily history for BHAV, to {k ? day(k.last_date) : "—"}, updated by Nexus on its own a few times a day
         {d.prices_state?.checked_at ? ` (last checked ${new Date(d.prices_state.checked_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })})` : ""}.
         {d.prices_state?.error ? <b className="down"> The last check failed: {d.prices_state.error}.</b> : null}{" "}
         {can ? (
@@ -1047,7 +1047,7 @@ export default function ReceptionTracker({ view, push, go }: { view: "drafts" | 
             }}
           >{fetching ? "Checking…" : "Update prices now"}</button>
         ) : null}{" "}
-        Trust and deadline: BHAV 10-Q for the quarter to 30 Jun 2026. Edits save straight to Traction, and the price and volume windows recalculate from the new rows.
+        Trust and deadline: BHAV 10-Q for the quarter to 30 Jun 2026. Edits save straight to Nexus, and the price and volume windows recalculate from the new rows.
       </p>
     </div>
   );

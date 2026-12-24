@@ -143,7 +143,7 @@ export default function Nav() {
       <div className="brand">
         <div className="brand-mark" aria-hidden="true" />
         <div>
-          <strong className="brand-name">Traction</strong>
+          <strong className="brand-name">Nexus</strong>
           <small>{brandNow && brandNow.slug !== "bnc" ? `${brandNow.name} marketing` : "BNC Motors marketing"}</small>
         </div>
         <button type="button" className="nav-toggle" aria-expanded={open} aria-controls="primary-nav" onClick={() => setOpen((o) => !o)}>

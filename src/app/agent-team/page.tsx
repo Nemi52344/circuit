@@ -70,7 +70,7 @@ export default function AgentTeamPage() {
                 {open(t.link, "Open")}{" "}
                 {canBring ? (
                   <button className="btn small" onClick={() => { setOpenRow(openRow === t.id ? "" : t.id); setDate(""); setPlats([]); }}>
-                    {brought[t.id] ? "Bring in again" : "Bring into Traction"}
+                    {brought[t.id] ? "Bring in again" : "Bring into Nexus"}
                   </button>
                 ) : null}
               </td>

@@ -1,4 +1,4 @@
-/* The days of the week, spelled the way Traction writes them.
+/* The days of the week, spelled the way Nexus writes them.
 
    Here rather than beside the repeating-post code for the same reason META_SCOPES lives among
    the types: the calendar is a client component, and reaching into lib/series for one array

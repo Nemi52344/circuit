@@ -5,14 +5,14 @@ import { userError } from "@/lib/http";
 
 /* Work that arrives by email.
 
-   Traction reads one folder of one Outlook mailbox — "Circuit" unless you name another — and
+   Nexus reads one folder of one Outlook mailbox — "Circuit" unless you name another — and
    each new message there becomes a request on the Work page, read into tasks and given out
    exactly like a pasted message. It reads only: nothing in the mailbox is moved, marked or
    deleted, and it never looks at mail from before the folder was connected.
 
    One folder rather than the whole inbox on purpose. An inbox is mostly not work; a folder is
    what somebody decided is work — by forwarding it there, or by an Outlook rule ("anything
-   from the sales head goes to Traction"). That keeps the decision with a person.
+   from the sales head goes to Nexus"). That keeps the decision with a person.
 
    It uses the same Microsoft 365 app as the briefing mail (Settings → Sending mail), which
    needs one more permission for this: Mail.Read, as an application permission, granted by an
@@ -126,7 +126,7 @@ export async function checkWorkMail(): Promise<{ found: number }> {
       if (m.receivedDateTime > newest) newest = m.receivedDateTime;
       if (seen.get(m.id)) continue;
       const fromAddr = (m.from?.emailAddress?.address || "").toLowerCase();
-      if (fromAddr && fromAddr === s.mailbox) continue; // Traction's own mail, or a note to self
+      if (fromAddr && fromAddr === s.mailbox) continue; // Nexus's own mail, or a note to self
       const subject = (m.subject || "").trim();
       const body = messageText(m);
       const text = [subject, body].filter(Boolean).join("\n\n").slice(0, 19000);

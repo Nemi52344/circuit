@@ -43,7 +43,7 @@ const MARKS: Record<string, { d: string; stroke?: boolean; extra?: React.ReactNo
 
 export function PlatformMark({ name, size = 15 }: { name: string; size?: number }) {
   const m = MARKS[name];
-  /* A platform Traction has no mark for still has to appear, so it falls back to
+  /* A platform Nexus has no mark for still has to appear, so it falls back to
      its first letter rather than vanishing from the day. */
   if (!m) {
     return (

@@ -4,9 +4,9 @@ import { listTasks } from "@/lib/books";
 import { people } from "@/lib/inbox";
 import { readQuestion, askScore, askExcerpt, type AskIntent } from "@/lib/askparse";
 
-/* The box at the top of Home: ask Traction anything.
+/* The box at the top of Home: ask Nexus anything.
 
-   A question is answered twice. First, at once, with what Traction itself holds: the tasks on
+   A question is answered twice. First, at once, with what Nexus itself holds: the tasks on
    the Work board, the calendar, the posts, what we know, the documents and the library. Those
    are looked up in the database and cost nothing. Then, when it is ready, with an answer
    written by Claude on this computer's own sign-in (or by the agent team's assistant when the
@@ -95,7 +95,7 @@ function pick<T>(rows: T[], filtered: boolean, score: (r: T) => number, max: num
 
 type Found = { matches: AskMatch[]; context: string };
 
-/* What Traction holds that bears on a question. Everything is read, nothing is written. */
+/* What Nexus holds that bears on a question. Everything is read, nothing is written. */
 export function searchCircuit(question: string, db: Database.Database = getDb()): Found {
   const today = new Date().toISOString().slice(0, 10);
   const q: AskIntent = readQuestion(question, today);
@@ -194,7 +194,7 @@ export function searchCircuit(question: string, db: Database.Database = getDb())
     `Calendar: ${ahead} post${ahead === 1 ? "" : "s"} planned in the next seven days.`,
     range ? `The question is about ${range.label} (${range.from} to ${range.to}).` : "",
   ].filter(Boolean).join("\n");
-  const context = `${head}\n\n${lines.length ? `Matches:\n${lines.join("\n")}` : "Nothing in Traction matched the words of the question."}`;
+  const context = `${head}\n\n${lines.length ? `Matches:\n${lines.join("\n")}` : "Nothing in Nexus matched the words of the question."}`;
   return { matches, context: context.slice(0, 9000) };
 }
 
@@ -204,10 +204,10 @@ const toMessage = (r: Row): AskMessage => ({
   answer: r.answer, status: r.status, note: r.note, by: r.by, created_at: r.created_at,
 });
 
-/* A question whose answer was being written when Traction stopped. */
+/* A question whose answer was being written when Nexus stopped. */
 function settle(db: Database.Database, r: Row): Row {
   if (r.status !== "thinking" || asking().has(r.id) || Date.now() - Date.parse(r.created_at) < 5000) return r;
-  const note = "Traction was restarted before the answer was finished. Ask again.";
+  const note = "Nexus was restarted before the answer was finished. Ask again.";
   db.prepare("UPDATE ask_messages SET status = 'failed', note = ?, updated_at = ? WHERE id = ? AND status = 'thinking'").run(note, now(), r.id);
   return { ...r, status: "failed", note };
 }
@@ -224,7 +224,7 @@ export function askThread(threadId: string, userId: string): AskMessage[] {
   return rows.map((r) => toMessage(settle(db, r)));
 }
 
-/* Everything Traction holds, written out for the model in one read: the company, the team, the
+/* Everything Nexus holds, written out for the model in one read: the company, the team, the
    Work board, the calendar, what was posted and how it did, the PR and IR tracker, what we
    know, the documents, the daily briefings and what runs by itself. The model is handed this
    with every message, so a conversation can go anywhere in the workspace without the person
@@ -343,16 +343,16 @@ export function briefing(db: Database.Database, admin: boolean): string {
 function prompt(brand: string, question: string, context: string, earlier: Row[], asJson: boolean): string {
   const today = new Date();
   return [
-    "This is a chat. A person is talking to you through the prompt bar of Traction, the workspace their company runs on. Behind that bar there is no character and no script: there is you, the model you actually are.",
+    "This is a chat. A person is talking to you through the prompt bar of Nexus, the workspace their company runs on. Behind that bar there is no character and no script: there is you, the model you actually are.",
     "",
-    "So be yourself. Answer exactly as you would in your own chat app: the same judgement, the same range, the same honesty, the same way of talking. Any subject is fine, whether it is their work, a piece of writing, code, a plan, a number, an opinion, or small talk. Think properly, say what you really think, disagree when you disagree, and ask a question back when one is genuinely needed. If you are asked what you are, say truthfully which model you are and that you are answering inside Traction.",
+    "So be yourself. Answer exactly as you would in your own chat app: the same judgement, the same range, the same honesty, the same way of talking. Any subject is fine, whether it is their work, a piece of writing, code, a plan, a number, an opinion, or small talk. Think properly, say what you really think, disagree when you disagree, and ask a question back when one is genuinely needed. If you are asked what you are, say truthfully which model you are and that you are answering inside Nexus.",
     "",
-    `What makes this better than a blank chat is that you know their workspace. Everything below "The workspace" is a live snapshot of what Traction holds for ${brand} right now. Treat it as things you simply know about this person's company, and use it whenever it bears on what they say, without being asked and without announcing where it came from. The company's facts come only from there: do not invent a task, a date, a figure or a name. When the snapshot does not hold something, say so plainly and carry on with what you do know. When the message has nothing to do with the company, just answer it.`,
+    `What makes this better than a blank chat is that you know their workspace. Everything below "The workspace" is a live snapshot of what Nexus holds for ${brand} right now. Treat it as things you simply know about this person's company, and use it whenever it bears on what they say, without being asked and without announcing where it came from. The company's facts come only from there: do not invent a task, a date, a figure or a name. When the snapshot does not hold something, say so plainly and carry on with what you do know. When the message has nothing to do with the company, just answer it.`,
     "",
     "A few practical things:",
     "- Write in Markdown when it helps: lists, bold, headings, tables and code blocks all show properly. A short reply to a short message is right; a long one when the question deserves it. There is no word limit.",
     "- You may search the web when the question is about the outside world and you need current facts.",
-    "- You are only talking. Do not change anything in Traction or on this computer, and do not open or read other files: everything you need is in this brief.",
+    "- You are only talking. Do not change anything in Nexus or on this computer, and do not open or read other files: everything you need is in this brief.",
     `- Today is ${today.toISOString().slice(0, 10)}, a ${today.toLocaleDateString("en-IN", { weekday: "long" })}.`,
     "",
     ...(earlier.length ? ["# The conversation so far", "", ...earlier.flatMap((e) => [`**They said:** ${e.question}`, "", `**You said:** ${e.answer.slice(0, 4000) || "(your answer did not arrive)"}`, ""])] : []),
@@ -399,9 +399,9 @@ async function write(db: Database.Database, row: Row, brand: string): Promise<vo
       const msg = (e as Error).message || "";
       console.warn(`[ask] the agent team did not answer ${row.id}: ${msg}`);
       if (e instanceof TeamUnreachable) { await own(); return; }
-      set("failed", { note: /has no "/.test(msg) ? `The agent team has no ${agentFor("ask")} yet, so nobody could write an answer. What Traction found is above.`
-        : /did not answer within/.test(msg) ? `${agentFor("ask")} took too long and the question was withdrawn. What Traction found is above. Ask again, or make the question shorter.`
-        : `${agentFor("ask")} could not answer this one. What Traction found is above. The reason is on its task in the agent app.` });
+      set("failed", { note: /has no "/.test(msg) ? `The agent team has no ${agentFor("ask")} yet, so nobody could write an answer. What Nexus found is above.`
+        : /did not answer within/.test(msg) ? `${agentFor("ask")} took too long and the question was withdrawn. What Nexus found is above. Ask again, or make the question shorter.`
+        : `${agentFor("ask")} could not answer this one. What Nexus found is above. The reason is on its task in the agent app.` });
       return;
     }
     const answer = typeof raw === "string" ? raw : typeof (raw as { answer?: unknown } | null)?.answer === "string" ? (raw as { answer: string }).answer : "";
@@ -411,14 +411,14 @@ async function write(db: Database.Database, row: Row, brand: string): Promise<vo
     const msg = (e as Error).message || "";
     console.warn(`[ask] no answer for ${row.id}: ${msg}`);
     set("failed", { note: /logged in|log ?in|signed in|not installed/i.test(msg) ? "Claude is not signed in on this computer. Sign in from Settings, then ask again."
-      : /took (too long|longer)/i.test(msg) ? "The AI took too long and was stopped. What Traction found is above. Ask again, or make the question shorter."
-      : "The AI could not answer this time. What Traction found is above. Ask again in a minute." });
+      : /took (too long|longer)/i.test(msg) ? "The AI took too long and was stopped. What Nexus found is above. Ask again, or make the question shorter."
+      : "The AI could not answer this time. What Nexus found is above. Ask again in a minute." });
   } finally {
     asking().delete(row.id);
   }
 }
 
-/* Save a question, return what Traction holds on it, and start the written answer. */
+/* Save a question, return what Nexus holds on it, and start the written answer. */
 export function ask(question: string, threadId: string, userId: string, admin = false): AskMessage {
   const db = table();
   const text = question.replace(/\r\n/g, "\n").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, 4000);

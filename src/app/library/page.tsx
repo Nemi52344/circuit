@@ -5,7 +5,7 @@ import InspirationView from "@/components/views/InspirationView";
 import EverythingView from "@/components/views/EverythingView";
 import BrochuresView from "@/components/views/BrochuresView";
 
-/* The Library: everything Traction holds, in one place.
+/* The Library: everything Nexus holds, in one place.
 
    Everything leads, and is where the Library opens. It used to open on Our collateral, which
    asks for the kinds `raw` and `product` — and with no raw files at all that meant the first

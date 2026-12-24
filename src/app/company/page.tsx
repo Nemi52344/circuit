@@ -20,7 +20,7 @@ type Picture = {
 const TABS = [{ key: "map", label: "How work flows" }, { key: "org", label: "Org chart" }];
 const STAGES = ["Plan", "Research", "Write", "Design", "Approve", "Publish"];
 const BRANCHES = ["Strategy and research", "Writing and design", "Getting it out"];
-const MODE_WORD: Record<Mode, string> = { agent: "Automatic", circuit: "Traction itself", people: "A person", ask: "On request" };
+const MODE_WORD: Record<Mode, string> = { agent: "Automatic", circuit: "Nexus itself", people: "A person", ask: "On request" };
 const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
 /* The company on one page. The map follows a post from plan to published and names who does
@@ -43,7 +43,7 @@ export default function CompanyPage() {
   };
 
   if (!d) return <div className="stack">{view}<Empty title="Drawing the company" hint="One moment." /></div>;
-  const team = d.engine === "agentteam"; // the separate agent app does the work, rather than Traction
+  const team = d.engine === "agentteam"; // the separate agent app does the work, rather than Nexus
 
   const statusOf = (name: string) => [d.head, ...d.agents].find((a) => a?.name === name)?.status || "";
   const dot = (status: string) => <span className={`co-dot ${status === "running" || status === "active" ? "busy" : status === "error" ? "bad" : status === "paused" ? "warn" : "ok"}`} aria-hidden="true" />;
@@ -97,7 +97,7 @@ export default function CompanyPage() {
 
       {tab === "map" ? (
         <>
-          <p className="co-lede">A post travels left to right. Each step shows who does it today. Where it says <b>Automatic</b>, {team ? "Traction hands the job to that agent by itself and you can pick a different agent." : <>it happens by itself, following that role&apos;s <a href="/skills">skills</a>.</>}</p>
+          <p className="co-lede">A post travels left to right. Each step shows who does it today. Where it says <b>Automatic</b>, {team ? "Nexus hands the job to that agent by itself and you can pick a different agent." : <>it happens by itself, following that role&apos;s <a href="/skills">skills</a>.</>}</p>
           <div className="co-flow">
             {STAGES.map((st, i) => (
               <section key={st} className="co-stage">
@@ -107,7 +107,7 @@ export default function CompanyPage() {
             ))}
           </div>
           <h3 className="co-sub">Alongside the posts</h3>
-          <p className="co-lede">{team ? "These agents are on the team but Traction does not send them work by itself. They work when given a task in the team's app." : "Nothing here runs by itself. Ask for it in the box on Home and it is written there."}</p>
+          <p className="co-lede">{team ? "These agents are on the team but Nexus does not send them work by itself. They work when given a task in the team's app." : "Nothing here runs by itself. Ask for it in the box on Home and it is written there."}</p>
           <div className="co-side">{grow.map(stepCard)}</div>
         </>
       ) : (

@@ -6,7 +6,7 @@ export const maxDuration = 600;
 
 /* Briefings made elsewhere — the ones Claude writes each morning, and any older ones being
    brought into the same archive. Either hand them over here, or drop them in the folder and
-   Traction takes them by itself. Both roads lead to the same place. */
+   Nexus takes them by itself. Both roads lead to the same place. */
 
 export const GET = handle(async () => ok({ folder: INBOX, waiting: waiting() }));
 

@@ -1,4 +1,4 @@
-/* Traction · NEMI, light edition
+/* Nexus · NEMI, light edition
    Same identity (Signal Emerald, Space Grotesk, crisp corners), tuned for everyday use:
    white surfaces, readable sentence-case text, one accent, very little chrome. */
 
@@ -953,7 +953,7 @@ code.path { font-family: var(--font-mono); font-size: 12px; padding: 6px 8px; ba
 .layer input { width: 12px; height: 12px; margin: 0; }
 .layer.on { font-weight: 500; }
 
-/* Any picture in Traction, opened big: inspiration, drafts, slides, files, competitors' posts */
+/* Any picture in Nexus, opened big: inspiration, drafts, slides, files, competitors' posts */
 .pic-view { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 18px; align-items: start; }
 .pic-view-img { position: relative; background: var(--surface-2); border: 1px solid var(--line); aspect-ratio: 4 / 5; display: grid; place-items: center; overflow: hidden; }
 .pic-view-img img { width: 100%; height: 100%; object-fit: contain; }
@@ -1165,7 +1165,7 @@ h2 { }
 .key-date { border-left-width: 3px; padding: 3px 6px; }
 .pub-map { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 
-/* What Traction knows: one fact per card, its source always visible */
+/* What Nexus knows: one fact per card, its source always visible */
 .know-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
 .kpi.as-button { text-align: left; cursor: pointer; font: inherit; }
 .kpi.as-button.on { border-color: var(--accent-line); background: var(--accent-soft); }
@@ -1515,7 +1515,7 @@ table.data tr.total td { background: rgba(242, 243, 241, .9); border-top-color: 
 /* ============ THE FRONT DOOR ============
    One dark panel with a turning world in it, a row of counted numbers, and a way
    into each part of the app. The dark is deliberate: it is the only dark surface
-   in Traction, which is what makes it read as the front of the place rather than
+   in Nexus, which is what makes it read as the front of the place rather than
    another page of it. */
 
 .home { gap: 18px; }
@@ -3380,3 +3380,9 @@ h3 { font-weight: 500; }
 .cal-show > summary { cursor: pointer; font-size: 13px; color: var(--text-dim); text-decoration: underline; text-underline-offset: 3px; }
 .cal-show[open] > summary { margin-bottom: 10px; }
 .calendar.planner .day.gone { min-height: 46px; }
+
+/* A planned piece with no post yet: drawn on the calendar as an outline, so it reads as
+   "coming" and is not mistaken for a post. */
+.evt.plan, .calendar .evt.plan { display: block; background: transparent; color: var(--text-dim); border: 1px dashed var(--line-strong); text-decoration: none; }
+.evt.plan:hover, .calendar .evt.plan:hover { color: var(--ink); border-color: var(--ink); }
+.evt.wk.plan { display: grid; }

@@ -8,13 +8,13 @@ import { instagramWhole, linkedinWhole } from "@/lib/channelmath";
 
 /* The channels behind Reports: Instagram, Facebook, LinkedIn and X.
 
-   Instagram keeps its own table (own_posts), which a dozen other parts of Traction read as "our
+   Instagram keeps its own table (own_posts), which a dozen other parts of Nexus read as "our
    Instagram". Everything published anywhere else lives in social_posts, so nothing that learns
    from Instagram is ever fed a LinkedIn post by accident. The report reads both.
 
    How each one is reached, and what that costs:
    - Instagram and Facebook: the Meta connection in Settings. Facebook gives likes, comments and
-     shares to the permissions Traction has; reach needs one more (read_insights).
+     shares to the permissions Nexus has; reach needs one more (read_insights).
    - LinkedIn: the Zapier connection on this computer, through one headless Claude run that may
      only call LinkedIn's GET. Impressions and clicks come where LinkedIn has them for a post.
    - X: nobody may read X's numbers without paying, so a post is added by its link and its

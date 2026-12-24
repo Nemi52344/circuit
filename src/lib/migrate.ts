@@ -2,7 +2,7 @@ import type Database from "better-sqlite3";
 
 /* Schema changes, in order, recorded.
 
-   Traction grew its schema two ways at once: a big CREATE TABLE IF NOT EXISTS block, and a
+   Nexus grew its schema two ways at once: a big CREATE TABLE IF NOT EXISTS block, and a
    lengthening list of ensureColumn calls bolted on underneath. Both are idempotent, so neither
    was wrong — but together they meant nobody could say what version a given database was at,
    what had already been applied, or in what order. A copy restored from data/backups and a
@@ -213,7 +213,7 @@ export const MIGRATIONS: Migration[] = [
     id: 11,
     name: "work carries how long it was expected to take, and how long it did",
     up: (db) => {
-      /* Traction could say what it had done and never how long any of it took. That made one
+      /* Nexus could say what it had done and never how long any of it took. That made one
          question unanswerable — what proportion of marketing actually runs by itself — and it
          is the question the whole automation effort exists to answer.
 
@@ -280,7 +280,7 @@ export const MIGRATIONS: Migration[] = [
          A series writes posts; it does not become one. Each generated post is an ordinary draft
          that can be edited, moved or deleted without the series arguing, because a calendar that
          keeps restoring what you removed is worse than one that forgets. The series_id is there
-         so Traction knows what it already made, and so a post survives its series being deleted. */
+         so Nexus knows what it already made, and so a post survives its series being deleted. */
       db.exec(`CREATE TABLE IF NOT EXISTS series (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
@@ -315,14 +315,14 @@ export const MIGRATIONS: Migration[] = [
   },
   {
     id: 16,
-    name: "a piece of work knows what Traction can do about it",
+    name: "a piece of work knows what Nexus can do about it",
     up: (db) => {
       /* A task used to be a row you looked at: a title, two dates and a percentage, pointing at
-         nothing. Traction already had the better idea in `slots`, which carry what stage the work
+         nothing. Nexus already had the better idea in `slots`, which carry what stage the work
          is at and what is needed next, and the board was a second task system that duplicated
          the idea and did none of the work.
 
-         `door` names what Traction can do about this piece of work — draft it, fill it, go and
+         `door` names what Nexus can do about this piece of work — draft it, fill it, go and
          read something — or which screen does it when the answer is a person. Blank on a task
          somebody typed themselves, which honestly has no door until they say otherwise. */
       addColumn(db, "tasks", "door", "TEXT NOT NULL DEFAULT ''");
@@ -336,13 +336,13 @@ export const MIGRATIONS: Migration[] = [
          other people's posts that are worth replying to — somebody asking about range anxiety,
          a fleet operator weighing electric, a competitor's launch thread.
 
-         The link is the point. Traction cannot read LinkedIn or X directly — both block
+         The link is the point. Nexus cannot read LinkedIn or X directly — both block
          everything that is not a browser, and automating either is against their terms and
          against this project's own rules — so it finds them through search, keeps the link, and
          drafts what we would say. A person opens the link and posts it. Nothing is ever sent
          from here.
 
-         `reachable` records what happened when Traction tried the link: a search can return a URL
+         `reachable` records what happened when Nexus tried the link: a search can return a URL
          that does not exist, and a list of ten plausible dead links is worse than an empty one. */
       db.exec(`CREATE TABLE IF NOT EXISTS conversations (
         id TEXT PRIMARY KEY,
@@ -388,7 +388,7 @@ export const MIGRATIONS: Migration[] = [
     id: 19,
     name: "the post itself, not a summary of it",
     up: (db) => {
-      /* The comments were written from Traction's own two-sentence précis of a post, which is why
+      /* The comments were written from Nexus's own two-sentence précis of a post, which is why
          they came out generic: a paraphrase keeps the subject and loses every specific, and the
          specifics are the only thing a comment can usefully answer.
 

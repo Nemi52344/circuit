@@ -14,7 +14,7 @@ const STATUS: Record<Blog["status"], { label: string; tone: string }> = {
 };
 const editOf = (b: Blog): Edit => ({ title: b.title, description: b.description, slug: b.slug, keywords: b.keywords, body: b.body });
 
-/* Blog articles: say what one should be about, Traction writes it, a person reads, changes and
+/* Blog articles: say what one should be about, Nexus writes it, a person reads, changes and
    approves it, then takes it to the website. */
 export default function BlogsPage() {
   const [data, setData] = useState<Answer | null>(null);
@@ -180,7 +180,7 @@ export default function BlogsPage() {
                   <button type="button" className="btn small" onClick={() => downloadText(blogPage(edit), `${name}.html`, "text/html")}>Download page</button>
                   <button type="button" className="btn small" onClick={() => downloadText(blogMarkdown({ ...edit, sources: blog.sources }), `${name}.md`, "text/markdown")}>Download text</button>
                 </div>
-                <p className="small muted">Traction does not put blogs on the website itself. Copy or download it, then paste it into the website.</p>
+                <p className="small muted">Nexus does not put blogs on the website itself. Copy or download it, then paste it into the website.</p>
               </div>
               <div className="bl-card">
                 <h3>Ask for changes</h3>
@@ -209,7 +209,7 @@ export default function BlogsPage() {
       <div className="page-head">
         <div>
           <h1>Blogs</h1>
-          <p className="lede">Say what a blog should be about. Traction researches it, writes the whole article by your skills, and leaves it here for you to read, change and approve.</p>
+          <p className="lede">Say what a blog should be about. Nexus researches it, writes the whole article by your skills, and leaves it here for you to read, change and approve.</p>
         </div>
       </div>
 
@@ -219,7 +219,7 @@ export default function BlogsPage() {
           <input ref={topicBox} className="input" value={topic} maxLength={300} placeholder="For example: what it really costs to run an electric bike for deliveries" onChange={(e) => setTopic(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && topic.trim().length >= 4 && !busy) write(); }} /></label>
         <div className="form-grid bl-pair">
           <label className="field"><span>Search phrase <em>optional</em></span>
-            <input className="input" value={keyword} maxLength={120} placeholder="Leave empty and Traction picks one" onChange={(e) => setKeyword(e.target.value)} /></label>
+            <input className="input" value={keyword} maxLength={120} placeholder="Leave empty and Nexus picks one" onChange={(e) => setKeyword(e.target.value)} /></label>
           <label className="field"><span>Length</span>
             <select className="select" value={length} onChange={(e) => setLength(e.target.value)}>{BLOG_LENGTHS.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}</select></label>
         </div>

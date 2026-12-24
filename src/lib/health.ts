@@ -8,7 +8,7 @@ import { mirrorSettings } from "@/lib/mirror";
 import { graphSettings } from "@/lib/graphmail";
 import { startWorker, kickWorker, workerState } from "@/lib/worker";
 
-/* What is working and what has quietly stopped. Traction runs jobs in the background, so a
+/* What is working and what has quietly stopped. Nexus runs jobs in the background, so a
    dead token or a signed-out ChatGPT looks exactly like "nothing to do" unless something
    checks and says so. Every check answers in plain words and points at the fix. */
 
@@ -90,11 +90,11 @@ function jobsCheck(): Check {
   const text = db.prepare("SELECT COUNT(*) n FROM research_jobs WHERE status IN ('queued','running') AND updated_at < ?").get(cut) as { n: number };
   const img = db.prepare("SELECT COUNT(*) n FROM render_jobs WHERE status IN ('queued','running') AND updated_at < ? AND provider = 'chatgpt'").get(cut) as { n: number };
   const hf = db.prepare("SELECT COUNT(*) n FROM render_jobs WHERE status IN ('queued','running') AND provider = 'higgsfield'").get() as { n: number };
-  const failed = db.prepare("SELECT COUNT(*) n FROM research_jobs WHERE status = 'failed'").get() as { n: number };
+  const failed = db.prepare("SELECT COUNT(*) n FROM research_jobs WHERE status = 'failed' AND updated_at > ?").get(new Date(Date.now() - 7 * 86400000).toISOString()) as { n: number };
   const stuck = text.n + img.n;
   if (stuck) return { key: "jobs", label: "Work in the queue", state: "bad", detail: `${stuck} job${stuck === 1 ? " has" : "s have"} been waiting more than 20 minutes.`, fix: { label: "All posts", href: "/slots" } };
   if (hf.n) return { key: "jobs", label: "Work in the queue", state: "warn", detail: `${hf.n} Higgsfield picture${hf.n === 1 ? "" : "s"} waiting. Those need a Claude session.` };
-  if (failed.n) return { key: "jobs", label: "Work in the queue", state: "warn", detail: `${failed.n} job${failed.n === 1 ? "" : "s"} failed earlier.` };
+  if (failed.n) return { key: "jobs", label: "Work in the queue", state: "warn", detail: `${failed.n} job${failed.n === 1 ? "" : "s"} failed this week.` };
   return { key: "jobs", label: "Work in the queue", state: "ok", detail: "Nothing stuck." };
 }
 

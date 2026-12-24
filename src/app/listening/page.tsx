@@ -6,10 +6,11 @@ import { api, postJson, fmtDay } from "@/lib/api";
 import { Pill, Empty, Modal, useToast } from "@/components/ui";
 import { Kpi, Tabs } from "@/components/Sheet";
 import type { Comment } from "@/lib/listen";
+import { foldSame } from "@/lib/calmath";
 
 /* What people said back, and what to say to them.
 
-   Traction drafts every reply in the brand's voice and then stops. You read it, change what is
+   Nexus drafts every reply in the brand's voice and then stops. You read it, change what is
    wrong, copy it, and post it yourself. That is deliberate: a reply from the brand account is
    the brand speaking in public, usually to somebody who is annoyed, and nothing in this app
    should do that on its own at half past nine in the morning. */
@@ -70,6 +71,16 @@ export default function ListeningPage() {
     catch (e) { push((e as Error).message, "bad"); }
   };
 
+  /* The copies of one comment, set aside together once the first has been dealt with. */
+  const leaveCopies = async (ids: string[]) => {
+    setBusy("copies");
+    try {
+      for (const id of ids) await postJson("/api/listening", { id, status: "ignored" });
+      push(`${ids.length} cop${ids.length === 1 ? "y" : "ies"} moved to Left alone`, "ok");
+      load();
+    } catch (e) { push((e as Error).message, "bad"); } finally { setBusy(""); }
+  };
+
   const copy = async (c: Comment) => {
     try {
       await navigator.clipboard.writeText(c.draft);
@@ -83,6 +94,7 @@ export default function ListeningPage() {
     tab === "open" ? c.status === "new" || c.status === "drafted"
       : tab === "sent" ? c.status === "sent"
       : tab === "ignored" ? c.status === "ignored" : true);
+  const groups = foldSame(shown);
 
   return (
     <div className="stack">
@@ -92,7 +104,7 @@ export default function ListeningPage() {
           <h1>Engager</h1>
           <p className="lede">
             Comments on our own posts, and a reply drafted for each one in our voice.
-            Traction writes them; you read them and press Send. Nothing here is posted on its own.
+            Nexus writes them; you read them and press Send. Nothing here is posted on its own.
           </p>
         </div>
         <span className="actions">
@@ -141,7 +153,7 @@ export default function ListeningPage() {
 
       {shown.length ? (
         <div className="stack" style={{ gap: 10 }}>
-          {shown.map((c) => (
+          {groups.map(({ lead: c, copies }) => (
             <section key={c.id} className="panel stack" style={{ gap: 9 }}>
               <div className="fact-top">
                 <Pill>{c.platform}</Pill>
@@ -153,6 +165,16 @@ export default function ListeningPage() {
                 {c.post_ref?.startsWith("http") ? <a className="btn small ghost" href={c.post_ref} target="_blank" rel="noreferrer">See the post ↗</a> : null}
               </div>
               <blockquote className="said">{c.text}</blockquote>
+              {copies.length ? (
+                <div className="note small" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                  <span>The same comment was left under {copies.length} other post{copies.length === 1 ? "" : "s"}. One reply here is enough.</span>
+                  {tab === "open" ? (
+                    <button className="btn small" type="button" disabled={Boolean(busy)} onClick={() => leaveCopies(copies.map((x) => x.id))}>
+                      {busy === "copies" ? "Moving…" : `Leave the other ${copies.length}`}
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
 
               {c.draft ? (
                 <>
@@ -230,7 +252,7 @@ export default function ListeningPage() {
         <Modal title="Add a reply from X" eyebrow="By its link" onClose={() => setXlink(null)}>
           <div className="stack">
             <p className="small muted" style={{ margin: 0 }}>
-              Open the reply on X, press Share, then Copy link, and paste it here. Traction reads what they wrote,
+              Open the reply on X, press Share, then Copy link, and paste it here. Nexus reads what they wrote,
               drafts our answer, and Reply on X opens X with the answer already typed under their post.
             </p>
             <label className="field"><span>Link to the reply</span>

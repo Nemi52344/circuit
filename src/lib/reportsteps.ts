@@ -115,7 +115,7 @@ export function nextSteps(f: StepFacts): Step[] {
     out.push({
       key: "meta", when: f.meta_days <= 10 ? "Now" : "This week", title: "Renew the Meta connection",
       why: f.meta_days < 0 ? "It has run out, so Instagram and Facebook numbers have stopped." : `It runs out in ${f.meta_days} day${s(f.meta_days)}. After that, Instagram and Facebook numbers stop and nothing can be published there.`,
-      how: ["Open Settings, then Apps and accounts.", "Paste your Meta app's id and secret once. Traction then renews it by itself."],
+      how: ["Open Settings, then Apps and accounts.", "Paste your Meta app's id and secret once. Nexus then renews it by itself."],
       href: "/settings?tab=connections", button: "Open Settings",
     });
   }

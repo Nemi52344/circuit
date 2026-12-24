@@ -4,7 +4,7 @@ import { getDb, getSetting, setSetting, getFile, now, tryFilePath } from "@/lib/
 
 /* Publishing, through Postiz.
 
-   Traction makes the post; Postiz puts it on the platforms. That split is deliberate: every
+   Nexus makes the post; Postiz puts it on the platforms. That split is deliberate: every
    network wants its own reviewed developer app, its own OAuth and a publicly reachable image,
    none of which a laptop can offer. Postiz already holds all of that.
 
@@ -15,7 +15,7 @@ import { getDb, getSetting, setSetting, getFile, now, tryFilePath } from "@/lib/
      DELETE {base}/public/v1/posts/:id
    Auth is the API key in the Authorization header, with no "Bearer" prefix.
 
-   Nothing here publishes on its own. Traction sends drafts unless the owner explicitly asks to
+   Nothing here publishes on its own. Nexus sends drafts unless the owner explicitly asks to
    schedule, and the sign-off rules upstream still decide whether that is allowed at all. */
 
 const CLOUD = "https://api.postiz.com";
@@ -76,7 +76,7 @@ export async function uploadPicture(fileId: string): Promise<{ id: string; path:
   const f = getFile(fileId);
   if (!f) throw new Error("That picture is missing from the library");
   const full = tryFilePath(f);
-  if (!fs.existsSync(full)) throw new Error("That picture is not stored in Traction");
+  if (!fs.existsSync(full)) throw new Error("That picture is not stored in Nexus");
   const form = new FormData();
   form.append("file", new Blob([new Uint8Array(fs.readFileSync(full))], { type: f.mime || "image/jpeg" }), f.name || "picture.jpg");
   const r = (await call("/upload", { method: "POST", body: form })) as { id?: string; path?: string };
@@ -114,7 +114,7 @@ export async function sendToPostiz(opts: {
 }
 
 /* The per-network bits Postiz needs when a post is really scheduled. Kept minimal on purpose:
-   anything Traction doesn't understand is better left to Postiz's own defaults. */
+   anything Nexus doesn't understand is better left to Postiz's own defaults. */
 function settingsFor(platform: string): Record<string, unknown> {
   const p = platform.toLowerCase();
   if (p.includes("instagram")) return { __type: "instagram", post_type: "post" };
@@ -129,7 +129,7 @@ export async function deletePostizPost(id: string) {
   return call(`/posts/${id}`, { method: "DELETE" });
 }
 
-/* What Traction would send for a slot: the approved picture and one caption per platform that
+/* What Nexus would send for a slot: the approved picture and one caption per platform that
    has a channel mapped. Read-only — this is what the Schedule step shows before anything moves. */
 export function plannedSend(slotId: string) {
   const db = getDb();

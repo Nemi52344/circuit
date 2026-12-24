@@ -1,5 +1,5 @@
-/* The agent team is a second app on this computer (the Paper control plane, skinned as Traction,
-   normally at http://127.0.0.1:3100). Traction does not own it and does not write to it: this
+/* The agent team is a second app on this computer (the Paper control plane, skinned as Nexus,
+   normally at http://127.0.0.1:3100). Nexus does not own it and does not write to it: this
    reads who is on the team, what they are working on and what is waiting for a person, so the
    two can be seen from one place. Every decision still happens in the team's own app, which
    is why each row carries a link there.
@@ -97,11 +97,11 @@ export async function teamPicture(): Promise<TeamPicture> {
 }
 
 /* ---------------------------------------------------------------------------------------------
-   Bringing an agent's finished work into Traction.
+   Bringing an agent's finished work into Nexus.
 
    The team's app keeps a task's result in three places: a written document on the task, the
    comments under it, and files attached to it. A picture the Image Generator made is also on
-   this computer's disk under the task's number. Traction reads all of it and nothing more — the
+   this computer's disk under the task's number. Nexus reads all of it and nothing more — the
    task itself is not changed, so bringing it in twice is safe and bringing it in is never a
    decision about the work. Approving stays where it was. */
 
@@ -113,7 +113,7 @@ export type TaskWork = {
   text: WorkText; images: WorkImage[];
 };
 
-/* Which of Traction's draft shelves a task belongs on, from its title. A guess, and an easy one
+/* Which of Nexus's draft shelves a task belongs on, from its title. A guess, and an easy one
    to correct afterwards; "caption" is the default because most of what the team writes is
    social copy. */
 export function draftType(title: string): DraftType {
@@ -185,7 +185,7 @@ export async function taskWork(taskId: string): Promise<TaskWork> {
     .filter((a) => (a.contentType || "").startsWith("image/"))
     .map((a) => ({ name: a.originalFilename || `${a.id}.png`, mime: a.contentType || "image/png", url: `${BASE}${a.contentPath || `/api/attachments/${a.id}/content`}` }));
   /* The same picture is usually both attached and on disk; by name, the attached copy wins and
-     Traction's own check on the bytes catches the rest. */
+     Nexus's own check on the bytes catches the rest. */
   const names = new Set(attached.map((a) => a.name));
   const onDisk = (await localImages(ref)).filter((f) => !names.has(f.name));
   return {

@@ -4,7 +4,7 @@ import { activeIn, monthsBack, thisMonth } from "@/lib/money";
 
 /* The books: what the company owes, holds, pays and earns.
 
-   Traction is not an accounting system and should not act like one. It holds the handful of
+   Nexus is not an accounting system and should not act like one. It holds the handful of
    numbers a marketing lead actually needs in front of them — the bills sitting unpaid, what is
    on the shelf, what the month costs to run — and it never invents any of them.
 
@@ -25,7 +25,7 @@ export type Task = {
   plan_key?: string;
   /* Its column on the Tracker (TASK_STAGES); empty until somebody, or the Teams board, places it. */
   stage?: string;
-  /* What Traction can do about this piece of work — see lib/doors.ts. */
+  /* What Nexus can do about this piece of work — see lib/doors.ts. */
   door?: string;
   /* Whether a person has to do this or the app could. Blank until somebody says — guessing
      would turn the automation figure into a fiction. */
@@ -36,7 +36,7 @@ export type Task = {
 };
 
 /* Who could do a piece of work. "person" means it needs judgement, a relationship or a pair
-   of hands; "app" means Traction could take it over and has not yet. */
+   of hands; "app" means Nexus could take it over and has not yet. */
 export const DOABLE_BY = ["", "person", "app"] as const;
 export type Bill = {
   id: string; vendor: string; number: string; bill_date: string; due_date: string;
@@ -340,7 +340,7 @@ export function remove(table: "tasks" | "bills" | "stock" | "people" | "opex" | 
 /* ---- AI tools: opex that fills itself in ----
 
    For this team opex is, in practice, the AI and automation bill: Claude, ChatGPT, Grok,
-   Higgsfield, Magnific, Zapier and the rest, every month. Each of those already arrives in Traction as a bill — typed, or read
+   Higgsfield, Magnific, Zapier and the rest, every month. Each of those already arrives in Nexus as a bill — typed, or read
    off the card statement — so asking somebody to type it again as an opex line is how the two
    drift apart. A bill counts as an AI tool if its category says "ai" or its vendor is one we
    recognise; the list is a regular expression so adding a new tool is one word. */

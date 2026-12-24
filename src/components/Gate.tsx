@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { can, ROLES, type Role, type Can } from "@/lib/roles";
 import { activeNav } from "@/lib/nav";
 
-/* The door. Nothing in Traction renders until somebody is behind it.
+/* The door. Nothing in Nexus renders until somebody is behind it.
 
    This is a client gate, so it is not the security — every API route checks the session for
    itself, and that is what actually protects the data. This exists so the app does not show a
@@ -55,6 +55,9 @@ function SignIn({ setup, done }: { setup: boolean; done: () => void }) {
   const [mode, setMode] = useState<"in" | "asked">("in");
   const [code, setCode] = useState("");
   const [recovering, setRecovering] = useState(false);
+  /* Asking the Admin for an account; "sent" once the request is in. */
+  const [asking, setAsking] = useState(false);
+  const [sent, setSent] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,6 +65,10 @@ function SignIn({ setup, done }: { setup: boolean; done: () => void }) {
     try {
       if (recovering && mode === "asked") {
         await postJson("/api/auth", { action: "recover-confirm", email, code, password });
+      } else if (asking && !setup) {
+        await postJson("/api/auth", { action: "request", name, email, password });
+        setSent(true); setPassword("");
+        return;
       } else {
         await postJson("/api/auth", setup ? { action: "setup", name, email, password } : { email, password });
       }
@@ -86,7 +93,7 @@ function SignIn({ setup, done }: { setup: boolean; done: () => void }) {
             <h2 style={{ margin: 0 }}>Set a new password</h2>
             <p className="small muted" style={{ margin: "6px 0 0" }}>
               A one-time code has been written to <code>data/recovery-code.txt</code> on this computer
-              running Traction. It is printed in that window&rsquo;s terminal too. It lasts fifteen minutes.
+              running Nexus. It is printed in that window&rsquo;s terminal too. It lasts fifteen minutes.
             </p>
           </div>
 
@@ -124,22 +131,43 @@ function SignIn({ setup, done }: { setup: boolean; done: () => void }) {
     );
   }
 
+  if (sent) {
+    return (
+      <div className="gate">
+        <div className="panel stack gate-card">
+          <div>
+            <h2 style={{ margin: 0 }}>Request sent</h2>
+            <p className="small muted" style={{ margin: "6px 0 0" }}>
+              The Admin has to approve your account before you can sign in. Once they have, sign in
+              here with the email and password you just chose.
+            </p>
+          </div>
+          <button className="btn primary" type="button"
+            onClick={() => { setSent(false); setAsking(false); setError(""); }}>
+            Back to sign in
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="gate">
       <form className="panel stack gate-card" onSubmit={submit}>
         <div>
-          <h2 style={{ margin: 0 }}>{setup ? "Set up Traction" : "Traction"}</h2>
+          <h2 style={{ margin: 0 }}>{setup ? "Set up Nexus" : asking ? "Ask for an account" : "Nexus"}</h2>
           <p className="small muted" style={{ margin: "6px 0 0" }}>
             {setup
               ? "Make the first account. It is the owner — the one role that can sign posts off and hand out the others."
+              : asking ? "The Admin approves each account and chooses what it can do. You can sign in once they have."
               : "BNC Motors marketing"}
           </p>
         </div>
 
-        {setup ? (
+        {setup || asking ? (
           <label className="field">
             <span className="eyebrow">Your name</span>
-            <input className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+            <input className="input" value={name} required={asking} onChange={(e) => setName(e.target.value)} autoComplete="name" />
           </label>
         ) : null}
 
@@ -152,21 +180,27 @@ function SignIn({ setup, done }: { setup: boolean; done: () => void }) {
         <label className="field">
           <span className="eyebrow">Password</span>
           <input className="input" type="password" value={password} required
-            autoComplete={setup ? "new-password" : "current-password"}
+            autoComplete={setup || asking ? "new-password" : "current-password"}
             onChange={(e) => setPassword(e.target.value)} />
-          {setup ? <span className="small muted">At least 10 characters.</span> : null}
+          {setup || asking ? <span className="small muted">At least 10 characters.</span> : null}
         </label>
 
         {error ? <p className="note bad small" style={{ margin: 0 }}>{error}</p> : null}
 
         <button className="btn primary" type="submit" disabled={busy}>
-          {busy ? "…" : setup ? "Create account" : "Sign in"}
+          {busy ? "…" : setup ? "Create account" : asking ? "Send request" : "Sign in"}
         </button>
 
         {/* Only once there are accounts: during setup there is nothing to recover. */}
-        {setup ? null : (
+        {setup || asking ? null : (
           <button className="btn small ghost" type="button" disabled={busy} onClick={askForCode}>
             Forgotten your password?
+          </button>
+        )}
+        {setup ? null : (
+          <button className="btn small ghost" type="button" disabled={busy}
+            onClick={() => { setAsking(!asking); setError(""); setPassword(""); }}>
+            {asking ? "Back to sign in" : "Create an account"}
           </button>
         )}
       </form>

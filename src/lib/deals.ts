@@ -6,7 +6,7 @@ import { userError } from "@/lib/http";
 
    One row is one deal: who it is with, what it is for, how many, what it is worth and how far
    along it is. A lease also has a monthly rent and the dates it runs between. Nothing here is
-   worked out by Traction — it is the team's own record, typed in — and the totals on the page
+   worked out by Nexus — it is the team's own record, typed in — and the totals on the page
    are sums of what was typed.
 
    The table is made here rather than in the migrations list so the feature stands on its own:

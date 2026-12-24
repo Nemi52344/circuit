@@ -12,7 +12,7 @@ export const runtime = "nodejs";
 /* Who could do this, and how long it takes. The minutes are what makes an automation figure
    possible at all, so a nonsense value here is worth refusing rather than storing. */
 const timeFault = (b: Partial<Task>): string | null => {
-  if (b.doable_by !== undefined && !DOABLE_BY.includes(b.doable_by as (typeof DOABLE_BY)[number])) return "Say whether a person or Traction could do this";
+  if (b.doable_by !== undefined && !DOABLE_BY.includes(b.doable_by as (typeof DOABLE_BY)[number])) return "Say whether a person or Nexus could do this";
   for (const k of ["estimate_minutes", "spent_minutes"] as const) {
     const v = b[k];
     if (v === undefined || v === null) continue;
@@ -25,7 +25,7 @@ const timeFault = (b: Partial<Task>): string | null => {
 export const GET = handle(async (req) => {
   /* ?suggest=1 shows what the board would be filled with, without filling it. */
   if (new URL(req.url).searchParams.get("suggest")) return ok({ suggest: suggestWork() });
-  /* Each task's door, read live — what Traction can do about it and what it already holds. A
+  /* Each task's door, read live — what Nexus can do about it and what it already holds. A
      door is resolved once per distinct key rather than once per task, because several pieces of
      work share one (three of them open the poster studio) and each check is a query. */
   /* The board brings itself up to date every time it is opened, so the Gantt is never a
@@ -47,30 +47,30 @@ export const POST = handleUser(async (req, user) => {
   const b = await readJson<Partial<Task> & { action?: string; text?: string; assignee?: string; due?: string }>(req);
   /* One line or a pasted list, each line a task, each given to the right person. */
   if (b.action === "quick") return ok({ tasks: quickAdd(b.text || "", user, { assignee: b.assignee, due: b.due, priority: b.priority }) }, 201);
-  /* Fill the board from the calendar, Traction's own health and its build queue. */
+  /* Fill the board from the calendar, Nexus's own health and its build queue. */
   if (b.action === "fill") return ok(fillWork(), 201);
   /* The standard marketing plan, as opposed to what is already happening here. Kept a separate
      action because the two are different in kind: one is read from the database, this one is a
      template, and merging them would make it impossible to tell which was which. */
   if (b.action === "programme") return ok(plantProgramme(b.start_date), 201);
 
-  /* Pressing a task's door. This is the whole point of the board: a piece of work that Traction
+  /* Pressing a task's door. This is the whole point of the board: a piece of work that Nexus
      can do should be done from the row, not ticked on it. */
   if (b.action === "do") {
     if (!b.id) return bad("id required");
     const task = listTasks().find((t) => t.id === b.id);
     if (!task) return bad("That piece of work is not here any more", 404);
     const door = task.door ? doorFor(task.door) : undefined;
-    if (!door) return bad("Traction has nothing it can run for this one — it is yours");
+    if (!door) return bad("Nexus has nothing it can run for this one — it is yours");
     if (door.kind !== "run" || !door.run) return bad(`This one opens ${door.href} rather than running here`);
     const holds = door.holds();
     /* Refused rather than attempted: running an action whose inputs are missing produces an
-       error from three layers down that reads like a fault in Traction. */
+       error from three layers down that reads like a fault in Nexus. */
     if (!holds.ready) return bad(holds.line);
     try {
       const began = Date.now();
       const r = await door.run();
-      /* The time Traction spent is logged against the task, and work that was only planned is now
+      /* The time Nexus spent is logged against the task, and work that was only planned is now
          under way — nobody has to tick either. */
       const mins = Math.max(1, Math.round((Date.now() - began) / 60000));
       saveTask({ id: task.id, spent_minutes: (task.spent_minutes || 0) + mins, status: task.status === "planned" ? "doing" : task.status });

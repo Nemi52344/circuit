@@ -1,7 +1,7 @@
 import { getDb } from "@/lib/db";
 
 /* What has actually worked for us, as opposed to what works for the category.
-   Everything upstream in Traction — pillars, formats, the weekday rhythm — is convention plus
+   Everything upstream in Nexus — pillars, formats, the weekday rhythm — is convention plus
    competitor evidence until this file has something to say. It reads our own posted results
    (metrics, plus anything pulled from Instagram) and answers three questions: which pillar,
    which format, which day. It refuses to answer on thin data rather than guessing: fewer than
@@ -71,7 +71,7 @@ function cut(list: Row[], keyOf: (r: Row) => string | null, labelOf: (k: string)
   return out.sort((a, b) => b.engagement - a.engagement);
 }
 
-/* Everything BNC has posted on Instagram, whether or not it was planned in Traction. This is the
+/* Everything BNC has posted on Instagram, whether or not it was planned in Nexus. This is the
    deeper pool: 30 posts of real history beats 1 post that happened to be managed here. Pillars
    can't be read off Instagram, but format, day and the posts that beat their own average can. */
 const IG_FORMAT: Record<string, string> = { IMAGE: "Static post", CAROUSEL_ALBUM: "Carousel", REEL: "Reel", VIDEO: "Video" };
@@ -140,12 +140,12 @@ export function learned(): Learned {
   if (weakest && topPillar && weakest.engagement * 2 < topPillar.engagement) advice.push(`${weakest.label} does less than half of ${topPillar.label}. Worth fewer slots, or a different angle.`);
 
   const headline = own.length
-    ? `Read straight from ${own.length} of your own Instagram posts${list.length ? `, plus ${list.length} planned here with numbers against them` : ""}. Pillar and platform patterns need posts planned in Traction and marked posted with their link.`
+    ? `Read straight from ${own.length} of your own Instagram posts${list.length ? `, plus ${list.length} planned here with numbers against them` : ""}. Pillar and platform patterns need posts planned in Nexus and marked posted with their link.`
     : !list.length
       ? "Nothing to learn from yet: no posted post has numbers against it."
       : solid.length
         ? `Based on ${list.length} posted post${list.length === 1 ? "" : "s"} with numbers.`
-        : `${list.length} post${list.length === 1 ? " has" : "s have"} numbers. ${MIN_ROWS} in a group is the minimum before Traction will call anything a pattern, so this is a picture, not advice yet.`;
+        : `${list.length} post${list.length === 1 ? " has" : "s have"} numbers. ${MIN_ROWS} in a group is the minimum before Nexus will call anything a pattern, so this is a picture, not advice yet.`;
 
   return {
     posts: list.length,
@@ -228,7 +228,7 @@ export function igSummary(): IgSummary {
     return {
       posts: 0, reach: 0, average_reach: null, interactions: 0, from: "", to: "",
       best: null, formats: [], trend: null, days_since_last_post: null,
-      note: "No Instagram history yet. Connect Meta in Settings and Traction reads what the account has already published.",
+      note: "No Instagram history yet. Connect Meta in Settings and Nexus reads what the account has already published.",
       months: [], points: [],
     };
   }
@@ -244,7 +244,7 @@ export function igSummary(): IgSummary {
      not would put two different measurements in the same ranking. */
   /* A post the owner set aside is still part of what the account did, so it stays in the
      totals above. It comes out of everything below, because those are advice: a post dropped
-     from the learning should not be the one Traction holds up as the model. */
+     from the learning should not be the one Nexus holds up as the model. */
   const counted = own.filter((r) => (r.verdict || "") !== "aside");
   const setAside = own.length - counted.length;
 

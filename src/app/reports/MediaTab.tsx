@@ -116,7 +116,7 @@ export default function MediaTab() {
   if (error) return <div className="note bad">Could not load the posts — {error}</div>;
   if (!d) return <p className="muted">Loading…</p>;
   if (!everyPost.length) {
-    return <Empty title="No published posts to show yet" hint="Connect Instagram in Settings. Once Traction has read the account, every post and its numbers line up here. Nothing is made up in the meantime." />;
+    return <Empty title="No published posts to show yet" hint="Connect Instagram in Settings. Once Nexus has read the account, every post and its numbers line up here. Nothing is made up in the meantime." />;
   }
 
   const m = METRICS.find((x) => x.key === metric) || METRICS[0];
@@ -270,7 +270,7 @@ function PostNumbers({ post, posts, avg, onPick }: { post: MediaPost; posts: Med
               );
             })}
             <tr>
-              <td className="strong">Plays<span className="sub">Traction does not read plays from Instagram yet</span></td>
+              <td className="strong">Plays<span className="sub">Nexus does not read plays from Instagram yet</span></td>
               <td className="num">—</td><td className="num muted">—</td><td><span className="rpm-vs">—</span></td><td className="num muted">—</td>
             </tr>
           </tbody>

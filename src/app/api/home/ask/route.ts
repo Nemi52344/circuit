@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 
 /* The box at the top of Home.
 
-   POST saves a question and answers at once with what Traction itself holds; the written answer
+   POST saves a question and answers at once with what Nexus itself holds; the written answer
    is started in the background and collected with GET ?id=…, which the page asks every few
    seconds until the status stops being "thinking". GET ?thread=… gives a whole conversation
    back after a reload, and GET ?q=… is the search alone, for an account that may read but

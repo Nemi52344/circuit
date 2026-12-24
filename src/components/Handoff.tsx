@@ -5,7 +5,7 @@ import { useToast } from "@/components/ui";
 
 /* The hand-over to Mark, with what it gives away written on the face of it.
 
-   Traction publishes to Instagram and the Facebook page itself. LinkedIn and X it cannot:
+   Nexus publishes to Instagram and the Facebook page itself. LinkedIn and X it cannot:
    LinkedIn only lets approved partner apps post, and X charges per post. Mark — the ChatGPT
    dot — has a browser already signed in to both, so this is the door it comes through.
 
@@ -34,7 +34,7 @@ export function HandoffPanel() {
   };
 
   const turnOff = async () => {
-    if (!confirm("Switch the hand-over off? Mark will stop being able to reach Traction, and the current key stops working.")) return;
+    if (!confirm("Switch the hand-over off? Mark will stop being able to reach Nexus, and the current key stops working.")) return;
     setBusy(true);
     try { await postJson("/api/handoff", { action: "off" }); setKey(""); load(); }
     finally { setBusy(false); }
@@ -50,8 +50,8 @@ export function HandoffPanel() {
         <span className={`pill ${s.on ? "pill-on" : ""}`}>{s.on ? "On" : "Off"}</span>
       </div>
       <p className="small muted" style={{ margin: 0 }}>
-        Traction posts to Instagram and the Facebook page itself. It cannot post to {s.platforms.join(" or ")} — LinkedIn only
-        allows approved partner apps, and X charges per post. Mark has a browser signed in to both, so Traction hands it the
+        Nexus posts to Instagram and the Facebook page itself. It cannot post to {s.platforms.join(" or ")} — LinkedIn only
+        allows approved partner apps, and X charges per post. Mark has a browser signed in to both, so Nexus hands it the
         work one post at a time and keeps the record. {s.waiting > 0 ? `${s.waiting} waiting.` : ""}
       </p>
 
@@ -83,7 +83,7 @@ export function HandoffPanel() {
 
       <p className="small muted" style={{ margin: 0 }}>
         {/* Said plainly, because it is the part that is easy to skip and expensive to get wrong. */}
-        This only works while Traction can be reached from the internet, which it cannot be today — it runs on this computer at
+        This only works while Nexus can be reached from the internet, which it cannot be today — it runs on this computer at
         localhost. Mark runs on OpenAI&apos;s computer, so a tunnel has to point at this machine before any of it does
         anything. Turn this on when you are ready to set that up, not before.
       </p>

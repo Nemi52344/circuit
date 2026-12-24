@@ -9,7 +9,7 @@ import { guessKind } from "@/lib/allocate";
 /* Work that lives on the Teams board.
 
    The marketing team keeps its list in Microsoft Teams (the Planner board in the Marketing
-   channel). Traction does not sign in to Microsoft: a copy of the board is written to one file
+   channel). Nexus does not sign in to Microsoft: a copy of the board is written to one file
    on this computer — by the assistant, through the Outlook connection already made in Zapier —
    and each worker pass that finds a newer file brings the Work page in line with it.
 
@@ -34,7 +34,7 @@ const priorityOf = (n: number) => (n <= 3 ? "high" : n >= 9 ? "low" : "normal");
 const stageOf = (bucket: string) => (/backlog/i.test(bucket) ? "backlog" : /plan/i.test(bucket) ? "planning" : /execut|doing|progress/i.test(bucket) ? "executing" : /monitor|control/i.test(bucket) ? "monitoring" : /clos|done|complete/i.test(bucket) ? "closing" : "");
 const statusOf = (t: TeamsTask) => (t.percent >= 100 ? "done" : /monitor|block|hold/i.test(t.bucket) ? "blocked" : t.percent > 0 || /execut|doing|progress/i.test(t.bucket) ? "doing" : "planned");
 
-/* The person on the Teams card, found on Traction's team by first name; somebody who is not on
+/* The person on the Teams card, found on Nexus's team by first name; somebody who is not on
    it yet is added as a member, the same way a name typed on the Work page would be. */
 function personFor(name: string): { id: string; name: string } | null {
   const first = name.replace(/[-–(].*$/, "").trim().split(/[\s.]+/)[0]?.toLowerCase();

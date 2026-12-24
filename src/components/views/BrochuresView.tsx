@@ -151,7 +151,7 @@ function DocEditor({ doc, onClose, onSaved, push }: { doc: Doc; onClose: () => v
           <span>The words in it <em className="muted">agents read this, not the PDF</em></span>
           <textarea className="textarea" rows={12} value={loaded ? text : "Loading…"} onChange={(e) => setText(e.target.value)} placeholder="Paste the text of the brochure here. Select all in the PDF, copy, paste." />
         </label>
-        {doc.file_id ? <p className="small muted" style={{ margin: 0 }}>The file itself is kept and can be downloaded. Traction does not read inside PDFs yet, which is why the words are pasted here.</p> : null}
+        {doc.file_id ? <p className="small muted" style={{ margin: 0 }}>The file itself is kept and can be downloaded. Nexus does not read inside PDFs yet, which is why the words are pasted here.</p> : null}
         <div className="actions">
           <button className="btn primary" type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</button>
           <button className="btn ghost" type="button" onClick={onClose}>Cancel</button>

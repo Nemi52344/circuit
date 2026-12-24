@@ -6,7 +6,7 @@ import { dueNotes, sameNotice, type DueTask } from "@/lib/duenotes";
 /* Telling a person something needs them.
 
    A notification is a row: who it is for, what happened, and where to go about it. The page
-   asks for new ones every few seconds and shows each as a pop-up — inside Traction always, and
+   asks for new ones every few seconds and shows each as a pop-up — inside Nexus always, and
    as a desktop or phone notification when the person has allowed it.
 
    Two ways in. Things that happen at a moment — work assigned to you — notify as they happen.

@@ -6,13 +6,13 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 
-/* Traction talks to the Claude Code CLI already installed on this computer.
+/* Nexus talks to the Claude Code CLI already installed on this computer.
    It never handles the login itself: it reads the CLI's status and opens the CLI's own
-   sign-in in a Terminal window, so the credential stays with Claude Code, not with Traction. */
+   sign-in in a Terminal window, so the credential stays with Claude Code, not with Nexus. */
 
 const isWin = process.platform === "win32";
 
-/* Where the Claude Code CLI sits depends on the machine. The list was written when Traction
+/* Where the Claude Code CLI sits depends on the machine. The list was written when Nexus
    only ran on one Mac, so on Windows every entry missed and the integration could never
    connect. npm's global install leaves a .cmd shim rather than a binary, which is why the
    runner below cannot simply execute whatever this returns.
@@ -168,7 +168,7 @@ export async function claudeStatus(): Promise<ClaudeStatus> {
 }
 
 /* Sign-in and the MCP OAuth handshake are interactive, so they run in the user's own
-   Terminal where they can see and approve them. Traction never reads the credential. */
+   Terminal where they can see and approve them. Nexus never reads the credential. */
 export async function openInTerminal(command: string) {
   if (isWin) {
     /* A console the owner can see and type into: the sign-in is interactive, so it cannot be
@@ -193,7 +193,7 @@ export async function addHiggsfield() {
 
 export type HeadlessResult = { ok: boolean; output: string };
 
-/* One headless Claude run per job. The prompt is built by Traction, never by the caller. */
+/* One headless Claude run per job. The prompt is built by Nexus, never by the caller. */
 export async function runHeadless(prompt: string, cwd: string, allowedTools: string[] = [], timeoutMs = 300000): Promise<HeadlessResult> {
   const bin = claudePath();
   if (!bin) throw new Error("The Claude Code CLI is not installed.");
@@ -214,7 +214,7 @@ export async function runHeadless(prompt: string, cwd: string, allowedTools: str
     return { ok: true, output: (stdout || stderr || "").slice(-4000) };
   } catch (e) {
     const err = e as { stdout?: string; stderr?: string; message?: string; killed?: boolean };
-    if (err.killed) return { ok: false, output: "The headless Claude run produced no output and was stopped after 5 minutes. This is a known limitation: a -p run that needs both the Higgsfield MCP and shell commands stalls without reporting anything. Use the queue instead: open a Claude session and tell it to drain the Traction render queue." };
+    if (err.killed) return { ok: false, output: "The headless Claude run produced no output and was stopped after 5 minutes. This is a known limitation: a -p run that needs both the Higgsfield MCP and shell commands stalls without reporting anything. Use the queue instead: open a Claude session and tell it to drain the Nexus render queue." };
     return { ok: false, output: (err.stdout || err.stderr || err.message || "Unknown failure").slice(-4000) };
   }
 }

@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { getDb, newId, now } from "@/lib/db";
 
-/* What Traction has learned, kept.
+/* What Nexus has learned, kept.
 
    Until now an agent's answer went into a run log and died there. This is the place findings
    live instead: one fact per row, with where it came from, when, and how sure the agent was.

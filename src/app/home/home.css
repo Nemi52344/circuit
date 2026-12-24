@@ -1,4 +1,4 @@
-/* Home: the "Ask Traction anything" box that leads the page. Colours are the app's tokens; this
+/* Home: the "Ask Nexus anything" box that leads the page. Colours are the app's tokens; this
    file is layout and type only. */
 
 .ask { display: grid; gap: 14px; width: 100%; max-width: 860px; margin: 0 auto; }

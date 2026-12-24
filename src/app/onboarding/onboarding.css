@@ -1,5 +1,5 @@
 /* Onboarding's own look: a sky-to-peach wash, pale cards, thin type, one deep navy.
-   Everything is scoped under .ob so the rest of Traction keeps its own theme. */
+   Everything is scoped under .ob so the rest of Nexus keeps its own theme. */
 .ob {
   --ob-navy: #0B1F3F;
   --ob-ink: #1B2536;

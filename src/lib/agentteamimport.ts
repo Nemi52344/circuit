@@ -3,7 +3,7 @@ import { userError } from "@/lib/http";
 import { FORMATS, SLOT_PLATFORMS } from "@/lib/slots";
 import { taskWork, imageBytes, draftType } from "@/lib/agentteam";
 
-/* Where an agent's finished work lands in Traction:
+/* Where an agent's finished work lands in Nexus:
 
    - what it wrote becomes a draft (Drafts), marked with the task it came from;
    - its pictures go into the Library, tagged with the task number;

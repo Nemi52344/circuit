@@ -1,9 +1,9 @@
 import { getDb, newId, now } from "@/lib/db";
 import { notify } from "@/lib/notify";
 import { startResearch, startCopy } from "@/lib/research";
-import { nextAuto, pickCaption, matchProduct, type AutoFacts, type AutoPlan, type Caption, type JobStatus, type Product } from "@/lib/readiness";
+import { nextAuto, pickCaption, matchProduct, defaultProduct, type AutoFacts, type AutoPlan, type Caption, type JobStatus, type Product } from "@/lib/readiness";
 
-/* Posts Traction is getting ready by itself.
+/* Posts Nexus is getting ready by itself.
 
    Switched on for one post at a time, by a person, and kept on the post as research.auto. The
    worker comes round every twenty seconds and does the next thing. It stops at "ready": the
@@ -110,7 +110,7 @@ export function redoCaptions(id: string, note: string, by: string) {
 }
 
 /* One round: the next step for every post that is switched on. `call` is the worker's own way in
-   to Traction's routes, so a picture is queued by the same code as the button on the post. */
+   to Nexus's routes, so a picture is queued by the same code as the button on the post. */
 export async function advancePosts(call: (method: string, path: string, body?: unknown) => Promise<unknown>): Promise<number> {
   const rows = getDb().prepare(`SELECT id, topic, format, platforms, research, product_id FROM slots
     WHERE research LIKE '%"auto":{"on":true%' AND status NOT IN ('scheduled','posted') ORDER BY date`).all() as Row[];
@@ -130,9 +130,9 @@ export async function advancePosts(call: (method: string, path: string, body?: u
         if (action === "copy") startCopy(r.id);
         if (action === "save_copy") saveCaptions(r.id);
         if (action === "pictures") {
-          const products = getDb().prepare("SELECT id, name, color, source_path AS path FROM products ORDER BY created_at").all() as Product[];
+          const products = getDb().prepare("SELECT id, name, color, tags, source_path AS path FROM products ORDER BY created_at").all() as (Product & { tags?: string })[];
           const match = matchProduct(`${r.topic} ${research.angle || ""} ${research.message || ""}`, products);
-          await call("POST", `/api/slots/${r.id}/iterate`, { count: 2, provider: "chatgpt", product_id: r.product_id || match?.id });
+          await call("POST", `/api/slots/${r.id}/iterate`, { count: 2, provider: "chatgpt", product_id: r.product_id || match?.id || defaultProduct(products, r.topic)?.id });
         }
         did++;
       } catch (e) {
