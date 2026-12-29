@@ -13,11 +13,14 @@ type Status = {
   last_plan: { at: string; asked: number; topics: number; started: number } | null;
   being_made: number; coming: number; waiting_to_go: number;
   comments: { active: boolean; at: string; last: string } | null;
+  digest: { on: boolean; to: string; hour: number; last: string; via: string; base: string; last_result: string };
 };
 
 export function AutomaticPanel({ push }: { push: (t: string, tone?: string) => void }) {
   const { me } = useMe();
   const [s, setS] = useState<Status | null>(null);
+  const [to, setTo] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
   const load = useCallback(() => api<Status>("/api/autorun").then(setS).catch(() => null), []);
   useEffect(() => { load(); }, [load]);
   if (!s) return null;
@@ -37,8 +40,40 @@ export function AutomaticPanel({ push }: { push: (t: string, tone?: string) => v
     } catch (e) { push((e as Error).message, "bad"); }
   };
 
+  const address = to ?? s.digest.to;
+  const digest = async (body: { on?: boolean; to?: string }, done: string) => {
+    try { setS(await postJson<Status>("/api/autorun", { digest: body })); setTo(null); push(done, "ok"); }
+    catch (e) { push((e as Error).message, "bad"); load(); }
+  };
+  const sendNow = async () => {
+    setSending(true);
+    try { const r = await postJson<Status & { sent: number }>("/api/autorun", { send: true }); setS(r); push(`Sent, with ${r.sent} post${r.sent === 1 ? "" : "s"}. Check your inbox`, "ok"); }
+    catch (e) { push((e as Error).message, "bad"); load(); }
+    finally { setSending(false); }
+  };
+  let lastSend: { at: string; ok: boolean; posts: number; error: string } | null = null;
+  try { lastSend = JSON.parse(s.digest.last_result || "null"); } catch { lastSend = null; }
+
   return (
     <>
+      <section className="panel stack">
+        <div className="panel-head" style={{ marginBottom: 0 }}><h3>Daily approval message</h3>{s.digest.on ? <Pill tone="ok">On</Pill> : <Pill>Off</Pill>}</div>
+        <p className="small muted" style={{ margin: 0 }}>
+          One email a day, at {s.digest.hour}:00, listing the posts that are ready. Each has a link that opens the picture and the words on a phone, with Approve and Send back. No sign-in needed; a link opens one post and works for 7 days.
+          Nothing is sent on a day with nothing waiting.
+        </p>
+        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+          <input className="input" style={{ flex: 1, minWidth: 220 }} type="email" value={address} disabled={!mine} onChange={(e) => setTo(e.target.value)} placeholder="Email address to send it to" aria-label="Email address for the daily approval message" />
+          {mine && to !== null && to !== s.digest.to ? <button className="btn small" type="button" onClick={() => digest({ to }, "Address saved")}>Save</button> : null}
+        </div>
+        <label className="switch"><input type="checkbox" checked={s.digest.on} disabled={!mine || !s.digest.to} onChange={(e) => digest({ on: e.target.checked }, e.target.checked ? "The approval message will be sent every day" : "Stopped")} /><span>Send it every day</span></label>
+        {mine && s.digest.to ? <div><button className="btn small ghost" type="button" disabled={sending} onClick={sendNow}>{sending ? "Sending…" : "Send one now"}</button></div> : null}
+        <p className="small muted" style={{ margin: 0 }}>
+          Goes out through {s.digest.via} · links open at {s.digest.base}
+          {lastSend ? ` · last ${lastSend.ok ? `sent ${fmtDate(lastSend.at)} with ${lastSend.posts} post${lastSend.posts === 1 ? "" : "s"}` : `try ${fmtDate(lastSend.at)} failed: ${lastSend.error}`}` : ""}
+        </p>
+      </section>
+
       <section className="panel stack">
         <div className="panel-head" style={{ marginBottom: 0 }}><h3>Plan and write posts</h3>{s.plan ? <Pill tone="ok">On</Pill> : <Pill>Off</Pill>}</div>
         <p className="small muted" style={{ margin: 0 }}>

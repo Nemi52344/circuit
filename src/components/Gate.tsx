@@ -24,6 +24,10 @@ export function Gate({ children }: { children: React.ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [setup, setSetup] = useState(false);
   const [ready, setReady] = useState(false);
+  /* The one page that opens without signing in: a post reached by its link from the daily
+     approval message. The link is the key and opens that post only; the page uses no other part
+     of Nexus, and every other address still stops at the door below. */
+  const byLink = (usePathname() || "").startsWith("/quick/");
 
   const refresh = useCallback(() => {
     api<{ user: Me | null; setup_needed: boolean }>("/api/auth")
@@ -33,6 +37,7 @@ export function Gate({ children }: { children: React.ReactNode }) {
   }, []);
   useEffect(() => { refresh(); }, [refresh]);
 
+  if (byLink) return <>{children}</>;
   if (!ready) return null;
   /* Nobody signed in means the door, every time. With no accounts yet it is the one-off setup
      form; otherwise it asks for a password.

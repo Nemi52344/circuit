@@ -1,6 +1,7 @@
 import { getDb, newId, now } from "@/lib/db";
 import { notify } from "@/lib/notify";
 import { startResearch, startCopy } from "@/lib/research";
+import { retryNow } from "@/lib/autorunmath";
 import { nextAuto, pickCaption, matchProduct, defaultProduct, type AutoFacts, type AutoPlan, type Caption, type JobStatus, type Product } from "@/lib/readiness";
 
 /* Posts Nexus is getting ready by itself.
@@ -10,7 +11,7 @@ import { nextAuto, pickCaption, matchProduct, defaultProduct, type AutoFacts, ty
    picture, the words and the day are then approved or sent back by a person, and nothing here can
    approve, schedule or publish anything. */
 
-type Auto = { on?: boolean; since?: string; by?: string; error?: string };
+type Auto = { on?: boolean; since?: string; by?: string; error?: string; retries?: number };
 type Row = { id: string; topic: string; format: string; platforms: string; research: string; product_id: string | null };
 const parse = (raw: string): Record<string, unknown> => { try { return JSON.parse(raw || "{}") || {}; } catch { return {}; } };
 const list = (raw: string): string[] => { try { const v = JSON.parse(raw || "[]"); return Array.isArray(v) ? v.map(String) : []; } catch { return []; } };
@@ -118,8 +119,23 @@ export async function advancePosts(call: (method: string, path: string, body?: u
   for (const r of rows) {
     const research = parse(r.research);
     const auto = autoOf(research);
-    if (!auto.on || auto.error) continue;
-    const plan = nextAuto(factsOf(r));
+    if (!auto.on) continue;
+    const facts = factsOf(r);
+    /* Something failed: research or captions that ChatGPT did not finish, a picture that did not
+       come back, or a step that threw. Starting the clock again is what "Try again" does; here it
+       is done twice by itself before a person is asked. */
+    if (auto.error || facts.research === "failed" || facts.copy === "failed" || facts.render === "failed") {
+      const failed = getDb().prepare(`SELECT MAX(at) AS at FROM (
+        SELECT MAX(updated_at) AS at FROM research_jobs WHERE slot_id = ? AND status = 'failed'
+        UNION ALL SELECT MAX(updated_at) FROM render_jobs WHERE slot_id = ? AND status = 'failed'
+        UNION ALL SELECT updated_at FROM slots WHERE id = ? AND ? = 1)`).get(r.id, r.id, r.id, auto.error ? 1 : 0) as { at: string | null };
+      if (retryNow(auto.retries || 0, Date.parse(failed.at || ""), Date.now())) {
+        patchResearch(r.id, { auto: { on: true, since: now(), by: auto.by || "", retries: (auto.retries || 0) + 1 } });
+        did++;
+      }
+      continue;
+    }
+    const plan = nextAuto(facts);
     for (const action of plan.actions) {
       try {
         if (action === "research") await startResearch(r.id);
@@ -137,7 +153,7 @@ export async function advancePosts(call: (method: string, path: string, body?: u
         did++;
       } catch (e) {
         // said once on the post, not retried every twenty seconds
-        patchResearch(r.id, { auto: { ...auto, error: (e as Error).message.slice(0, 300) } });
+        patchResearch(r.id, { auto: { ...autoOf(parse(rowOf(r.id)?.research || "")), error: (e as Error).message.slice(0, 300) } });
         break;
       }
     }

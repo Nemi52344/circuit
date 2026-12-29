@@ -27,6 +27,8 @@ export const NAV: NavItem[] = [
   { href: "/library", label: "Library", group: "Marketing", icon: "box" },
   /* Articles for the website, written here from a topic. */
   { href: "/blogs", label: "Blogs", group: "Marketing", icon: "pen" },
+  /* Type a website address, get what to fix for search engines and AI assistants. */
+  { href: "/seo", label: "Website SEO", group: "Marketing", icon: "chart" },
   /* Comments on other people's posts, as a daily habit. */
   { href: "/engage", label: "Engager", group: "Marketing", icon: "speech" },
 

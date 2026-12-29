@@ -41,7 +41,9 @@ const looksInternal = (m: string) => INTERNAL.some((re) => re.test(m));
 /* Open to anyone who can reach the port. /api/review carries its own credential — the token in
    the link — so the person holding one is an outside approver with no Nexus account, and the
    route must be reachable before that token is ever looked at. */
-const OPEN = new Set(["/api/auth", "/api/mcp", "/api/health", "/api/review"]);
+/* /api/quick is the same idea for the daily approval message: its link opens one post, shows
+   that post's own pictures, and can approve or send back that post. Nothing else. */
+const OPEN = new Set(["/api/auth", "/api/mcp", "/api/health", "/api/review", "/api/quick"]);
 function isOpen(path: string): boolean {
   return OPEN.has(path) || [...OPEN].some((p) => path.startsWith(`${p}/`));
 }

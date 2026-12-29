@@ -578,6 +578,15 @@ async function brandPass(brandName: string) {
           }
         } catch (e) { console.warn(`[autoplan] ${(e as Error).message}`); }
       }
+      // the daily approval message: once a day, when something is waiting for a person
+      try {
+        const { digestPass } = await import("@/lib/quick");
+        const d = await digestPass();
+        if (d) {
+          state.history.unshift({ id: "", kind: "digest", label: tag(d.sent ? `Sent the approval message: ${d.posts} post${d.posts === 1 ? "" : "s"}` : "Could not send the approval message"), ok: d.sent, error: d.sent ? "" : d.why, started_at: now(), finished_at: now(), seconds: 0 });
+          state.history = state.history.slice(0, 30);
+        }
+      } catch (e) { console.warn(`[digest] ${(e as Error).message}`); }
       const pub = await autoPublishPass().catch((e: Error) => ({ posted: [] as string[], pending: [] as string[], failed: [e.message] }));
       for (const [list, label, good] of [[pub.posted, "Published by itself", true], [pub.pending, "Sent to publish by itself", true], [pub.failed, "Could not publish by itself", false]] as [string[], string, boolean][]) {
         if (!list.length) continue;

@@ -40,3 +40,13 @@ export function toStart(slots: PlanSlot[], today: string, atOnce = 3, days = 14)
     .slice(0, room)
     .map((s) => s.id);
 }
+
+/* A post that stopped because ChatGPT was slow or a picture did not finish is tried again by
+   itself: twice, and not before the thing that failed has had ten minutes to recover. After
+   that it stays stopped and a person is told, because a third failure is not bad luck. */
+export const RETRY_MAX = 2;
+export const RETRY_WAIT_MS = 10 * 60 * 1000;
+export function retryNow(retries: number, failedAtMs: number, nowMs: number): boolean {
+  if (!(retries >= 0) || retries >= RETRY_MAX) return false;
+  return !(failedAtMs > 0) || nowMs - failedAtMs >= RETRY_WAIT_MS;
+}

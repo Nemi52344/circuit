@@ -124,7 +124,7 @@ export default function Nav() {
     return () => { gone = true; cancelAnimationFrame(f); };
   }, [path]);
   // approvers opening a review link see the post only, not the workspace
-  if (path?.startsWith("/review/")) return null;
+  if (path?.startsWith("/review/") || path?.startsWith("/quick/")) return null;
   const active = activeNav(path);
   const { main, more } = menuFor((c) => can(me, c));
   /* Every page sits under its tab: the rarely used ones go last instead of under "More". */

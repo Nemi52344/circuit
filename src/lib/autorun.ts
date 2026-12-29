@@ -7,6 +7,7 @@ import { fillMonth } from "@/lib/slots";
 import { publishPost } from "@/lib/publish";
 import { publishAllowed } from "@/lib/signoff";
 import { publishWaiting } from "@/lib/agentpublish";
+import { digestSettings } from "@/lib/quick";
 import { duePosts, toStart, dayKey, addDays, type PlanSlot } from "@/lib/autorunmath";
 
 /* What Nexus does with nobody pressing anything. Two switches, both off until somebody with the
@@ -143,6 +144,7 @@ export function autoStatus() {
     being_made: n(`SELECT COUNT(*) n FROM slots WHERE research LIKE '%"auto":{"on":true%' AND status NOT IN ('scheduled','posted')`),
     coming: n("SELECT COUNT(*) n FROM slots WHERE date BETWEEN ? AND ?", today, addDays(today, 14)),
     waiting_to_go: n("SELECT COUNT(*) n FROM posts WHERE status != 'posted' AND scheduled_at >= ?", new Date().toISOString()),
+    digest: digestSettings(),
     comments: comments ? { active: Boolean(comments.active), at: comments.at_time, last: comments.last_run_at || "" } : null,
   };
 }

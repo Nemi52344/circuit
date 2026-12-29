@@ -1,0 +1,20 @@
+/* The phone approval page. Colours are the app's tokens. */
+.qk { max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; display: flex; flex-direction: column; gap: 14px; }
+.qk h1 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.qk h2 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--text-dim); }
+.qk p { margin: 0; }
+.qk-who { letter-spacing: .02em; }
+.qk-when { font-size: 15px; color: var(--text-dim); }
+.qk-moved { color: var(--warn-text); }
+.qk-pics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.qk-pic { display: flex; flex-direction: column; gap: 6px; padding: 6px; background: var(--surface); border: 2px solid var(--line); border-radius: var(--r-sm); cursor: pointer; font: inherit; color: var(--text-dim); font-size: 13px; }
+.qk-pic.on { border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.qk-pic img { width: 100%; display: block; border-radius: var(--r-xs); }
+.qk-cap { padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); }
+.qk-title { font-weight: 600; margin-bottom: 6px !important; }
+.qk-text { white-space: pre-wrap; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
+.qk-checks { padding: 12px 16px; background: var(--surface-2); border-radius: var(--r-sm); }
+.qk-checks ul { margin: 6px 0 0; padding-left: 18px; }
+.qk-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.qk-btns .btn { min-height: 48px; font-size: 16px; justify-content: center; }
+.qk-back { display: flex; flex-direction: column; gap: 10px; }

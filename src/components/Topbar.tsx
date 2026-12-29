@@ -67,7 +67,7 @@ export default function Topbar() {
   const brand = useActiveBrand();
   const path = usePathname();
   // approvers opening a review link see the post only, not the workspace
-  if (path?.startsWith("/review/")) return null;
+  if (path?.startsWith("/review/") || path?.startsWith("/quick/")) return null;
   const item = activeNav(path);
   return (
     <header className="topbar">

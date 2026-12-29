@@ -1,10 +1,10 @@
-# Keeps Traction's public link alive.
+# Keeps Nexus's public link alive.
 #
 # The link is a free Cloudflare quick tunnel. Cloudflare may drop one at any time, and a dropped
 # tunnel never comes back by itself: the program keeps running and keeps being refused. This runs
 # every few minutes, checks that the link really answers from the internet, and starts a new
 # tunnel when it does not. A new tunnel has a new address, so the current one is always written
-# to "Traction link.txt" on the Desktop.
+# to "Nexus link.txt" on the Desktop.
 #
 # It only ever stops the cloudflared that lives in this folder's .tools.
 
@@ -12,7 +12,7 @@ $ErrorActionPreference = 'SilentlyContinue'
 $root = Split-Path -Parent $PSScriptRoot
 $exe = Join-Path $root '.tools\cloudflared.exe'
 $log = Join-Path $root '.tools\tunnel.log'
-$note = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Traction link.txt'
+$note = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Nexus link.txt'
 $keep = Join-Path $root '.tools\link-keeper.log'
 
 function Say($m) { Add-Content -Path $keep -Value ("{0}  {1}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $m) -Encoding utf8 }
@@ -31,7 +31,7 @@ function Answers($url, $tries) {
 }
 function WriteNote($url) {
   $text = @(
-    'Traction online link',
+    'Nexus online link',
     '',
     $url,
     '',
@@ -46,8 +46,8 @@ function WriteNote($url) {
 
 if (-not (Test-Path $exe)) { Say 'cloudflared.exe is missing'; exit 1 }
 
-# Nothing to publish while Traction itself is down; its own task brings it back.
-try { $null = Invoke-WebRequest 'http://127.0.0.1:3210/api/auth' -UseBasicParsing -TimeoutSec 10 } catch { Say 'Traction is not answering on this computer; left the link alone'; exit 0 }
+# Nothing to publish while Nexus itself is down; its own task brings it back.
+try { $null = Invoke-WebRequest 'http://127.0.0.1:3210/api/auth' -UseBasicParsing -TimeoutSec 10 } catch { Say 'Nexus is not answering on this computer; left the link alone'; exit 0 }
 
 $url = LinkNow
 if ((Mine) -and $url -and (Answers $url 3)) {
